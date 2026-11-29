@@ -22,6 +22,9 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Api } from '../domain/ports'
 import { SellerLayout } from '../features/seller/SellerLayout'
+import { SellerAnalyticsPage } from '../features/analytics/SellerAnalyticsPage'
+import { SellerBroadcastAnalyticsPage } from '../features/analytics/SellerBroadcastAnalyticsPage'
+import { SellerInsightsPage } from '../features/analytics/SellerInsightsPage'
 import { SellerLiveEditPage } from '../features/seller/SellerLiveEditPage'
 import { SellerLiveListPage } from '../features/seller/SellerLiveListPage'
 import { SellerProductCreatePage } from '../features/seller/SellerProductCreatePage'
@@ -103,6 +106,9 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="lives" element={<SellerLiveListPage />} />
             <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />
             <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />
+            <Route path="analytics" element={<SellerAnalyticsPage />} />
+            <Route path="analytics/insights" element={<SellerInsightsPage />} />
+            <Route path="analytics/:broadcastId" element={<SellerBroadcastAnalyticsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
