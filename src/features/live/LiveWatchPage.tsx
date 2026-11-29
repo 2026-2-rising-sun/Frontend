@@ -68,7 +68,7 @@ export function LiveWatchPage() {
               <>
                 <LivePlayer live={l} onRefresh={live.reload} refreshing={live.loading} refreshFailed={!!live.error} />
                 {l.status === 'READY' && <AlertSubscription kind="broadcast" targetId={liveId} />}
-                <PromotionBanner liveId={liveId} status={l.status} refreshKey={promotionRevision} />
+                <PromotionBanner key={liveId} liveId={liveId} status={l.status} refreshKey={promotionRevision} />
                 <div className={styles.info}>
                   <h1 className="t-h2">{l.title}</h1>
                   {l.hostName && <p className={styles.host}>{l.hostName}</p>}
