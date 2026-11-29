@@ -1,6 +1,7 @@
 import type { OrderSheetsPort } from './orderSheets'
 import type { ProductCreateInput, ProductCreateResult } from './productRegistration'
 import type { RefundsPort } from './refunds'
+import type { SellerAnalyticsPort } from './analytics'
 import type { CartSelection, CartCheckout, PaymentGroup } from './types'
 import type { CouponsPort, SellerCouponsPort } from './coupons'
 import type { AuthPort } from './auth'
@@ -104,5 +105,5 @@ export interface Api {
   couponDrops: CouponDropsPort
   exhibitions: ExhibitionsPort
   notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; payments: PaymentsPort; cart: CartPort; paymentGroups: PaymentGroupsPort
-  seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
+  seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort; analytics: SellerAnalyticsPort }
 }
