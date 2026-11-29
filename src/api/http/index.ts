@@ -4,6 +4,7 @@ import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
 import { createCoupons, createSellerCoupons } from './coupons'
 import { createSellerProducts } from './sellerProducts'
+import { createSellerAnalytics } from './analytics'
 import { ApiError } from '../../domain/errors'
 import { createCouponDrops } from './couponDrops'
 import { createExhibitions } from './exhibitions'
@@ -119,6 +120,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false): Api {
       remove: n => request(`/commercecore/v1/cart/items/${id(n)}`, { method: 'DELETE' }),
     },
     seller: {
+      analytics: createSellerAnalytics(request, baseUrl),
       coupons: createSellerCoupons(request),
       products: createSellerProducts(request),
       lives: {
