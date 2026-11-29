@@ -3,18 +3,8 @@ import { useApi } from '../../app/apiContext'
 import { Button } from '../../components/ui'
 import type { ViewerTotal } from '../../domain/ports'
 import type { LiveStatus } from '../../domain/types'
+import { browserViewerId } from '../../lib/viewerId'
 
-let fallbackId: string | undefined
-function browserViewerId() {
-  const key = 'shoppinglive:viewer-id'
-  try {
-    const saved = localStorage.getItem(key)
-    if (saved && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saved)) return saved
-    const id = crypto.randomUUID()
-    localStorage.setItem(key, id)
-    return id
-  } catch { return fallbackId ??= crypto.randomUUID() }
-}
 export function ViewerCount({ liveId, status, watching = true, compact = false }: { liveId: string; status: LiveStatus; watching?: boolean; compact?: boolean }) {
   return status === 'LIVE' ? <ViewerCountScope key={`${liveId}:${watching}`} liveId={liveId} watching={watching} compact={compact} /> : null
 }
