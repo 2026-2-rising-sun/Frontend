@@ -12,6 +12,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatDateTime, formatTime } from '../../lib/format'
 import { LivePlayer } from './components/LivePlayer'
 import { LiveProductItem } from './components/LiveProductItem'
+import { ShareButton } from './components/ShareButton'
 import { reportEnterOnce } from './interactions'
 import styles from './LiveWatchPage.module.css'
 
@@ -77,6 +78,7 @@ export function LiveWatchPage() {
                     <ViewerCount liveId={liveId} status={l.status} />
                     <div ref={setLikesTarget} className={styles.likesSlot} />
                   </div>
+                  <ShareButton key={liveId} liveId={liveId} title={l.title} />
                   <p className={styles.host}>
 {l.status === 'LIVE' ? '지금 방송 중' : l.status === 'READY' ? `${formatDateTime(l.scheduledAt)} 시작 예정` : '방송 종료'}
                   </p>
