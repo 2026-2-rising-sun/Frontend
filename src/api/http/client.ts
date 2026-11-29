@@ -4,6 +4,10 @@ interface RequestOptions {
   headers?: Record<string, string>
   timeoutMs?: number
   anonymous?: boolean
+  /** 토큰은 붙이되 401 이어도 세션을 지우지 않는다. (인증이 선택인 공개 엔드포인트용) */
+  softAuth?: boolean
+  /** 페이지 이동 중에도 요청이 끝나도록 한다. */
+  keepalive?: boolean
   responseType?: 'empty'
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT'
   query?: Record<string, string | number | undefined | null>
@@ -60,6 +64,7 @@ export function createHttpClient(baseUrl: string, auth?: { accessToken: () => st
       response = await fetch(url, {
         method: options.method ?? 'GET',
         signal: controller?.signal,
+        keepalive: options.keepalive,
         headers,
         body: options.body instanceof FormData ? options.body : options.body ? JSON.stringify(options.body) : undefined,
       })
@@ -68,7 +73,7 @@ export function createHttpClient(baseUrl: string, auth?: { accessToken: () => st
     } finally { if (timer) clearTimeout(timer) }
 
     if (!response.ok) {
-      if (response.status === 401 && token) auth?.unauthorized(token)
+      if (response.status === 401 && token && !options.softAuth) auth?.unauthorized(token)
       const payload = await response.json().catch(() => ({}))
       const body = (payload.error ?? payload) as ErrorBody
       throw new ApiError(
