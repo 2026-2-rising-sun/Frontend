@@ -1,7 +1,7 @@
 import { ViewerCount } from './ViewerCount'
 import { AlertSubscription } from '../notifications/AlertSubscription'
 import { PromotionBanner } from './PromotionBanner'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
@@ -12,6 +12,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatDateTime, formatTime } from '../../lib/format'
 import { LivePlayer } from './components/LivePlayer'
 import { LiveProductItem } from './components/LiveProductItem'
+import { reportEnterOnce } from './interactions'
 import styles from './LiveWatchPage.module.css'
 
 /**
@@ -41,6 +42,10 @@ export function LiveWatchPage() {
   const reloadPromotions = useCallback(() => setPromotionRevision(value => value + 1), [])
   const live = useAsync(() => api.lives.get(liveId), [api, liveId])
   const products = useAsync(() => api.lives.listProducts(liveId), [api, liveId])
+
+  const entered = useRef<string | null>(null)
+  const watched = live.data
+  useEffect(() => reportEnterOnce(api, liveId, watched, entered), [api, liveId, watched])
 
   // 방송 상품 영역만 주기적으로 다시 조회한다. (탭이 보일 때만, 종료된 방송은 제외)
   const liveStatus = live.data?.status
@@ -116,7 +121,7 @@ export function LiveWatchPage() {
               {(list) => (
                 <div className={styles.list}>
                   {list.map((p) => (
-                    <LiveProductItem key={p.id} product={p} />
+                    <LiveProductItem key={p.id} product={p} liveId={liveId} />
                   ))}
                 </div>
               )}
