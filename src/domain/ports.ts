@@ -29,6 +29,11 @@ export interface ProductsPort {
   get(id: string): Promise<Product>
   check(id: string, quantity: number): Promise<{ orderable: boolean; reason: string | null; maxQuantity: number; unitPrice: number }>
 }
+/** 방송 화면 상호작용 종류. 서버가 기록하는 PROMOTION_CLAIM 은 보낼 수 없다. */
+export type InteractionType = 'PRODUCT_IMPRESSION' | 'PRODUCT_DETAIL_CLICK' | 'PRODUCT_BUY_CLICK' | 'PROMOTION_IMPRESSION' | 'PROMOTION_CLICK' | 'PROMOTION_CLOSE'
+  // 아래 종류는 productId·promotionId 없이 보낸다. ALERT_* 는 로그인 회원만 서버가 받는다.
+  | 'BROADCAST_ENTER' | 'SHARE' | 'ALERT_SUBSCRIBE' | 'ALERT_UNSUBSCRIBE'
+export interface InteractionInput { viewerId: string; type: InteractionType; productId?: number; promotionId?: number }
 export interface LivesPort {
   list(params?: PageParams & { status?: LiveStatus }): Promise<Paged<LiveSummary>>
   get(id: string): Promise<LiveDetail>
@@ -40,6 +45,8 @@ export interface LivesPort {
   setLike(id: string, liked: boolean, idempotencyKey: string): Promise<MyLike>
   viewerCount(id: string): Promise<ViewerTotal>
   heartbeatViewer(id: string, viewerId: string): Promise<ViewerTotal>
+  /** 입장·노출·클릭·닫기·공유·알림 기록. 실패해도 예외 없이 끝나야 하며 화면 이동을 막지 않는다. */
+  trackInteraction(id: string, input: InteractionInput): Promise<void>
   eventsUrl(id: string): string
 }
 export interface OrdersPort {
