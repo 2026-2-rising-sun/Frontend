@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { Alert, Button } from '../../components/ui'
 import { useSession } from '../auth/useSession'
+import { reportInteraction } from '../live/interactions'
 import styles from './notifications.module.css'
 export function AlertSubscription({ kind, targetId }: { kind: 'broadcast' | 'restock'; targetId: string }) {
   const session = useSession(); const location = useLocation()
@@ -37,6 +38,7 @@ function SubscriptionForm({ kind, targetId }: { kind: 'broadcast' | 'restock'; t
     try {
       if (kind === 'broadcast') await (subscribe ? api.notifications.registerBroadcast(targetId) : api.notifications.unregisterBroadcast(targetId))
       else await (subscribe ? api.notifications.registerRestock(targetId) : api.notifications.unregisterRestock(targetId))
+      if (kind === 'broadcast') reportInteraction(api, targetId, { type: subscribe ? 'ALERT_SUBSCRIBE' : 'ALERT_UNSUBSCRIBE' })
       if (run === generation.current) { setSubscribed(subscribe); setNotice(`${label} 알림을 ${subscribe ? '신청했어요' : '해제했어요'}.`) }
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '알림 설정에 실패했어요.') }
     finally { if (run === generation.current) { lock.current = false; setPending(false) } }
