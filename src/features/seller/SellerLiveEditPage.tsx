@@ -110,13 +110,13 @@ function BasicSection({ live, reload, onDone }: EditorProps & { live: SellerLive
   }
 
   return (
-    <SellerSection title="기본정보" description="방송 제목·예정 시각·시청 연결 정보. 방송을 등록해도 영상 송출이 시작되는 것은 아니에요.">
+    <SellerSection title="기본정보" description="방송 제목, 예정 시각, 시청 연결 정보. 방송을 등록해도 영상 송출이 시작되는 것은 아니에요.">
       <form className={styles.form} onSubmit={submit} noValidate>
         <ActionAlert error={error} onReload={reload} />
         <Input label="방송 제목" value={title} onChange={(e) => setTitle(e.target.value)} disabled={!editable} error={show('title')} placeholder="예: 가을 신상 이어폰 특가 라이브" />
         <Input label="공개 진행자 이름" value={hostName} onChange={event => setHostName(event.target.value)} maxLength={80} disabled={!editable || busy !== null} helper="시청 화면에 공개할 이름을 입력해 주세요." />
         <Textarea label="방송 소개" value={description} onChange={event => setDescription(event.target.value)} maxLength={2000} disabled={!editable || busy !== null} />
-        <ImageUpload label="방송 썸네일" file={thumbnail} onChange={setThumbnail} registered={!!thumbnailId} disabled={!editable || busy !== null} accept="image/png,image/jpeg" validateFile={file => !['image/png', 'image/jpeg'].includes(file.type) || file.size > 2 * 1024 * 1024 || file.size === 0 ? '2MB 이하 PNG·JPEG 이미지를 선택해 주세요.' : undefined} note="최대 2MB, 4096×4096 픽셀. 선택한 이미지는 저장할 때 업로드돼요." />
+        <ImageUpload label="방송 썸네일" file={thumbnail} onChange={setThumbnail} registered={!!thumbnailId} disabled={!editable || busy !== null} accept="image/png,image/jpeg" validateFile={file => !['image/png', 'image/jpeg'].includes(file.type) || file.size > 2 * 1024 * 1024 || file.size === 0 ? '2MB 이하 PNG, JPEG 이미지를 선택해 주세요.' : undefined} note="최대 2MB, 4096×4096 픽셀. 선택한 이미지는 저장할 때 업로드돼요." />
         {live?.thumbnailUrl && thumbnailId && !thumbnail && <Thumbnail src={live.thumbnailUrl} alt="등록된 방송 썸네일" ratio="16 / 9" />}
         {thumbnailId && editable && <Button type="button" variant="secondary" disabled={busy !== null} onClick={() => { setThumbnailId(''); setThumbnail(null) }}>등록된 썸네일 제거</Button>}
         <Input label="AWS IVS 채널 ARN" value={channelArn} onChange={(e) => setChannelArn(e.target.value)} maxLength={255} disabled={!editable} error={show('channelArn')} />
@@ -178,7 +178,7 @@ function ProductsSection({ live, reload, onDone }: EditorProps & { live: SellerL
   return (
     <SellerSection
       title="연결 상품"
-      description="방송에서 소개할 상품과 노출 순서. 판매 중·품절인 공개 상품만 연결할 수 있고, 연결해도 상품·재고는 복제되지 않아요."
+      description="방송에서 소개할 상품과 노출 순서. 판매 중, 품절인 공개 상품만 연결할 수 있고, 연결해도 상품, 재고는 복제되지 않아요."
       aside={<span className={styles.hint}>{live.products.length}개</span>}
     >
       <div className={styles.form}>
@@ -274,7 +274,7 @@ function ControlSection({ live, reload, onDone }: EditorProps & { live: SellerLi
                 {busy === 'start' ? '시작하는 중…' : '방송 시작'}
               </Button>
             </div>
-            <p className={styles.hint}>서비스의 진행 상태만 바뀌며, 실제 영상 송출 시작·중단은 IVS 쪽에서 따로 확인해요.</p>
+            <p className={styles.hint}>서비스의 진행 상태만 바뀌며, 실제 영상 송출 시작, 중단은 IVS 쪽에서 따로 확인해요.</p>
           </>
         )}
 
@@ -292,7 +292,7 @@ function ControlSection({ live, reload, onDone }: EditorProps & { live: SellerLi
             </div>
             {confirmEnd && (
               <Alert type="warning" title="방송을 종료할까요?">
-                종료하면 다시 시작할 수 없어요. 상품 판매·기존 주문에는 영향이 없어요.
+                종료하면 다시 시작할 수 없어요. 상품 판매, 기존 주문에는 영향이 없어요.
                 <div className={styles.actions} style={{ marginTop: 8 }}>
                   <Button variant="danger" size="S" disabled={busy !== null} onClick={() => act('end')}>
                     {busy === 'end' ? '종료하는 중…' : '종료 확정'}

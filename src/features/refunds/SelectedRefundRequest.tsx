@@ -58,7 +58,7 @@ export function SelectedRefundRequest({ groupNumber, history, onUpdated }: {
     {failure && <Alert type="warning" title="환불 요청 결과를 확인해 주세요">{failure} 환불 내역을 먼저 확인해 주세요. 같은 상품을 다시 요청하면 동일한 요청 키를 사용합니다.</Alert>}
     <AsyncView state={targets} skeleton={<Skeleton height={120} />}>
       {items => <ul className={styles.targets}>{items.map(target => <li key={target.orderId}>
-        <div><Checkbox label={`${target.productName} · ${target.quantity}개`} checked={selection.some(item => item.orderId === target.orderId)} disabled={!ready || !target.refundable || target.cartItemId === null} onChange={event => { setConfirming(false); const id = target.cartItemId!; setSelected(old => event.target.checked ? [...old.filter(value => value !== id), id] : old.filter(value => value !== id)) }} />
+        <div><Checkbox label={`${target.productName}, ${target.quantity}개`} checked={selection.some(item => item.orderId === target.orderId)} disabled={!ready || !target.refundable || target.cartItemId === null} onChange={event => { setConfirming(false); const id = target.cartItemId!; setSelected(old => event.target.checked ? [...old.filter(value => value !== id), id] : old.filter(value => value !== id)) }} />
           {!target.refundable && <p className={styles.meta}>{target.unavailableReason ? unavailable[target.unavailableReason] : '환불할 수 없는 상품이에요.'}</p>}</div><strong>{formatPrice(target.refundAmount)}</strong>
       </li>)}</ul>}
     </AsyncView>

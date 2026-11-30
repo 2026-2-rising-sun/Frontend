@@ -51,7 +51,7 @@ function CheckoutForm({ product, initialQuantity, cartItemId }: { product: Pick<
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (inFlight.current || !session || !quote?.orderable || checkout.loading || checkout.error) return
-    if (!name.trim() || name.trim().length > 64 || !/^[0-9-]{9,32}$/.test(phone.trim()) || !agreed) { setError('이름·연락처·결제 동의를 확인해 주세요.'); return }
+    if (!name.trim() || name.trim().length > 64 || !/^[0-9-]{9,32}$/.test(phone.trim()) || !agreed) { setError('이름, 연락처, 결제 동의를 확인해 주세요.'); return }
     if (!Number.isSafeInteger(quote.skuId) || !quote.skuId || (quote.payableAmount ?? quote.totalAmount) <= 0) { setError('현재 주문서의 SKU와 실결제액을 확인해 주세요.'); return }
     const input = { items: [{ skuId: String(quote.skuId), quantity }], buyerName: name.trim(), buyerPhone: phone.trim(), expectedAmount: quote.payableAmount ?? quote.totalAmount, ...(couponId ? { couponId, couponSkuId: String(quote.skuId) } : {}) }
     const identity = requestIdentity(session.memberId, 'sheet-direct', input)

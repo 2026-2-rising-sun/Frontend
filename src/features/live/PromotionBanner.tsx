@@ -42,7 +42,7 @@ function PromotionCard({ promotion: item, onClose }: { promotion: PublicPromotio
   useEffect(() => onceVisible(ref.current, () => reportInteraction(api, item.broadcastId, { type: 'PROMOTION_IMPRESSION', promotionId })), [api, item.broadcastId, promotionId])
   return <div ref={ref} className={`${styles.card} ${styles.unread}`} role="status">
     <div className={styles.row}>
-      <strong>방송 중 이벤트 · {item.title}</strong>
+      <strong>방송 중 이벤트: {item.title}</strong>
       <Button size="S" variant="secondary" aria-label={`${item.title} 이벤트 닫기`} onClick={onClose}>✕</Button>
     </div>
     {item.type === 'COUPON_DROP' && <PromotionCouponClaim key={`${item.id}:${session?.memberId}`} promotion={item} />}

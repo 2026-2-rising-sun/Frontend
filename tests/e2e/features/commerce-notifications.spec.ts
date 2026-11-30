@@ -96,7 +96,7 @@ test('kind: 쿠폰 발급·구매·환불 결과가 알림함에 전달되고 �
   expect(paymentNotice.linkValue).toBe(groupNumber); expect(paymentNotice.body).toContain(product.name)
   await openNotification(page, '결제가 완료되었습니다')
   await expect(page).toHaveURL(new RegExp(`/payment-groups/${groupNumber}$`))
-  await page.getByRole('checkbox', { name: `${product.name} · 1개`, exact: true }).check()
+  await page.getByRole('checkbox', { name: `${product.name}, 1개`, exact: true }).check()
   await page.getByRole('button', { name: '선택 상품 환불 요청', exact: true }).click()
   await page.getByRole('button', { name: '확인하고 선택 상품 환불 요청', exact: true }).click()
   const refundNotice = await notification(request, buyer.headers, 'RefundCompleted')

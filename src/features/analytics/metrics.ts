@@ -77,7 +77,7 @@ export const DEFINITIONS: Record<keyof Metrics, { label: string; text: string }>
   productQuantity: { label: '상품 총 거래 상품 수량', text: '방송 시간 중 결제된 방송 상품 수량' },
 }
 
-export const SALES_NOTE = '환불·취소는 차감하지 않아요. 방송 거래는 방송 상품 클릭 후 24시간 안의 주문(last-click)이에요.'
+export const SALES_NOTE = '환불, 취소는 차감하지 않아요. 방송 거래는 방송 상품 클릭 후 24시간 안의 주문(last-click)이에요.'
 
 export const FUNNEL_LABEL: Record<FunnelStage, string> = { ENTER: '방송 입장', IMPRESSION: '상품 노출', DETAIL_CLICK: '상품 상세 클릭', BUY_CLICK: '바로 구매 클릭', PURCHASE: '구매' }
 export const ENGAGEMENT_LABEL: Record<EngagementSegment, string> = { CHAT: '채팅 참여', LIKE_ONLY: '좋아요만', NONE: '참여 없음' }

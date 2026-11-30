@@ -126,10 +126,10 @@ test('부분 환불 성공 이력이 있으면 전체 환불을 막고 서버가
   await expect(page.getByText('일부 상품의 환불 이력이 있어요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '전체 환불 요청', exact: true })).toHaveCount(0)
   await expect(page.getByText('아래에서 환불 가능한 남은 상품을 선택할 수 있어요.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('checkbox', { name: '환불 완료 상품 · 1개' })).toBeDisabled()
-  await expect(page.getByRole('checkbox', { name: '남은 상품 · 1개' })).toBeEnabled()
+  await expect(page.getByRole('checkbox', { name: '환불 완료 상품, 1개' })).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: '남은 상품, 1개' })).toBeEnabled()
   await expect(page.getByRole('button', { name: '선택 상품 환불 요청', exact: true })).toBeDisabled()
-  await page.getByRole('checkbox', { name: '남은 상품 · 1개' }).check()
+  await page.getByRole('checkbox', { name: '남은 상품, 1개' }).check()
   await expect(page.getByRole('button', { name: '선택 상품 환불 요청', exact: true })).toBeEnabled()
 })
 

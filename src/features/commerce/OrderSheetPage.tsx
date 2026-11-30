@@ -93,7 +93,7 @@ function SheetScope({ number }: { number: string }) {
         {remaining !== null && <p>{payment.orderStatus === 'PENDING' ? '인증 가능 시간' : '승인 처리 기한'} {formatRemaining(remaining)}</p>}
         {remaining === 0 && <p>서버에서 종료와 늦은 승인 결과를 확인하고 있어요.</p>}
       </Alert>
-      <p>주문 {number}</p>{authentication?.label && <Alert type="warning" title={authentication.label}>테스트 인증 응답으로만 결제 전달 흐름을 확인합니다.</Alert>}<p>상품 금액 {formatPrice(view.order.totalAmount)} · 쿠폰 할인 {formatPrice(view.order.discountAmount)}</p><strong className="t-price-lg">결제 금액 {formatPrice(view.order.payableAmount)}</strong>
+      <p>주문 {number}</p>{authentication?.label && <Alert type="warning" title={authentication.label}>테스트 인증 응답으로만 결제 전달 흐름을 확인합니다.</Alert>}<p>상품 금액 {formatPrice(view.order.totalAmount)}, 쿠폰 할인 {formatPrice(view.order.discountAmount)}</p><strong className="t-price-lg">결제 금액 {formatPrice(view.order.payableAmount)}</strong>
       {view.order.items.map(item => <OrderSummary key={item.orderItemId} productName={item.productName} unitPrice={item.unitPrice} quantity={item.quantity} imageUrl={item.mainImageUrl} discountAmount={item.discountAmount} payableAmount={item.payableAmount} />)}
       {payment.orderStatus === 'PENDING' && <>
         {!authentication && <Alert type="warning" title="결제 인증 연결 준비 중">현재 결제창 연결 설정을 확인할 수 없어 인증을 시작할 수 없어요.</Alert>}

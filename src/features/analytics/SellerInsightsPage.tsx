@@ -187,7 +187,7 @@ function GroupChart({ rows, groupBy, heading }: { rows: GroupRow[]; groupBy: Ins
   const [metricKey, setMetricKey] = useState<(typeof CHART_METRICS)[number]['key']>('amount')
   const metric = CHART_METRICS.find(item => item.key === metricKey)!
   const timeline = groupBy === 'WEEKDAY' || groupBy === 'HOUR'
-  const detail = (row: GroupRow) => `시청 ${formatCount(row.viewers)} · 구매 ${formatCount(row.buyers)} · ${formatPrice(row.amount)}`
+  const detail = (row: GroupRow) => `시청 ${formatCount(row.viewers)}, 구매 ${formatCount(row.buyers)}, ${formatPrice(row.amount)}`
   return <>
     <div className={styles.toggle} role="group" aria-label="그래프 지표">
       {CHART_METRICS.map(item => <button key={item.key} type="button" aria-pressed={item.key === metricKey} onClick={() => setMetricKey(item.key)}>{item.label}</button>)}
@@ -219,11 +219,11 @@ function Relations({ relations, guest }: { relations: Insights['relations']; gue
   }
   return (
     <div className={styles.relations}>
-      <p className={`${styles.note} ${styles.wide}`}>시청 시간·참여 전환은 방송마다 따로 세어요. 같은 사람이 두 방송을 보면 시청 2건이에요.</p>
+      <p className={`${styles.note} ${styles.wide}`}>시청 시간, 참여 전환은 방송마다 따로 세어요. 같은 사람이 두 방송을 보면 시청 2건이에요.</p>
       <Section title="시청 시간과 전환" note="시청 시간 구간별 구매 전환율">
         <div className={styles.panel}>{conversion(relations.watchTime.map(row => ({ ...row, key: row.bucket, label: row.bucket })), '시청 시간 구간별 구매 전환율')}</div>
       </Section>
-      <Section title="참여와 전환" note="채팅·좋아요 참여별 구매 전환율">
+      <Section title="참여와 전환" note="채팅, 좋아요 참여별 구매 전환율">
         <div className={styles.panel}>{conversion(relations.engagement.map(row => ({ ...row, key: row.segment, label: ENGAGEMENT_LABEL[row.segment] })), '참여 유형별 구매 전환율')}</div>
       </Section>
       <Section title="쿠폰과 객단가" note="쿠폰 사용 여부별 방송 거래 1건당 금액">
@@ -232,7 +232,7 @@ function Relations({ relations, guest }: { relations: Insights['relations']; gue
             <BarList label="쿠폰 사용 여부별 객단가" rows={relations.coupon.map(row => ({
               key: String(row.used), label: row.used ? '쿠폰 사용' : '쿠폰 미사용', value: row.avgAmount,
               valueText: row.orders > 0 ? formatPrice(Math.round(row.avgAmount)) : '-',
-              note: `주문 ${formatCount(row.orders)}건 · 합계 ${formatPrice(row.amount)}`,
+              note: `주문 ${formatCount(row.orders)}건, 합계 ${formatPrice(row.amount)}`,
             }))} />
           )}
         </div>

@@ -66,7 +66,7 @@ function CartCheckoutForm({ quote, cart, couponId, onCouponChange, refresh, bloc
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (inFlight.current || invalid || !session) return
-    if (!name.trim() || name.trim().length > 64 || !/^[0-9-]{9,32}$/.test(phone.trim()) || !agreed) { setError('이름·연락처·결제 동의를 확인해 주세요.'); return }
+    if (!name.trim() || name.trim().length > 64 || !/^[0-9-]{9,32}$/.test(phone.trim()) || !agreed) { setError('이름, 연락처, 결제 동의를 확인해 주세요.'); return }
     const couponSkuId = target ? cart.find(item => item.id === target.itemId)?.skuId : undefined
     if (invalid || (couponId && !couponSkuId)) return
     const input = { cartItems: quote.items.map(i => ({ itemId: i.itemId, version: i.version })).sort((a, b) => Number(a.itemId) - Number(b.itemId)), buyerName: name.trim(), buyerPhone: phone.trim(), expectedAmount: payable, ...(couponId && couponSkuId ? { couponId, couponSkuId } : {}) }

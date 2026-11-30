@@ -19,7 +19,7 @@ const FILTERS: { value: SellerProductStatusFilter; label: string }[] = [
 const NEXT_ACTION: Record<SellerProductStatus, { label: string; hint: string }> = {
   DRAFT: { label: '판매 설정', hint: '가격과 최초 재고를 설정해 주세요.' },
   READY: { label: '판매 준비 확인', hint: '이미지와 재고를 확인하고 판매를 시작하세요.' },
-  SELLING: { label: '상품 관리', hint: '가격·재고·공개 여부를 관리할 수 있어요.' },
+  SELLING: { label: '상품 관리', hint: '가격, 재고, 공개 여부를 관리할 수 있어요.' },
   SOLD_OUT: { label: '재고 관리', hint: '재고를 추가하면 다시 판매할 수 있어요.' },
   HIDDEN: { label: '공개 설정', hint: '현재 공개 목록에서 제외된 상품이에요.' },
   UNKNOWN: { label: '판매정보 확인', hint: '판매정보를 다시 확인해 주세요.' },
@@ -74,7 +74,7 @@ export function SellerProductListPage() {
       </div>
       <p className={styles.resultCount} role="status">{products.loading ? '상품을 불러오고 있어요…' : products.error ? '상품을 불러오지 못했어요.' : `불러온 ${products.items.length}개 중 ${filtered.length}개 표시`}</p>
       <PagedView state={products} skeleton={<Skeleton height={220} radius={14} />} emptyTitle={status === 'ALL' ? '등록한 상품이 없어요' : '선택한 상태의 상품이 없어요'} emptyMessage={status === 'ALL' ? '첫 상품을 등록하고 판매를 준비해 보세요.' : '다른 판매 상태를 선택해 보세요.'}>
-        {() => filtered.length === 0 ? <ResultState type="empty" title="조건에 맞는 상품이 없어요" message={products.hasNext ? '아직 불러오지 않은 상품이 있어요. 아래 더 보기로 확인해 주세요.' : '검색어나 판매 상태를 변경해 보세요.'} action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>검색·필터 초기화</Button>} /> : <div className={styles.productList}>
+        {() => filtered.length === 0 ? <ResultState type="empty" title="조건에 맞는 상품이 없어요" message={products.hasNext ? '아직 불러오지 않은 상품이 있어요. 아래 더 보기로 확인해 주세요.' : '검색어나 판매 상태를 변경해 보세요.'} action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>검색, 필터 초기화</Button>} /> : <div className={styles.productList}>
           {filtered.map(p => <article key={p.id} className={styles.productCard}>
             <div className={styles.productIdentity}>
               <Thumbnail src={p.imageUrl} alt="" className={styles.productThumb} />

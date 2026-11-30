@@ -82,7 +82,7 @@ test('내 신청 목록을 다시 접속해도 유지하고 해제 실패는 목
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '내 알림 신청 방송 시작·재입고 알림 관리', exact: true }).click()
+  await page.getByRole('link', { name: '내 알림 신청 방송 시작, 재입고 알림 관리', exact: true }).click()
   const broadcasts = page.getByRole('region', { name: '방송 시작 신청 목록' })
   await expect(broadcasts.getByText('방송 #42', { exact: true })).toBeVisible()
   await page.reload()

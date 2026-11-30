@@ -10,7 +10,7 @@ const SHORTCUTS = [
   { to: '/orders/lookup', title: '내 주문', description: '주문 내역과 결제 상태 확인' },
   { to: '/cart', title: '장바구니', description: '담아 둔 상품 모아보기' },
   { to: '/coupons', title: '쿠폰함', description: '사용 가능한 할인 쿠폰 확인' },
-  { to: '/notifications/subscriptions', title: '내 알림 신청', description: '방송 시작·재입고 알림 관리' },
+  { to: '/notifications/subscriptions', title: '내 알림 신청', description: '방송 시작, 재입고 알림 관리' },
   { to: '/notifications', title: '알림함', description: '새로운 소식과 알림 확인' },
 ]
 
@@ -51,7 +51,7 @@ export function AccountPage() {
       </form>
     </section>}
     {session.role === 'SELLER' && <section className={styles.seller} aria-labelledby="seller-title">
-      <div><h2 id="seller-title" className="t-h4">판매자 센터</h2><p>상품·방송·쿠폰·환불을 관리하세요.</p></div><ButtonLink to="/seller/products">판매자 콘솔 →</ButtonLink>
+      <div><h2 id="seller-title" className="t-h4">판매자 센터</h2><p>상품, 방송, 쿠폰, 환불을 관리하세요.</p></div><ButtonLink to="/seller/products">판매자 콘솔 →</ButtonLink>
     </section>}
     <section className={styles.section} aria-labelledby="shopping-title">
       <h2 id="shopping-title" className="t-h4">나의 쇼핑</h2>
@@ -64,7 +64,7 @@ export function AccountPage() {
       <div className={styles.withdraw}>
         <button type="button" className={styles.withdrawToggle} aria-expanded={confirm} aria-controls="withdraw-form" disabled={busy} onClick={() => { setConfirm(v => !v); setPassword(''); setNotice(null) }}>회원 탈퇴 <span aria-hidden="true">{confirm ? '−' : '+'}</span></button>
         {confirm && <form id="withdraw-form" className={styles.form} onSubmit={e => { e.preventDefault(); void action(async () => { await auth.withdraw(password); navigate('/') }, '') }}>
-          <Alert type="warning" title="탈퇴 후에는 주문·계정에 다시 접근할 수 없어요">계속하려면 비밀번호를 입력하고 탈퇴를 확정하세요.</Alert>
+          <Alert type="warning" title="탈퇴 후에는 주문, 계정에 다시 접근할 수 없어요">계속하려면 비밀번호를 입력하고 탈퇴를 확정하세요.</Alert>
           <Input label="현재 비밀번호" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} />
           <div className={styles.actions}><Button type="submit" variant="danger" disabled={busy || !password}>{busy ? '처리 중…' : '탈퇴 확정'}</Button><Button variant="secondary" disabled={busy} onClick={() => { setConfirm(false); setPassword('') }}>취소</Button></div>
         </form>}

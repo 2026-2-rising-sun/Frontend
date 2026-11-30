@@ -117,7 +117,7 @@ function FeaturedLive({ live, imageUrl }: { live: LiveSummary; imageUrl: string 
   const onAir = live.status === 'LIVE'
   return <section className={styles.hero} aria-label={onAir ? '진행 중인 방송' : '추천 예정 방송'}>
     <div className={styles.heroText}>
-      <StatusBadge status={liveBadge(live.status)} label={onAir ? 'LIVE · 방송 중' : '방송 예정'} />
+      <StatusBadge status={liveBadge(live.status)} label={onAir ? 'LIVE 방송 중' : '방송 예정'} />
       <h2 className="t-h1">{live.title}</h2>
       {live.hostName && <p>{live.hostName}</p>}
       <ViewerCount liveId={live.id} status={live.status} watching={false} compact />

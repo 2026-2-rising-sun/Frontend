@@ -57,7 +57,7 @@ function ProductEditor({ product, reload, onDone }: EditorProps & { product: Sel
       {product && <section className={styles.productOverview} aria-label="상품 설정 현황">
         <div className={styles.cardHead}><h2 className="t-h4">{product.name}</h2><StatusBadge status={sellerProductBadge(product.status)} /></div>
         <p>{product.status === 'DRAFT' ? '기본정보를 등록했어요. 가격과 재고를 설정한 뒤 판매를 시작해 주세요.' : product.status === 'SOLD_OUT' ? '현재 품절이에요. 판매 설정에서 재고를 추가할 수 있어요.' : product.status === 'UNKNOWN' ? '판매정보를 확인하지 못했어요. 다시 조회한 뒤 판매 설정을 변경해 주세요.' : '변경할 항목으로 바로 이동하세요. 각 항목에서 따로 저장할 수 있어요.'}</p>
-        <nav className={styles.sectionLinks} aria-label="상품 설정 바로가기"><a href="#basic-info">1. 기본정보</a><a href="#sale-info">2. 가격·재고</a><a href="#sale-status">3. 판매 상태</a></nav>
+        <nav className={styles.sectionLinks} aria-label="상품 설정 바로가기"><a href="#basic-info">1. 기본정보</a><a href="#sale-info">2. 가격, 재고</a><a href="#sale-status">3. 판매 상태</a></nav>
       </section>}
       <div id="basic-info" className={styles.editorSection}><BasicInfoSection product={product} reload={reload} onDone={onDone} /></div>
       {product && <div id="sale-info" className={styles.editorSection}><SaleInfoSection product={product} reload={reload} onDone={onDone} /></div>}
@@ -91,7 +91,7 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps & { product: 
   }
 
   return (
-    <SellerSection title="기본정보" description="상품명·설명·대표 이미지. 가격·재고는 아래 판매 설정에서 관리해요.">
+    <SellerSection title="기본정보" description="상품명, 설명, 대표 이미지. 가격, 재고는 아래 판매 설정에서 관리해요.">
       <form className={styles.form} onSubmit={submit} noValidate>
         <ActionAlert error={error} onReload={reload} />
         <Input label="상품명" value={name} onChange={(e) => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX + 20} placeholder="예: 무선 노이즈캔슬링 이어폰" error={attempted ? nameError || undefined : undefined} />
@@ -138,11 +138,11 @@ function SaleInfoSection({ product, reload, onDone }: EditorProps & { product: S
   return (
     <SellerSection
       title="판매 설정"
-      description={draft ? '가격과 최초 재고를 설정하면 판매 준비 상태가 돼요. 아직 공개·주문 대상은 아니에요.' : '가격은 새로 생기는 주문부터 적용되고, 이미 만든 주문 금액은 바뀌지 않아요.'}
+      description={draft ? '가격과 최초 재고를 설정하면 판매 준비 상태가 돼요. 아직 공개, 주문 대상은 아니에요.' : '가격은 새로 생기는 주문부터 적용되고, 이미 만든 주문 금액은 바뀌지 않아요.'}
     >
       <div className={styles.form}>
         <ActionAlert error={error} onReload={reload} />
-        {!draft && !product.salesId && <Alert type="info" title="판매정보를 확인하지 못했어요">기본정보는 수정할 수 있어요. 다시 조회하면 가격·재고·판매 상태를 변경할 수 있어요.<Button variant="secondary" onClick={reload}>다시 조회</Button></Alert>}
+        {!draft && !product.salesId && <Alert type="info" title="판매정보를 확인하지 못했어요">기본정보는 수정할 수 있어요. 다시 조회하면 가격, 재고, 판매 상태를 변경할 수 있어요.<Button variant="secondary" onClick={reload}>다시 조회</Button></Alert>}
         {draft ? (
           <>
             <div className={`${styles.formRow} ${styles.formRow2}`}>
@@ -160,7 +160,7 @@ function SaleInfoSection({ product, reload, onDone }: EditorProps & { product: S
           </>
         ) : (
           <>
-            <p className={styles.hint}>판매 가능 재고 {product.stock ?? '확인 필요'}개 · 결제 대기 예약 재고 {product.reservedStock ?? '확인 필요'}개</p>
+            <p className={styles.hint}>판매 가능 재고 {product.stock ?? '확인 필요'}개, 결제 대기 예약 재고 {product.reservedStock ?? '확인 필요'}개</p>
             <div className={styles.formRow}>
               <Input label={`판매 가격(원) — 현재 ${formatPrice(product.price ?? 0)}`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={priceError} />
               <div className={styles.actions}>
@@ -217,7 +217,7 @@ function SaleStatusSection({ product, reload, onDone }: EditorProps & { product:
     <SellerSection title="판매 상태" aside={<StatusBadge status={sellerProductBadge(status)} />}>
       <div className={styles.form}>
         <ActionAlert error={error} onReload={reload} />
-        {status === 'DRAFT' && <p className={styles.hint}>판매 설정(가격·재고)을 저장하면 판매를 시작할 수 있어요.</p>}
+        {status === 'DRAFT' && <p className={styles.hint}>판매 설정(가격, 재고)을 저장하면 판매를 시작할 수 있어요.</p>}
         {status === 'READY' && (
           <>
             <ul className={styles.notice}>

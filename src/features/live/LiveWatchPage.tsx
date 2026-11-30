@@ -94,7 +94,7 @@ export function LiveWatchPage() {
             <div className={styles.refresh}>
               <span>
                 {products.updatedAt ? `${formatTime(products.updatedAt)} 기준` : '불러오는 중'}
-                {liveStatus && liveStatus !== 'ENDED' ? ` · ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신` : ''}
+                {liveStatus && liveStatus !== 'ENDED' ? `, ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신` : ''}
               </span>
               <Button variant="tonal" size="S" onClick={products.reload}>
                 새로고침
@@ -103,7 +103,7 @@ export function LiveWatchPage() {
           )}
           {tab === 'products' && products.error && products.data && (
             <p role="alert" className={styles.staleWarning}>
-              최신 상품 정보를 확인하지 못했어요. 표시된 가격·재고는 이전 정보일 수 있어요.
+              최신 상품 정보를 확인하지 못했어요. 표시된 가격, 재고는 이전 정보일 수 있어요.
             </p>
           )}
           {tab === 'products' ? (

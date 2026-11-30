@@ -100,24 +100,24 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
     <div className={styles.pageHead}>
       <Link to="/seller/products" className={styles.back}>← 상품 목록</Link>
       <h1 className="t-h1">{result ? '상품 등록 완료' : '상품 등록'}</h1>
-      <p className={styles.pageDescription}>대표 이미지와 상품정보, 옵션별 가격·초기 재고를 함께 등록해요.</p>
+      <p className={styles.pageDescription}>대표 이미지와 상품정보, 옵션별 가격, 초기 재고를 함께 등록해요.</p>
     </div>
     {initial.error ? <Alert type="danger" title="등록 복구 기록을 확인해 주세요">{initial.error} 브라우저 저장소를 사용할 수 있는지 확인해 주세요. 이전 요청이 있다면 상품 목록에서 결과를 먼저 확인해 주세요.</Alert>
       : result ? <SellerSection title="등록 결과">
-        <Alert type="success" title="상품을 판매 허용 상태로 등록했어요">상품 ID {result.productId} · 이미지 ID {result.mainImageId}</Alert>
+        <Alert type="success" title="상품을 판매 허용 상태로 등록했어요">상품 ID {result.productId}, 이미지 ID {result.mainImageId}</Alert>
         {storageWarning && <Alert type="warning" title="등록 결과 보관 안내">{storageWarning}</Alert>}
         <h2 className="t-h4">{name}</h2>
-        <p className={styles.hint}>등록 시점의 결과예요. 이후 가격·재고 변경은 이 기록에 반영되지 않아요.</p>
+        <p className={styles.hint}>등록 시점의 결과예요. 이후 가격, 재고 변경은 이 기록에 반영되지 않아요.</p>
         <ul className={styles.skuResults} aria-label="등록된 판매 옵션">
           {result.skus.map(sku => <li key={sku.skuId} className={styles.skuResult}>
             <strong>{sku.optionLabel || '기본 옵션'}</strong>
             <span>SKU ID {sku.skuId}</span>
-            <span>{formatPrice(sku.price)} · 초기 재고 {sku.available}개</span>
+            <span>{formatPrice(sku.price)}, 초기 재고 {sku.available}개</span>
             <span>{sku.available === 0 ? '품절' : '재고 있음'}</span>
           </li>)}
         </ul>
         <Alert type="info" title="상품 조회 안내">{result.skus.length > 1
-          ? '여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요. 판매자 목록·상세도 조회가 제한돼요. 이 등록 결과에서 옵션별 내용을 확인해 주세요.'
+          ? '여러 옵션 상품의 고객 조회, 구매는 아직 지원하지 않아요. 판매자 목록, 상세도 조회가 제한돼요. 이 등록 결과에서 옵션별 내용을 확인해 주세요.'
           : '상품 조회에 반영되기까지 시간이 걸릴 수 있어요. 조회되지 않아도 등록은 완료됐으니 다시 등록하지 마세요.'}</Alert>
         <div className={styles.actions}>
           <ButtonLink to="/seller/products" variant="secondary">상품 목록</ButtonLink>
@@ -125,7 +125,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
           <Button onClick={startNew}>다른 상품 등록</Button>
         </div>
       </SellerSection> : <form onSubmit={submit} noValidate className={styles.registrationForm} aria-busy={busy !== null}>
-        {locked && <Alert type="warning" title="이전 등록 결과를 확인해 주세요">입력은 보관되어 있어요. {pendingFilename ? `이전 이미지(${pendingFilename})를` : '같은 이미지를'} 다시 선택하면 같은 요청으로 재시도해요. 이 탭에서 새로고침·화면 재진입을 지원하며, 탭을 닫거나 저장소를 지우면 복구할 수 없어요.</Alert>}
+        {locked && <Alert type="warning" title="이전 등록 결과를 확인해 주세요">입력은 보관되어 있어요. {pendingFilename ? `이전 이미지(${pendingFilename})를` : '같은 이미지를'} 다시 선택하면 같은 요청으로 재시도해요. 이 탭에서 새로고침, 화면 재진입을 지원하며, 탭을 닫거나 저장소를 지우면 복구할 수 없어요.</Alert>}
         {(error || validation) && <Alert type="danger" title={error?.code === 'CONFLICT' ? '등록 요청 내용이 달라요' : '등록 내용을 확인해 주세요'}>
           {validation || (error?.code === 'CONFLICT' ? '같은 요청 키에 다른 내용이 전달됐어요. 이전 이미지와 입력을 확인해 주세요. 새 키로 자동 등록하지 않아요.' : error?.message)}
           {locked && <p>등록 처리 중이거나 응답을 받지 못한 경우에도 같은 내용으로 재시도해 주세요.</p>}
@@ -134,12 +134,12 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
           <div className={styles.form}>
             <Input label="상품명" value={name} onChange={e => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX} disabled={disabled} required />
             <Textarea label="상품 설명" value={description} onChange={e => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} disabled={disabled} required />
-            <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} note="상품정보·가격·재고와 함께 등록해요. 재고가 0인 옵션은 품절로 표시해요." />
+            <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} note="상품정보, 가격, 재고와 함께 등록해요. 재고가 0인 옵션은 품절로 표시해요." />
           </div>
         </SellerSection>
         <SellerSection title="판매 옵션" description={`최대 ${INITIAL_SKU_MAX}개까지 등록해요. 여러 옵션은 서로 다른 옵션명이 필요해요.`}>
           <div className={styles.form}>
-            {skus.length > 1 && <Alert type="warning" title="여러 옵션 상품의 조회 안내">현재 여러 옵션 상품이 포함되면 판매자 상품 목록·상세 조회가 제한돼요. 등록 후 이 화면에서 결과를 확인할 수 있으며, 같은 탭에서 다시 열어도 보관된 결과를 볼 수 있어요.</Alert>}
+            {skus.length > 1 && <Alert type="warning" title="여러 옵션 상품의 조회 안내">현재 여러 옵션 상품이 포함되면 판매자 상품 목록, 상세 조회가 제한돼요. 등록 후 이 화면에서 결과를 확인할 수 있으며, 같은 탭에서 다시 열어도 보관된 결과를 볼 수 있어요.</Alert>}
             {skus.map((sku, index) => <fieldset key={sku.id} className={styles.skuFields} disabled={disabled}>
               <legend>판매 옵션 {index + 1}</legend>
               <Input label={`옵션명 ${index + 1}`} value={sku.optionLabel} onChange={e => updateSku(sku.id, 'optionLabel', e.target.value)} maxLength={OPTION_LABEL_MAX} placeholder="예: 검정 / M" helper={skus.length === 1 ? '단일 옵션은 비워도 돼요.' : undefined} />
@@ -155,7 +155,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
         <div className={styles.actions}>
           <Button type="submit" disabled={busy !== null}>{busy ? '등록 중…' : locked ? '같은 요청으로 재시도' : '상품 등록'}</Button>
         </div>
-        <p className={styles.hint}>여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요. 등록 후 각 옵션의 결과를 확인해 주세요.</p>
+        <p className={styles.hint}>여러 옵션 상품의 고객 조회, 구매는 아직 지원하지 않아요. 등록 후 각 옵션의 결과를 확인해 주세요.</p>
       </form>}
   </>
 }

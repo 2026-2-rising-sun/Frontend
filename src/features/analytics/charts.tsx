@@ -143,7 +143,7 @@ function ChartTable({ label, rows }: { label: string; rows: ChartRow[] }) {
           <caption className={styles.srOnly}>{label}</caption>
           <thead><tr><th scope="col">항목</th><th scope="col" className={styles.number}>값</th>{extra && <th scope="col">비고</th>}</tr></thead>
           <tbody>{rows.map(row => (
-            <tr key={row.key}><th scope="row">{row.label}</th><td className={styles.number}>{row.valueText}</td>{extra && <td>{[row.sub, row.detail].filter(Boolean).join(' · ')}</td>}</tr>
+            <tr key={row.key}><th scope="row">{row.label}</th><td className={styles.number}>{row.valueText}</td>{extra && <td>{[row.sub, row.detail].filter(Boolean).join(', ')}</td>}</tr>
           ))}</tbody>
         </table>
       </div>

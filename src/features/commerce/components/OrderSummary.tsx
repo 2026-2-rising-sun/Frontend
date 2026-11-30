@@ -23,7 +23,7 @@ export function OrderSummary({ productName, unitPrice, quantity, discountAmount 
         <div className={styles.text}>
           <p className={styles.name}>{productName}</p>
           <p className={styles.detail}>
-            {formatPrice(unitPrice)} · 수량 {quantity}
+            {formatPrice(unitPrice)}, 수량 {quantity}
           </p>
         </div>
       </div>
