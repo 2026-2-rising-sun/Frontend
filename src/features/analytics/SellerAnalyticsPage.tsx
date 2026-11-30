@@ -51,7 +51,7 @@ function ViewTrend() {
   const api = useApi()
   const recent = useAsync(() => api.seller.analytics.overview({ size: TREND_SIZE }), [api])
   return (
-    <Section title="시청 추이" note={`최근 방송 ${TREND_SIZE}개의 누적 시청수를 방송 순서대로 이었어요. 그래프에 올리거나 좌우 방향키로 방송별 값을 볼 수 있어요.`}>
+    <Section title="시청 추이" note={`최근 방송(최대 ${TREND_SIZE}개)의 누적 시청수를 방송 순서대로 이었어요. 그래프에 올리거나 좌우 방향키로 방송별 값을 볼 수 있어요.`}>
       <AsyncView state={recent} skeleton={<Skeleton height={260} radius={14} />}>
         {data => <LineChart label="최근 방송 누적 시청수 추이" points={[...data.items].reverse().map(item => ({
           key: item.broadcastId, label: formatMonthDay(item.startedAt), value: item.enterCount, valueText: formatCount(item.enterCount), detail: item.title,
