@@ -42,7 +42,7 @@ export interface ExhibitionSummary {
   /** 배너에 크게 쓰는 문구. 줄바꿈은 배열 원소로 나눈다 */
   headline: string[]
   description: string
-  /** 배너 그림 대신 쓰는 이모지 */
+  /** 배너 사진 경로. 첫 장은 홈 카드의 둥근 로고로도 쓴다 */
   art: string[]
   tone: ExhibitionTone
   /** 기획전 목록의 분류 칸에서 고르는 분류. null 은 분류 없음(전체에서만 보인다). */

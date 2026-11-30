@@ -62,7 +62,7 @@ function ExhibitionView({ exhibition }: { exhibition: Exhibition }) {
     </header>
 
     <div className={[styles.poster, tones[exhibition.tone]].join(' ')}>
-      <span className={styles.art} aria-hidden="true">{exhibition.art.join('')}</span>
+      <span className={styles.art} aria-hidden="true">{exhibition.art.map(src => <img key={src} src={src} alt="" />)}</span>
       <div className={styles.posterText}>
         <span className={styles.posterPeriod}>{shortDate(exhibition.startsAt)} - {shortDate(exhibition.endsAt)}</span>
         <strong className={styles.headline}>{exhibition.headline.map(line => <span key={line}>{line}</span>)}</strong>

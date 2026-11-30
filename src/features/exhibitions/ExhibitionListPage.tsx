@@ -54,7 +54,7 @@ function ExhibitionCard({ exhibition }: { exhibition: ExhibitionSummary }) {
   const products = exhibition.previewProducts.slice(0, 2)
   return <article className={styles.card} aria-label={exhibition.title}>
     <Link to={`/exhibitions/${encodeURIComponent(exhibition.id)}`} className={[styles.banner, tones[exhibition.tone]].join(' ')}>
-      <span className={styles.art} aria-hidden="true">{exhibition.art.join('')}</span>
+      <span className={styles.art} aria-hidden="true">{exhibition.art.map(src => <img key={src} src={src} alt="" />)}</span>
       <strong className={styles.headline}>{exhibition.headline.map(line => <span key={line}>{line}</span>)}</strong>
       <span className={styles.description}>{exhibition.description}</span>
     </Link>

@@ -23,7 +23,8 @@
 /* 카드: 큰 배너 위, 흰 상품 칸이 배너 아래쪽에 겹쳐 올라온다 */
 .card { display: flex; flex-direction: column; }
 .banner { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-2); min-height: 260px; padding: var(--space-6) var(--space-4) var(--space-12); overflow: hidden; color: var(--text-primary); text-align: center; }
-.art { position: absolute; top: 18%; left: 50%; font-size: 84px; letter-spacing: -0.1em; white-space: nowrap; opacity: 0.9; transform: translateX(-50%); filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.15)); transition: transform 0.25s; }
+.art { --art-size: 88px; position: absolute; top: 14%; left: 50%; display: flex; gap: var(--space-2); transform: translateX(-50%); transition: transform 0.25s; }
+.art > img { width: var(--art-size); height: var(--art-size); border: 3px solid var(--bg-surface); border-radius: var(--radius-lg); object-fit: cover; box-shadow: 0 10px 16px rgb(0 0 0 / 0.15); }
 .banner:hover .art { transform: translateX(-50%) scale(1.06); }
 .headline { position: relative; display: flex; flex-direction: column; font: 800 24px/32px var(--font-sans); letter-spacing: -0.02em; }
 .description { position: relative; color: var(--text-secondary); font: 500 15px/22px var(--font-sans); }
@@ -38,7 +39,7 @@
   .heading { font-size: 28px; line-height: 36px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .banner { min-height: 340px; }
-  .art { font-size: 112px; }
+  .art { --art-size: 120px; }
   .headline { font-size: 30px; line-height: 40px; }
   .products { margin-inline: var(--space-4); padding-inline: var(--space-4); gap: var(--space-5); }
 }
