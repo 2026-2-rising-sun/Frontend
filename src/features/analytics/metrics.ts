@@ -1,7 +1,20 @@
 import type { EngagementSegment, FunnelStage, InsightGroupBy, InsightQuery, Metrics, ViewerSegment } from '../../domain/analytics'
 
 export const formatCount = (value: number) => value.toLocaleString('ko-KR')
-export const formatPct = (value: number) => `${value.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`
+/** 그래프 축 이름용 짧은 날짜(한국 시간). 예: 11/28 */
+export const formatMonthDay = (iso: string) => {
+  const parts = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).formatToParts(new Date(iso))
+  return `${parts.find(part => part.type === 'month')?.value}/${parts.find(part => part.type === 'day')?.value}`
+}
+
+/** 축 눈금·작은 글씨용 짧은 수. 1만 이상은 만, 1억 이상은 억 단위 */
+export function formatCompact(value: number): string {
+  const short = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: n >= 100 ? 0 : 1 })
+  if (value >= 1e8) return `${short(value / 1e8)}억`
+  if (value >= 1e4) return `${short(value / 1e4)}만`
+  return formatCount(Math.round(value))
+}
+export const formatPct =(value: number) => `${value.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`
 /** 분모가 0이면 비율을 만들지 않는다. */
 export const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
 export const formatRatio = (part: number, whole: number) => { const value = ratio(part, whole); return value === null ? '-' : formatPct(value) }

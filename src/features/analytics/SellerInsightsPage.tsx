@@ -7,8 +7,9 @@ import type { InsightGroup, InsightGroupBy, InsightQuery, Insights } from '../..
 import { useAsync } from '../../hooks/useAsync'
 import { formatPrice } from '../../lib/format'
 import seller from '../seller/seller.module.css'
+import { ColumnChart, LineChart } from './charts'
 import { AnalyticsTabs, BarList, Definitions, Section, SortHeader, StaleAlert } from './components'
-import { ENGAGEMENT_LABEL, FUNNEL_LABEL, GROUP_HEADING, GROUP_OPTIONS, VIEWER_OPTIONS, formatCount, formatPct, formatRatio, insightQuery, ratio, sortRows, type Sort } from './metrics'
+import { ENGAGEMENT_LABEL, FUNNEL_LABEL, GROUP_HEADING, GROUP_OPTIONS, VIEWER_OPTIONS, formatCount, formatMonthDay, formatPct, formatRatio, insightQuery, ratio, sortRows, type Sort } from './metrics'
 import styles from './analytics.module.css'
 
 export function SellerInsightsPage() {
@@ -39,6 +40,7 @@ export function SellerInsightsPage() {
           </p>
           {applied.viewer === 'GUEST' && <Alert type="info" title="비회원의 구매는 방송에 연결할 수 없어 0으로 표시돼요." />}
           <Funnel data={data} productFiltered={!!applied.productId} />
+          <BroadcastTrends query={applied} guest={applied.viewer === 'GUEST'} />
           <Groups key={applied.groupBy} groups={data.groups} groupBy={applied.groupBy} />
           <Relations relations={data.relations} guest={applied.viewer === 'GUEST'} />
         </div>
@@ -81,15 +83,47 @@ function Funnel({ data, productFiltered }: { data: Insights; productFiltered: bo
   const entered = data.funnel.find(step => step.stage === 'ENTER')?.viewers ?? 0
   return (
     <Section title="구매 단계" note={`단계별 고유 시청자 수예요.${productFiltered ? ' 상품 조건은 그 상품을 연결한 방송만 보고, 상품 노출 이후 단계를 그 상품으로 좁혀요.' : ''}`}>
-      <div className={styles.panel}>
-        <BarList label="단계별 시청자 수" rows={data.funnel.map((step, index) => ({
-          key: step.stage,
-          label: FUNNEL_LABEL[step.stage],
-          value: step.viewers,
-          valueText: `${formatCount(step.viewers)}명`,
-          note: index === 0 ? '기준 단계' : `입장 대비 ${formatRatio(step.viewers, entered)} · 이전 단계 대비 ${formatRatio(step.viewers, data.funnel[index - 1].viewers)}`,
-        }))} />
-      </div>
+      <ColumnChart label="단계별 시청자 수" rows={data.funnel.map((step, index) => ({
+        key: step.stage,
+        label: FUNNEL_LABEL[step.stage],
+        value: step.viewers,
+        valueText: `${formatCount(step.viewers)}명`,
+        sub: index === 0 ? '기준' : `입장 대비 ${formatRatio(step.viewers, entered)}`,
+        detail: index === 0 ? undefined : `이전 단계 대비 ${formatRatio(step.viewers, data.funnel[index - 1].viewers)}`,
+      }))} />
+    </Section>
+  )
+}
+
+/**
+ * 같은 조건의 방송별 묶음을 방송 순서대로 이어 거래액·전환율·시청자 수 추이를 그린다.
+ * 단위가 달라 한 축에 겹치지 않고 그래프를 셋으로 나눈다. 날짜는 방송 목록에서 찾는다.
+ */
+function BroadcastTrends({ query, guest }: { query: InsightQuery; guest: boolean }) {
+  const api = useApi()
+  const trend = useAsync(async () => {
+    const [insights, list] = await Promise.all([api.seller.analytics.insights({ ...query, groupBy: 'BROADCAST' }), api.seller.analytics.overview({ size: 100 })])
+    const started = new Map(list.items.map(item => [item.broadcastId, item.startedAt]))
+    // 방송별 묶음은 최근 방송부터 온다.
+    return [...insights.groups].reverse().map(group => ({ ...group, date: started.get(group.key) }))
+  }, [api, JSON.stringify(query)])
+  const point = (group: InsightGroup & { date?: string }, value: number, valueText: string) => ({
+    key: group.key, label: group.date ? formatMonthDay(group.date) : group.key, value, valueText, detail: `${group.label} (${group.key})`,
+  })
+  return (
+    <Section title="방송별 추이" note="조건에 맞는 방송을 시작한 순서대로 이었어요. 단위가 달라 지표마다 그래프를 나눴어요.">
+      <AsyncView state={trend} skeleton={<Skeleton height={240} radius={14} />}>
+        {groups => (
+          <div className={styles.multiples}>
+            <LineChart title="방송 거래액" label="방송별 방송 거래액 추이" height={140} table={false}
+              points={groups.map(group => point(group, group.amount, formatPrice(group.amount)))} />
+            {!guest && <LineChart title="구매 전환율" label="방송별 구매 전환율 추이" height={140} table={false} axis={value => formatPct(value)}
+              points={groups.map(group => point(group, ratio(group.buyers, group.viewers) ?? 0, formatRatio(group.buyers, group.viewers)))} />}
+            <LineChart title="시청자 수" label="방송별 시청자 수 추이" height={140} table={false}
+              points={groups.map(group => point(group, group.viewers, `${formatCount(group.viewers)}명`))} />
+          </div>
+        )}
+      </AsyncView>
     </Section>
   )
 }
@@ -112,7 +146,8 @@ function Groups({ groups, groupBy }: { groups: InsightGroup[]; groupBy: InsightG
   // 시청자가 없는 묶음은 정렬에서 가장 낮게 두고 '-' 로 표시한다.
   const rows: GroupRow[] = groups.map(group => ({ ...group, conversion: ratio(group.buyers, group.viewers) ?? -1 }))
   return (
-    <Section title={`${heading}별 비교`} note="열 이름을 누르면 정렬해요.">
+    <Section title={`${heading}별 비교`} note="그래프에서 볼 지표를 고르고, 표는 열 이름을 누르면 정렬해요.">
+      {rows.length > 0 && <GroupChart rows={rows} groupBy={groupBy} heading={heading} />}
       {!rows.length ? <p className={styles.empty}>조건에 맞는 데이터가 없어요.</p> : (
         <div className={styles.tableScroll} tabIndex={0} role="group" aria-label={`${heading}별 비교 표`}>
           <table className={styles.table}>
@@ -138,6 +173,38 @@ function Groups({ groups, groupBy }: { groups: InsightGroup[]; groupBy: InsightG
       )}
     </Section>
   )
+}
+
+const CHART_METRICS = [
+  { key: 'amount', label: '방송 거래액', format: (row: GroupRow) => formatPrice(row.amount), value: (row: GroupRow) => row.amount },
+  { key: 'conversion', label: '구매 전환율', format: (row: GroupRow) => formatRatio(row.buyers, row.viewers), value: (row: GroupRow) => Math.max(0, row.conversion) },
+  { key: 'viewers', label: '시청자 수', format: (row: GroupRow) => `${formatCount(row.viewers)}명`, value: (row: GroupRow) => row.viewers },
+] as const
+const TOP = 10
+
+/** 요일·시간대는 시간 순서대로 세로 막대, 방송·상품은 이름이 길어 상위 10개를 가로 막대로 보여준다. */
+function GroupChart({ rows, groupBy, heading }: { rows: GroupRow[]; groupBy: InsightGroupBy; heading: string }) {
+  const [metricKey, setMetricKey] = useState<(typeof CHART_METRICS)[number]['key']>('amount')
+  const metric = CHART_METRICS.find(item => item.key === metricKey)!
+  const timeline = groupBy === 'WEEKDAY' || groupBy === 'HOUR'
+  const detail = (row: GroupRow) => `시청 ${formatCount(row.viewers)} · 구매 ${formatCount(row.buyers)} · ${formatPrice(row.amount)}`
+  return <>
+    <div className={styles.toggle} role="group" aria-label="그래프 지표">
+      {CHART_METRICS.map(item => <button key={item.key} type="button" aria-pressed={item.key === metricKey} onClick={() => setMetricKey(item.key)}>{item.label}</button>)}
+    </div>
+    {timeline ? (
+      <ColumnChart label={`${heading}별 ${metric.label}`} table={false} axis={metric.key === 'conversion' ? value => formatPct(value) : undefined}
+        rows={sortRows(rows, { key: 'key', direction: 'asc' }).map(row => ({ key: row.key, label: row.label, value: metric.value(row), valueText: metric.format(row), detail: detail(row) }))} />
+    ) : (
+      <div className={styles.panel}>
+        <BarList label={`${heading}별 ${metric.label} 상위 ${TOP}개`} rows={[...rows].sort((a, b) => metric.value(b) - metric.value(a)).slice(0, TOP).map(row => ({
+          // 이름이 같은 방송이 있을 수 있어 방송코드를 붙인다.
+          key: row.key, label: groupBy === 'BROADCAST' ? `${row.label} (${row.key})` : row.label, value: metric.value(row), valueText: metric.format(row), note: detail(row),
+        }))} />
+        {rows.length > TOP && <p className={styles.note}>상위 {TOP}개만 그렸어요. 전체는 아래 표에 있어요.</p>}
+      </div>
+    )}
+  </>
 }
 
 function Relations({ relations, guest }: { relations: Insights['relations']; guest: boolean }) {

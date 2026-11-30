@@ -3,7 +3,8 @@ import { NavLink } from 'react-router-dom'
 import { Alert, Button } from '../../components/ui'
 import type { Metrics } from '../../domain/analytics'
 import type { AsyncState } from '../../hooks/useAsync'
-import { DEFINITIONS, SALES_NOTE, nextSort, pageWindow, type Change, type Sort } from './metrics'
+import { CompareBars } from './charts'
+import { DEFINITIONS, SALES_NOTE, formatCompact, nextSort, pageWindow, type Change, type Sort } from './metrics'
 import styles from './analytics.module.css'
 
 export function AnalyticsTabs() {
@@ -31,12 +32,13 @@ export function Section({ title, note, aside, children }: { title: string; note?
   )
 }
 
-export function MetricCard({ metric, value, unit, hint, change }: { metric: keyof Metrics; value: string; unit?: string; hint?: string; change?: Change }) {
+export function MetricCard({ metric, value, unit, hint, change, compare }: { metric: keyof Metrics; value: string; unit?: string; hint?: string; change?: Change; compare?: { current: number; previous: number } }) {
   const { label, text } = DEFINITIONS[metric]
   return (
     <div className={styles.metric} title={text}>
       <dt className={styles.metricLabel}>{label}{hint && <span className={styles.metricHint}> ({hint})</span>}</dt>
       <dd className={styles.metricValue}>{value}{unit && <small>{unit}</small>}</dd>
+      {compare && <CompareBars {...compare} format={value => `${formatCompact(value)}${unit ?? ''}`} />}
       {change && <dd className={`${styles.change} ${styles[change.direction]}`}>{change.text}</dd>}
     </div>
   )

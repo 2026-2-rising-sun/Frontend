@@ -103,6 +103,55 @@
 .tooltip strong { color: var(--text-primary); }
 .retentionTable { max-height: 280px; margin-top: var(--space-2); overflow: auto; }
 
+/* 그래프 공통: 브랜드 보라가 주인공, 회색은 비교 대상(직전 방송, 상품 총 거래) */
+.muted { background: var(--color-neutral-400) !important; }
+.hot { filter: brightness(1.15); }
+.gridRule { position: absolute; left: 0; right: 0; height: 1px; background: var(--border-default); pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--text-secondary); font: 400 12px/18px var(--font-sans); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--brand-default); }
+
+/* 세로 막대: 막대는 24px 이하, 끝만 둥글게. 칸 전체가 올리기·초점 대상 */
+.columnChart { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: var(--space-2); margin-right: var(--space-2); padding-top: var(--space-5); }
+.columnPlot { position: relative; display: grid; height: 200px; touch-action: pan-y; }
+.columnSlot { position: relative; min-width: 0; }
+.columnHit { position: absolute; inset: 0 1px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-radius: var(--radius-sm); outline-offset: 2px; }
+.columnHit:focus-visible { outline: 2px solid var(--border-focus); }
+.columnBar { width: min(24px, 70%); min-height: 1px; border-radius: 4px 4px 0 0; background: var(--brand-default); transition: filter .15s; }
+.columnValue { position: absolute; left: 50%; margin-bottom: 4px; transform: translateX(-50%); color: var(--text-primary); font: 600 11px/16px var(--font-sans); white-space: nowrap; pointer-events: none; }
+.columnLabels { grid-column: 2; display: grid; margin-top: var(--space-2); color: var(--text-secondary); font: 400 11px/16px var(--font-sans); text-align: center; }
+.columnLabels > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.columnLabels small { color: var(--text-tertiary); font-size: 10px; line-height: 14px; }
+.hiddenLabel { visibility: hidden; }
+.columnPlot .tooltip { top: -8px; transform: translateY(-100%); z-index: 2; white-space: normal; max-width: 240px; }
+.columnPlot .tooltip[style*='left'] { transform: translate(-50%, -100%); }
+.columnPlot .tooltip[style*='right'] { transform: translate(50%, -100%); }
+
+/* 두 값 나란히 가로 막대(방송 거래액·상품 총 거래액) */
+.pairs { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.pair { display: flex; flex-direction: column; gap: 3px; }
+.pairName { font: 500 13px/20px var(--font-sans); overflow-wrap: anywhere; }
+.pairRow { display: flex; align-items: center; gap: var(--space-2); }
+.pairBar { height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--brand-default); }
+.pairValue { color: var(--text-secondary); font: 400 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 지표 카드 안 이번·직전 비교 */
+.compare { display: flex; flex-direction: column; gap: 4px; align-self: stretch; margin: 0; padding: 0 var(--space-2); }
+.compareRow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); color: var(--text-secondary); font: 400 11px/14px var(--font-sans); text-align: left; }
+.compareRow small { color: var(--text-tertiary); font-size: 11px; }
+.compareTrack { height: 6px; border-radius: 0 3px 3px 0; background: var(--bg-muted); }
+.compareFill { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--brand-default); }
+
+/* 꺾은선 추이: 끝 값 글자, 작은 그래프 여러 개를 한 줄에 */
+.chartTitle { font: 600 13px/20px var(--font-sans); }
+.endLabel { position: absolute; right: 0; padding-bottom: 6px; transform: translateY(-100%); color: var(--text-primary); font: 600 11px/16px var(--font-sans); white-space: nowrap; pointer-events: none; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-3); }
+
+/* 묶음 그래프에서 볼 지표 고르기 */
+.toggle { display: inline-flex; padding: 2px; border-radius: var(--radius-full); background: var(--bg-muted); }
+.toggle button { min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: none; color: var(--text-secondary); font: 500 12px/16px var(--font-sans); cursor: pointer; }
+.toggle button[aria-pressed='true'] { background: var(--bg-surface); color: var(--text-primary); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
 /* 모바일: 방송 목록은 한 방송을 한 덩어리로 쌓는다. */
 @media (max-width: 640px) {
   .cards.three, .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
