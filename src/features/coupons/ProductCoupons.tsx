@@ -78,15 +78,15 @@ function CouponBenefits({ coupons, productId, price, memberId, refreshing }: { c
       const label = checking ? '보유 여부 확인 중' : mine.error ? '보유 여부 확인 필요' : status ? couponStatusLabel[status] : issuance ?? '받을 수 있어요'
       return <article className={styles.card} key={coupon.couponId} aria-label={coupon.name}>
         <div className={styles.heading}>
-          <h3>{coupon.name} · {formatPrice(discount)} 할인</h3>
+          <h3>{coupon.name}, {formatPrice(discount)} 할인</h3>
           {memberCoupon ? <Button variant="secondary" size="S" disabled>받은 쿠폰</Button>
             : issuance ? <Button variant="secondary" size="S" disabled>{issuance}</Button>
             : memberId ? <Button variant="secondary" size="S" disabled={!!busy || checking || !!mine.error} onClick={() => claim(coupon.couponId)}>{busy === coupon.couponId ? '받는 중…' : '쿠폰 받기'}</Button>
             : <ButtonLink to="/login" size="S" variant="secondary" state={{ from: `/products/${productId}` }}>로그인하고 쿠폰 받기</ButtonLink>}
         </div>
-        <p className={styles.state} role="status">{memberCoupon ? '보유 · ' : ''}{label}</p>
+        <p className={styles.state} role="status">{memberCoupon ? '보유, ' : ''}{label}</p>
         {(!issuance && !memberCoupon || status === 'AVAILABLE') && <p className={styles.expected}>쿠폰 적용 예상가 {formatPrice(Math.max(0, price - discount))}</p>}
-        <p className={styles.muted}>{!memberCoupon && <>받기 {formatFullDateTime(coupon.endsAt)}까지 · </>}사용 {formatFullDateTime(memberCoupon?.expiresAt ?? coupon.expiresAt)}까지</p>
+        <p className={styles.muted}>{!memberCoupon && <>받기 {formatFullDateTime(coupon.endsAt)}까지, </>}사용 {formatFullDateTime(memberCoupon?.expiresAt ?? coupon.expiresAt)}까지</p>
       </article>
     })}
     <p className={styles.muted}>사용 가능한 쿠폰은 주문서에서 선택해 주세요. 이 상품의 최종 적용 여부와 할인액은 주문서에서 확인해요.</p>

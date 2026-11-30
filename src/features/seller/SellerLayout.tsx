@@ -7,6 +7,7 @@ const NAV = [
   { to: '/seller/products', label: '상품 관리' },
   { to: '/seller/coupons', label: '쿠폰 관리' },
   { to: '/seller/lives', label: '방송 관리' },
+  { to: '/seller/analytics', label: '방송통계' },
   { to: '/seller/refunds', label: '환불 관리' },
 ] as const
 

@@ -4,6 +4,10 @@ import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
 import { createCoupons, createSellerCoupons } from './coupons'
 import { createSellerProducts } from './sellerProducts'
+import { createSellerAnalytics } from './analytics'
+import { ApiError } from '../../domain/errors'
+import { createCouponDrops } from './couponDrops'
+import { createExhibitions } from './exhibitions'
 import type { Api, ChatMessage } from '../../domain/ports'
 import type { PaymentGroup, CartCheckout, SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
@@ -12,6 +16,15 @@ const id = encodeURIComponent
 export function createHttpApi(baseUrl: string, testAccounts = false): Api {
   const { auth, request } = createHttpAuth(baseUrl, testAccounts)
   const publicRequest: typeof request = (path, options) => request(path, { ...options, anonymous: true })
+  /**
+   * 로그인 상태면 토큰을 붙이되 401 이어도 세션을 지우지 않는다. 토큰 거절(401)·Member 세션 확인 불가(503 → UNKNOWN)·
+   * 토큰 갱신 실패처럼 인증 때문에 실패하면 토큰 없이 한 번 더 보낸다. 요청 자체의 문제(검증·없음·상태 충돌)는 다시 보내지 않는다.
+   */
+  const REQUEST_FAULTS = ['VALIDATION', 'NOT_FOUND', 'CONFLICT', 'INVALID_STATE']
+  const optionalAuthRequest: typeof request = async (path, options) => {
+    try { return await request(path, { ...options, softAuth: true }) }
+    catch (error) { if (error instanceof ApiError && !REQUEST_FAULTS.includes(error.code)) return publicRequest(path, options); throw error }
+  }
   type LivePage = { content: LiveDto[]; number: number; size: number; totalElements: number; totalPages: number }
   const livePage = (p: LivePage) => page({ ...p, items: p.content, page: p.number }, live)
   const liveProducts = async (n: string, seller = false) => (await (seller ? request : publicRequest)<ProductDto[]>(`/live/v1/${seller ? 'seller/' : ''}broadcasts/${id(n)}/products`)).map(product)
@@ -42,9 +55,11 @@ export function createHttpApi(baseUrl: string, testAccounts = false): Api {
     coupons: createCoupons(request),
     refunds: createRefunds(request),
     promotions: createPromotions(request, publicRequest),
+    couponDrops: createCouponDrops(request, publicRequest),
+    exhibitions: createExhibitions(publicRequest),
     products: {
       async list(params) {
-        const dto = await publicRequest<{ items: ProductDto[]; nextCursor: string | null; hasNext: boolean }>('/catalog/v1/products', { query: { cursor: params?.cursor, size: params?.size, q: params?.query, sort: params?.sort, status: params?.status === 'SELLING' ? 'ON_SALE' : params?.status === 'SOLD_OUT' ? 'SOLD_OUT' : undefined } })
+        const dto = await publicRequest<{ items: ProductDto[]; nextCursor: string | null; hasNext: boolean }>('/catalog/v1/products', { query: { cursor: params?.cursor, size: params?.size, q: params?.query, category: params?.category, subcategory: params?.subcategory, sort: params?.sort === 'RANKING' ? undefined : params?.sort, freeShipping: params?.freeShipping ? 'true' : undefined, minPrice: params?.minPrice, maxPrice: params?.maxPrice, status: params?.status === 'SELLING' ? 'ON_SALE' : params?.status === 'SOLD_OUT' ? 'SOLD_OUT' : undefined } })
         return { items: dto.items.map(product), nextCursor: dto.nextCursor === null ? null : String(dto.nextCursor), hasNext: dto.hasNext, page: params?.page ?? 0, size: params?.size ?? 12, totalCount: -1 }
       },
       get: async n => product(await publicRequest<ProductDto>(`/catalog/v1/products/${id(n)}`)),
@@ -63,7 +78,15 @@ export function createHttpApi(baseUrl: string, testAccounts = false): Api {
       myLike: n => request(`/live/v1/broadcasts/${id(n)}/likes/mine`),
       setLike: (n, liked, idempotencyKey) => request(`/live/v1/broadcasts/${id(n)}/likes/mine`, { method: 'PUT', headers: { 'Idempotency-Key': idempotencyKey }, body: { liked } }),
       viewerCount: n => publicRequest(`/live/v1/broadcasts/${id(n)}/viewers`),
-      heartbeatViewer: (n, viewerId) => publicRequest(`/live/v1/broadcasts/${id(n)}/viewers/heartbeat`, { method: 'POST', body: { viewerId } }),
+      heartbeatViewer: (n, viewerId) => optionalAuthRequest(`/live/v1/broadcasts/${id(n)}/viewers/heartbeat`, { method: 'POST', body: { viewerId } }),
+      async trackInteraction(n, input) {
+        const path = `/live/v1/broadcasts/${id(n)}/interactions`
+        const options = { method: 'POST', body: input, keepalive: true, responseType: 'empty' } as const
+        // 지표 수집 실패는 화면과 이동에 영향을 주지 않는다. 토큰 거절(401)일 때만 익명으로 다시 보낸다.
+        // 네트워크 오류·503 은 서버가 이미 저장했을 수 있어, 다시 보내면 입장·공유가 두 번 세어진다.
+        try { await request(path, { ...options, softAuth: true }) }
+        catch (error) { if (error instanceof ApiError && error.code === 'UNAUTHORIZED') await publicRequest(path, options).catch(() => undefined) }
+      },
       eventsUrl: n => `${baseUrl.replace(/\/$/, '')}/live/v1/broadcasts/${id(n)}/events`,
     },
     orders: {
@@ -97,6 +120,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false): Api {
       remove: n => request(`/commercecore/v1/cart/items/${id(n)}`, { method: 'DELETE' }),
     },
     seller: {
+      analytics: createSellerAnalytics(request, baseUrl),
       coupons: createSellerCoupons(request),
       products: createSellerProducts(request),
       lives: {

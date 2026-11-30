@@ -4,6 +4,7 @@ import { useApi } from '../../app/apiContext'
 import { Alert, Button } from '../../components/ui'
 import type { AlertKind, AlertSubscription } from '../../domain/notifications'
 import { useSession } from '../auth/useSession'
+import { reportInteraction } from '../live/interactions'
 import { SubscriptionItem } from './SubscriptionItem'
 import styles from './notifications.module.css'
 
@@ -47,6 +48,7 @@ function SubscriptionList({ kind }: { kind: AlertKind }) {
     lock.current = true; setBusy(true); setError('')
     try {
       await (kind === 'broadcast' ? api.notifications.unregisterBroadcast(id) : api.notifications.unregisterRestock(id))
+      if (kind === 'broadcast') reportInteraction(api, id, { type: 'ALERT_UNSUBSCRIBE' })
       if (run === generation.current) setItems(old => old.filter(item => item.targetId !== id))
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '알림 해제에 실패했어요.') }
     finally { if (run === generation.current) { lock.current = false; setBusy(false) } }

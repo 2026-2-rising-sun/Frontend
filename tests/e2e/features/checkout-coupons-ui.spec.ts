@@ -40,7 +40,7 @@ for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, 
       await page.getByRole('button', { name: '다시 조회', exact: true }).click()
     }
     await expect(picker).toBeEnabled()
-    await expect(picker.locator('option')).toHaveText(['쿠폰 사용 안 함', '상품 전용 쿠폰 · 1,000원 할인'])
+    await expect(picker.locator('option')).toHaveText(['쿠폰 사용 안 함', '상품 전용 쿠폰, 1,000원 할인'])
     await picker.selectOption('valid')
     await expect(page.getByText('7,900원', { exact: true })).toBeVisible()
     if (!cart) {

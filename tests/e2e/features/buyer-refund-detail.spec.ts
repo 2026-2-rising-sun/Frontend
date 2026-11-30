@@ -82,6 +82,6 @@ test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크�
   const other = await newBuyer(request)
   const forbidden = await request.get(`/api/commercecore/v1/payment-groups/${groupNumber}/refunds/${refund.id}`, { headers: other.headers })
   expect([403, 404]).toContain(forbidden.status())
-  await page.getByRole('link', { name: '← 결제·환불 내역' }).click()
+  await page.getByRole('link', { name: '← 결제, 환불 내역' }).click()
   await expect(page).toHaveURL(new RegExp(`/payment-groups/${groupNumber}$`))
 })

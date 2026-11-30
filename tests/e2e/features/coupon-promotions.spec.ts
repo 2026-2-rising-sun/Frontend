@@ -93,9 +93,9 @@ test('kind: 쿠폰 이벤트 생성·공개·회원 발급·종료를 실제 API
     expect(mine.ok(), await mine.text()).toBeTruthy()
     expect((await mine.json()).data.some((item: { couponId: string }) => String(item.couponId) === String(coupon.id))).toBeTruthy()
     await viewer.reload()
-    await expect(viewer.getByText(`방송 중 이벤트 · ${couponName}`, { exact: true })).toBeVisible()
+    await expect(viewer.getByText(`방송 중 이벤트: ${couponName}`, { exact: true })).toBeVisible()
     await card.getByRole('button', { name: '이벤트 종료', exact: true }).click()
-    await expect(viewer.getByText(`방송 중 이벤트 · ${couponName}`, { exact: true })).toHaveCount(0, { timeout: 25000 })
+    await expect(viewer.getByText(`방송 중 이벤트: ${couponName}`, { exact: true })).toHaveCount(0, { timeout: 25000 })
     const closedClaim = await request.post(claimUrl, { headers: member })
     expect(closedClaim.status()).toBe(409)
   } finally {

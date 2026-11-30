@@ -1,0 +1,70 @@
+/* 회색 바탕 한 칸. 왼쪽은 제목과 선착순 쿠폰, 오른쪽은 기획전 카드 */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); min-width: 0; padding: var(--space-8) var(--space-4); border-radius: var(--radius-xl); background: var(--bg-muted); }
+.intro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.title { font: 800 44px/1.1 var(--font-sans); letter-spacing: -0.03em; }
+.lead { margin-bottom: var(--space-3); color: var(--text-primary); font: 400 18px/26px var(--font-sans); }
+.brands { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pager { align-self: flex-end; }
+
+/* 모바일은 옆으로 넘기고, 태블릿 이상은 한 줄에 2장 */
+.ads { display: grid; grid-auto-flow: column; grid-auto-columns: 92%; gap: var(--space-3); margin: 0; padding: 0; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; }
+.ads > li { min-width: 0; scroll-snap-align: start; }
+
+/* 기획전 카드: 위 배너, 대표 상품, 상품 두 줄, 더보기 */
+.card { display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: var(--radius-xl); background: var(--bg-surface); }
+
+.banner { display: flex; align-items: center; gap: var(--space-3); min-height: 92px; padding: var(--space-4) var(--space-4) var(--space-8); color: var(--text-primary); }
+.banner:hover .headline { text-decoration: underline; }
+.banner:focus-visible, .more:focus-visible, .featuredProduct:focus-visible, .liveLink:focus-visible, .row:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.logo { flex-shrink: 0; width: 52px; height: 52px; border: 2px solid var(--bg-surface); border-radius: 50%; object-fit: cover; box-shadow: 0 2px 6px rgb(0 0 0 / 0.08); }
+.headline { display: flex; flex-direction: column; flex: 1; min-width: 0; font: 700 17px/24px var(--font-sans); letter-spacing: -0.01em; }
+.art { display: flex; flex-shrink: 0; }
+.art > img { width: 56px; height: 56px; border: 2px solid var(--bg-surface); border-radius: var(--radius-md); object-fit: cover; box-shadow: 0 6px 10px rgb(0 0 0 / 0.12); }
+.art > img + img { margin-left: -14px; transform: rotate(6deg); }
+
+/* 대표 상품은 배너 위로 살짝 올라온 흰 카드 */
+.featured { display: flex; flex-direction: column; gap: var(--space-3); margin: calc(-1 * var(--space-5)) var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: 0 4px 14px rgb(0 0 0 / 0.06); }
+.featuredProduct, .row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; color: var(--text-primary); border-radius: var(--radius-md); }
+.featuredThumb { flex-shrink: 0; width: 112px; border-radius: var(--radius-md); }
+.rowThumb { flex-shrink: 0; width: 84px; border-radius: var(--radius-md); }
+.info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name { overflow: hidden; font: 400 14px/20px var(--font-sans); white-space: nowrap; text-overflow: ellipsis; }
+.featuredProduct:hover .name, .row:hover .name { text-decoration: underline; }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); font: 400 13px/20px var(--font-sans); }
+.price strong { font: 700 17px/24px var(--font-sans); }
+.price del { color: var(--text-tertiary); }
+.dealLabel { color: var(--color-live-600); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: 2px; }
+.chips > span { padding: 0 6px; border-radius: 4px; background: var(--bg-muted); color: var(--text-secondary); font: 400 12px/20px var(--font-sans); }
+.chips > .ordering { background: var(--brand-subtle); color: var(--text-brand); }
+
+.live { position: absolute; top: 6px; left: 6px; padding: 0 6px; border-radius: 4px; background: var(--color-live-600); color: var(--text-on-strong); font: 800 12px/20px var(--font-sans); }
+.liveLink { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); color: var(--text-primary); font: 400 14px/20px var(--font-sans); }
+.liveLink:hover { border-color: var(--text-secondary); }
+.liveText { color: var(--color-live-600); font-weight: 800; }
+.liveTitle { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.rows { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-4) var(--space-3) 0; list-style: none; }
+/* 상품 수가 달라도 더보기 버튼은 카드 맨 아래에 맞춘다 */
+.card > :nth-last-child(2) { margin-bottom: var(--space-4); }
+
+.more { display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 48px; margin: auto var(--space-3) var(--space-3); padding: 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: 400 15px/22px var(--font-sans); }
+.more:hover { border-color: var(--text-secondary); }
+
+@media (max-width: 767px) {
+  .art { display: none; }
+  .headline { font-size: 15px; line-height: 22px; }
+  .featuredThumb { width: 96px; }
+}
+@media (min-width: 768px) {
+  .section { padding: var(--space-10) var(--space-8); }
+  .ads { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); overflow: visible; }
+}
+@media (min-width: 1024px) {
+  .section { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr); align-items: center; gap: var(--space-10); padding: var(--space-12) var(--space-10); }
+  .title { font-size: 72px; }
+  .lead { font-size: 22px; line-height: 32px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .featuredThumb { width: 96px; }
+}

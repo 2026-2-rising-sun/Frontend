@@ -46,7 +46,7 @@ export function SellerLiveListPage() {
         </div>
         <Button variant="secondary" onClick={lives.reload} disabled={lives.loading || lives.loadingMore}>새로고침</Button>
       </div>
-      <p className={styles.resultCount} role="status">{lives.loading ? '방송을 불러오고 있어요…' : lives.error ? '방송을 불러오지 못했어요.' : `${FILTERS.find(f => f.value === filter)?.label} · ${lives.items.length}개 불러옴`}</p>
+      <p className={styles.resultCount} role="status">{lives.loading ? '방송을 불러오고 있어요…' : lives.error ? '방송을 불러오지 못했어요.' : `${FILTERS.find(f => f.value === filter)?.label}, ${lives.items.length}개 불러옴`}</p>
       <PagedView state={lives} skeleton={<Skeleton height={220} radius={14} />} emptyTitle="해당하는 방송이 없어요" emptyMessage="다른 상태를 선택하거나 새 방송을 등록해 보세요.">
         {items => <div className={styles.productList}>{items.map(live => <article key={live.id} className={styles.productCard}>
           <div className={styles.productIdentity}>

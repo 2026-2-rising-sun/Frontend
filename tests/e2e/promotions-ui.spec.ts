@@ -100,5 +100,5 @@ test('잘못된 쿠폰 참조와 만료 이벤트에는 발급 버튼을 표시�
   await page.unroute(/\/api\/(member|commercecore|catalog|notification|live)\//)
   await fixture(page, { closeAt: '2020-01-01T00:00:00Z' }); await page.reload()
   await expect(page.getByRole('heading', { name: '검증 방송', exact: true })).toBeVisible()
-  await expect(page.getByText('방송 중 이벤트 · 방송 쿠폰', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('방송 중 이벤트: 방송 쿠폰', { exact: true })).toHaveCount(0)
 })

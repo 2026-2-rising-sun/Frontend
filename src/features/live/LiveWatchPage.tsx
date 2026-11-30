@@ -1,7 +1,7 @@
 import { ViewerCount } from './ViewerCount'
 import { AlertSubscription } from '../notifications/AlertSubscription'
 import { PromotionBanner } from './PromotionBanner'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
@@ -12,6 +12,8 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatDateTime, formatTime } from '../../lib/format'
 import { LivePlayer } from './components/LivePlayer'
 import { LiveProductItem } from './components/LiveProductItem'
+import { ShareButton } from './components/ShareButton'
+import { reportEnterOnce } from './interactions'
 import styles from './LiveWatchPage.module.css'
 
 /**
@@ -42,6 +44,10 @@ export function LiveWatchPage() {
   const live = useAsync(() => api.lives.get(liveId), [api, liveId])
   const products = useAsync(() => api.lives.listProducts(liveId), [api, liveId])
 
+  const entered = useRef<string | null>(null)
+  const watched = live.data
+  useEffect(() => reportEnterOnce(api, liveId, watched, entered), [api, liveId, watched])
+
   // 방송 상품 영역만 주기적으로 다시 조회한다. (탭이 보일 때만, 종료된 방송은 제외)
   const liveStatus = live.data?.status
   const reloadLive = live.reload
@@ -63,7 +69,7 @@ export function LiveWatchPage() {
               <>
                 <LivePlayer live={l} onRefresh={live.reload} refreshing={live.loading} refreshFailed={!!live.error} />
                 {l.status === 'READY' && <AlertSubscription kind="broadcast" targetId={liveId} />}
-                <PromotionBanner liveId={liveId} status={l.status} refreshKey={promotionRevision} />
+                <PromotionBanner key={liveId} liveId={liveId} status={l.status} refreshKey={promotionRevision} />
                 <div className={styles.info}>
                   <h1 className="t-h2">{l.title}</h1>
                   {l.hostName && <p className={styles.host}>{l.hostName}</p>}
@@ -72,6 +78,7 @@ export function LiveWatchPage() {
                     <ViewerCount liveId={liveId} status={l.status} />
                     <div ref={setLikesTarget} className={styles.likesSlot} />
                   </div>
+                  <ShareButton key={liveId} liveId={liveId} title={l.title} />
                   <p className={styles.host}>
 {l.status === 'LIVE' ? '지금 방송 중' : l.status === 'READY' ? `${formatDateTime(l.scheduledAt)} 시작 예정` : '방송 종료'}
                   </p>
@@ -87,7 +94,7 @@ export function LiveWatchPage() {
             <div className={styles.refresh}>
               <span>
                 {products.updatedAt ? `${formatTime(products.updatedAt)} 기준` : '불러오는 중'}
-                {liveStatus && liveStatus !== 'ENDED' ? ` · ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신` : ''}
+                {liveStatus && liveStatus !== 'ENDED' ? `, ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신` : ''}
               </span>
               <Button variant="tonal" size="S" onClick={products.reload}>
                 새로고침
@@ -96,7 +103,7 @@ export function LiveWatchPage() {
           )}
           {tab === 'products' && products.error && products.data && (
             <p role="alert" className={styles.staleWarning}>
-              최신 상품 정보를 확인하지 못했어요. 표시된 가격·재고는 이전 정보일 수 있어요.
+              최신 상품 정보를 확인하지 못했어요. 표시된 가격, 재고는 이전 정보일 수 있어요.
             </p>
           )}
           {tab === 'products' ? (
@@ -116,7 +123,7 @@ export function LiveWatchPage() {
               {(list) => (
                 <div className={styles.list}>
                   {list.map((p) => (
-                    <LiveProductItem key={p.id} product={p} />
+                    <LiveProductItem key={p.id} product={p} liveId={liveId} />
                   ))}
                 </div>
               )}

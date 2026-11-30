@@ -82,7 +82,7 @@ export function LiveInteraction({ liveId, liveStatus, likesTarget, showChat, onE
           {showChat && (
             <>
               <p className="t-caption">
-                최근 50개 채팅 · {liveStatus === 'LIVE' && connected ? '실시간 연결됨' : '조회로 갱신'}
+                최근 50개 채팅, {liveStatus === 'LIVE' && connected ? '실시간 연결됨' : '조회로 갱신'}
               </p>
               {chats.error && (
                 <Alert type="warning" title="채팅을 갱신하지 못했어요">

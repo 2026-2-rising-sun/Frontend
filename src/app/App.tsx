@@ -7,6 +7,8 @@ import { BuyerRefundDetailPage } from '../features/refunds/BuyerRefundDetailPage
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { SellerCouponsPage, SellerCouponEditPage } from '../features/coupons/SellerCouponsPage'
 import { CouponsPage } from '../features/coupons/CouponsPage'
+import { ExhibitionListPage } from '../features/exhibitions/ExhibitionListPage'
+import { ExhibitionPage } from '../features/exhibitions/ExhibitionPage'
 import { SellerRefundListPage } from '../features/refunds/SellerRefundListPage'
 import { SellerRefundDetailPage } from '../features/refunds/SellerRefundDetailPage'
 import { CartCheckoutPage } from '../features/commerce/CartCheckoutPage'
@@ -20,6 +22,9 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Api } from '../domain/ports'
 import { SellerLayout } from '../features/seller/SellerLayout'
+import { SellerAnalyticsPage } from '../features/analytics/SellerAnalyticsPage'
+import { SellerBroadcastAnalyticsPage } from '../features/analytics/SellerBroadcastAnalyticsPage'
+import { SellerInsightsPage } from '../features/analytics/SellerInsightsPage'
 import { SellerLiveEditPage } from '../features/seller/SellerLiveEditPage'
 import { SellerLiveListPage } from '../features/seller/SellerLiveListPage'
 import { SellerProductCreatePage } from '../features/seller/SellerProductCreatePage'
@@ -32,6 +37,9 @@ import { HomePage } from '../features/home/HomePage'
 import { LiveListPage } from '../features/live/LiveListPage'
 import { LiveWatchPage } from '../features/live/LiveWatchPage'
 import { ProductDetailPage } from '../features/shopping/ProductDetailPage'
+import { CategoryPage } from '../features/shopping/CategoryPage'
+import { RankingPage } from '../features/shopping/RankingPage'
+import { SalePage } from '../features/shopping/SalePage'
 import { ApiContext } from './apiContext'
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage } from './NotFoundPage'
@@ -64,6 +72,12 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="notifications/subscriptions" element={<RequireSession><AlertSubscriptionsPage /></RequireSession>} />
             <Route path="notifications" element={<RequireSession><NotificationsPage /></RequireSession>} />
             <Route path="products/:productId" element={<ProductDetailPage />} />
+            <Route path="categories/:category" element={<CategoryPage />} />
+            <Route path="ranking" element={<RankingPage />} />
+            <Route path="exhibitions" element={<ExhibitionListPage />} />
+            <Route path="exhibitions/:exhibitionId" element={<ExhibitionPage />} />
+            <Route path="sale" element={<SalePage />} />
+            <Route path="today" element={<LiveListPage todayOnly />} />
             <Route path="lives" element={<LiveListPage />} />
             <Route path="lives/:liveId" element={<LiveWatchPage />} />
             <Route path="coupons" element={<RequireSession><CouponsPage /></RequireSession>} />
@@ -92,6 +106,9 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="lives" element={<SellerLiveListPage />} />
             <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />
             <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />
+            <Route path="analytics" element={<SellerAnalyticsPage />} />
+            <Route path="analytics/insights" element={<SellerInsightsPage />} />
+            <Route path="analytics/:broadcastId" element={<SellerBroadcastAnalyticsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
