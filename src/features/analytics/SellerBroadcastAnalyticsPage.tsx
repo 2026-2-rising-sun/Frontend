@@ -7,6 +7,7 @@ import type { BroadcastAnalytics, ProductPerformance } from '../../domain/analyt
 import { useAsync } from '../../hooks/useAsync'
 import { formatFullDateTime } from '../../lib/format'
 import seller from '../seller/seller.module.css'
+import { PairBars } from './charts'
 import { Definitions, MetricCard, Section, SortHeader, StaleAlert } from './components'
 import { formatCount, formatDuration, sortRows, type Sort } from './metrics'
 import { RetentionChart } from './RetentionChart'
@@ -54,7 +55,9 @@ function ReportBody({ data: { broadcast, metrics, products, retention } }: { dat
       </dl>
     </Section>
 
-    <Section title="상품별 실적" note="열 이름을 누르면 정렬해요.">
+    <Section title="상품별 실적" note="그래프는 상품별 방송 거래액과 상품 총 거래액, 표는 열 이름을 누르면 정렬해요.">
+      {products.length > 0 && <PairBars label="상품별 거래액" series={['방송 거래액', '상품 총 거래액']} format={value => `${formatCount(value)}원`}
+        rows={[...products].sort((a, b) => b.productAmount - a.productAmount).map(product => ({ key: product.productId, label: product.name, values: [product.attributedAmount, product.productAmount] }))} />}
       <ProductTable products={products} />
     </Section>
 
