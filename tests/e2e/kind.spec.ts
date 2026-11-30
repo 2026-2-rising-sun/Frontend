@@ -149,7 +149,7 @@ test('kind: seller Live link/reorder/unlink, SSE chat/likes and end disable part
   const viewerContext = await browser.newContext(); const viewer = await viewerContext.newPage()
   await viewer.goto(new URL(`/lives/${liveId}`, page.url()).href)
   await viewer.getByRole('tab', { name: '채팅', exact: true }).click(); await expect(viewer.getByRole('button', { name: '좋아요 보내기' })).toBeDisabled()
-  await expect(viewer.getByText('최근 50개 채팅 · 실시간 연결됨', { exact: true })).toBeVisible()
+  await expect(viewer.getByText('최근 50개 채팅, 실시간 연결됨', { exact: true })).toBeVisible()
   const user = await bearer(request, 'user')
   const sent = await request.post(`/api/live/v1/broadcasts/${liveId}/chats`, { headers: user, data: { content: '익명 시청자도 채팅을 조회합니다' } }); expect(sent.ok()).toBeTruthy()
   await expect(viewer.getByText('익명 시청자도 채팅을 조회합니다', { exact: true })).toBeVisible()

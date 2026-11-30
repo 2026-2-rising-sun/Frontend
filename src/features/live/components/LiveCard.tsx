@@ -27,7 +27,7 @@ export function LiveCard({ live }: { live: LiveSummary }) {
         <div className={styles.text}>
           <p className={[styles.title, live.status === 'ENDED' && styles.ended].filter(Boolean).join(' ')}>{live.title}</p>
           <p className={styles.meta}>
-            {live.hostName} · {metaOf(live)}
+            {live.hostName}, {metaOf(live)}
           </p>
           <div className={styles.meta}>
             <ViewerCount liveId={live.id} status={live.status} watching={false} compact />

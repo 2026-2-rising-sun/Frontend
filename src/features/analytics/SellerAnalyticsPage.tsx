@@ -27,7 +27,7 @@ export function SellerAnalyticsPage() {
   return <>
     <header className={seller.pageHead}>
       <p className={seller.eyebrow}>SELLER CENTER</p>
-      <div><h1 className="t-h1">방송통계</h1><p className={seller.pageDescription}>진행한 방송의 시청·매출 지표를 한눈에 확인하세요.</p></div>
+      <div><h1 className="t-h1">방송통계</h1><p className={seller.pageDescription}>진행한 방송의 시청, 매출 지표를 한눈에 확인하세요.</p></div>
     </header>
     <AnalyticsTabs />
     <StaleAlert state={overview} />

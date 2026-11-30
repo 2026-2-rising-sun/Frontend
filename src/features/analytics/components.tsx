@@ -102,7 +102,7 @@ export function BarList({ label, rows }: { label: string; rows: { key: string; l
   return (
     <ul className={styles.bars} aria-label={label}>
       {rows.map(row => (
-        <li key={row.key} className={styles.barRow} title={`${row.label}: ${row.valueText} · ${row.note}`}>
+        <li key={row.key} className={styles.barRow} title={`${row.label}: ${row.valueText}, ${row.note}`}>
           <span className={styles.barLabel}>{row.label}</span>
           <strong className={styles.barValue}>{row.valueText}</strong>
           <span className={styles.barTrack} aria-hidden="true"><span className={styles.barFill} style={{ width: `${max > 0 ? (row.value / max) * 100 : 0}%` }} /></span>

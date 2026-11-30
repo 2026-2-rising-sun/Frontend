@@ -67,7 +67,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
   await expect(options).toContainText('SKU ID 81')
   await expect(options).toContainText('SKU ID 82')
   await expect(options.getByText('품절', { exact: true })).toBeVisible()
-  await expect(page.getByText('여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요.', { exact: false })).toBeVisible()
+  await expect(page.getByText('여러 옵션 상품의 고객 조회, 구매는 아직 지원하지 않아요.', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: '판매 시작', exact: true })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: '상품 등록 완료', exact: true })).toBeVisible()

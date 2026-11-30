@@ -47,7 +47,7 @@ export function RetentionChart({ points }: { points: RetentionPoint[] }) {
               <span className={styles.crosshair} style={{ left: `${x(current.minute)}%` }} />
               <span className={styles.dot} style={{ left: `${x(current.minute)}%`, top: `${y(current.viewers)}%` }} />
               <span className={styles.tooltip} role="status" style={x(current.minute) > 55 ? { right: `${100 - x(current.minute)}%` } : { left: `${x(current.minute)}%` }}>
-                <strong>{formatCount(current.viewers)}</strong> {current.minute}분 · {formatRatio(current.viewers, start)}
+                <strong>{formatCount(current.viewers)}</strong> {current.minute}분, {formatRatio(current.viewers, start)}
               </span>
             </>
           )}
