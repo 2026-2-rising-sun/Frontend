@@ -80,7 +80,7 @@ function FilterForm({ query, defaults, options, onApply, onReset }: { query: Ins
 function Funnel({ data, productFiltered }: { data: Insights; productFiltered: boolean }) {
   const entered = data.funnel.find(step => step.stage === 'ENTER')?.viewers ?? 0
   return (
-    <Section title="구매 깔때기" note={`단계별 고유 시청자 수예요.${productFiltered ? ' 상품 조건은 그 상품을 연결한 방송만 보고, 상품 노출 이후 단계를 그 상품으로 좁혀요.' : ''}`}>
+    <Section title="구매 단계" note={`단계별 고유 시청자 수예요.${productFiltered ? ' 상품 조건은 그 상품을 연결한 방송만 보고, 상품 노출 이후 단계를 그 상품으로 좁혀요.' : ''}`}>
       <div className={styles.panel}>
         <BarList label="단계별 시청자 수" rows={data.funnel.map((step, index) => ({
           key: step.stage,
