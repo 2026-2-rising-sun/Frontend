@@ -57,9 +57,9 @@ function ExhibitionCard({ exhibition }: { exhibition: ExhibitionSummary }) {
   const [featured, ...rest] = exhibition.previewProducts
   return <article className={styles.card} aria-label={exhibition.title}>
     <Link to={to} className={[styles.banner, tones[exhibition.tone]].join(' ')}>
-      <span className={styles.logo} aria-hidden="true">{exhibition.art[0]}</span>
+      {exhibition.art[0] && <img className={styles.logo} src={exhibition.art[0]} alt="" />}
       <strong className={styles.headline}>{exhibition.headline.map(line => <span key={line}>{line}</span>)}</strong>
-      <span className={styles.art} aria-hidden="true">{exhibition.art.slice(1).join('')}</span>
+      <span className={styles.art} aria-hidden="true">{exhibition.art.slice(1).map(src => <img key={src} src={src} alt="" />)}</span>
     </Link>
     {featured && <Featured product={featured} />}
     {rest.length > 0 && <ul className={styles.rows}>

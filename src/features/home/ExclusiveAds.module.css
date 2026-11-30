@@ -16,9 +16,11 @@
 .banner { display: flex; align-items: center; gap: var(--space-3); min-height: 92px; padding: var(--space-4) var(--space-4) var(--space-8); color: var(--text-primary); }
 .banner:hover .headline { text-decoration: underline; }
 .banner:focus-visible, .more:focus-visible, .featuredProduct:focus-visible, .liveLink:focus-visible, .row:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
-.logo { display: grid; flex-shrink: 0; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--bg-surface); font-size: 28px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.08); }
+.logo { flex-shrink: 0; width: 52px; height: 52px; border: 2px solid var(--bg-surface); border-radius: 50%; object-fit: cover; box-shadow: 0 2px 6px rgb(0 0 0 / 0.08); }
 .headline { display: flex; flex-direction: column; flex: 1; min-width: 0; font: 700 17px/24px var(--font-sans); letter-spacing: -0.01em; }
-.art { flex-shrink: 0; font-size: 44px; line-height: 1; letter-spacing: -0.15em; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.12)); }
+.art { display: flex; flex-shrink: 0; }
+.art > img { width: 56px; height: 56px; border: 2px solid var(--bg-surface); border-radius: var(--radius-md); object-fit: cover; box-shadow: 0 6px 10px rgb(0 0 0 / 0.12); }
+.art > img + img { margin-left: -14px; transform: rotate(6deg); }
 
 /* 대표 상품은 배너 위로 살짝 올라온 흰 카드 */
 .featured { display: flex; flex-direction: column; gap: var(--space-3); margin: calc(-1 * var(--space-5)) var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: 0 4px 14px rgb(0 0 0 / 0.06); }

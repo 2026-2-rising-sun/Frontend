@@ -7,7 +7,7 @@ import styles from './BrandBanner.module.css'
 export function BrandBanner({ ad }: { ad: BrandBannerAd }) {
   return <aside className={styles.banner} aria-label="브랜드 광고">
     <Link to={brandSearchPath(ad.brand)} className={[styles.link, styles[ad.tone]].join(' ')}>
-      <span className={styles.art} aria-hidden="true">{ad.art.map(emoji => <span key={emoji}>{emoji}</span>)}</span>
+      <span className={styles.art} aria-hidden="true">{ad.art.map(src => <img key={src} src={src} alt="" />)}</span>
       <span className={styles.text}>
         <span className={styles.title}>{ad.lead} <strong>{ad.brand}</strong></span>
         <span className={styles.tags}>{ad.tags.map(tag => <span key={tag}>#{tag}</span>)}</span>
