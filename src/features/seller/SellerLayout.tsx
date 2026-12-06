@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useSession } from '../auth/useSession'
 import { ButtonLink, ResultState } from '../../components/ui'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -6,7 +7,7 @@ import styles from './SellerLayout.module.css'
 const NAV = [
   { to: '/seller/products', label: '상품 관리' },
   { to: '/seller/coupons', label: '쿠폰 관리' },
-  { to: '/seller/lives', label: '방송 관리' },
+  ...(liveEnabled ? [{ to: '/seller/lives', label: '방송 관리' }] : []),
   { to: '/seller/refunds', label: '환불 관리' },
 ] as const
 
