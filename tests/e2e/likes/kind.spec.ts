@@ -54,7 +54,7 @@ async function login(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
 }
 
-test('kind: one member like, cancel, reload and lost response replay after broadcast ended', async ({ page, request }) => {
+test('방송: 좋아요·취소·새로고침과 방송 종료 후 응답 유실 재확인을 검증한다', { tag: '@live' }, async ({ page, request }) => {
   const live = await broadcast(request)
   const member = await bearer(request, 'user')
   await login(page)
@@ -89,7 +89,7 @@ test('kind: one member like, cancel, reload and lost response replay after broad
   expect(saved.version).toBe(3)
 })
 
-test('kind: duplicate concurrent intent increments once; seller participation and public cancellation SSE', async ({ page, request }) => {
+test('방송: 동시 중복 좋아요는 한 번 반영하고 판매자 참여·취소 SSE를 확인한다', { tag: '@live' }, async ({ page, request }) => {
   const live = await broadcast(request)
   await page.goto(`/lives/${live.id}`)
   await expect(page.getByRole('button', { name: '좋아요 보내기', exact: true })).toBeDisabled()

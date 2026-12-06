@@ -10,7 +10,9 @@ npm run test
 npm run build
 ```
 
-로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문서 승인·조회와 기존 주문·환불 API를 사용합니다.
+로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문서 승인·조회와 기존 주문·환불 API를 사용합니다.
+
+Vite, `local:kind`, `local:frontend`, 기본 Playwright 설정은 같은 방송 값을 읽습니다. 개발 모드 우선순위는 쉘 환경변수 → `.env.development.local` → `.env.development` → `.env.local` → `.env`입니다. 값이 정확히 `true`일 때 켜지며, 미설정 개발 모드는 꺼집니다. 값을 바꾼 뒤에는 실행 중인 Vite를 종료하고 다시 실행합니다. 배포 빌드는 Vite의 production 환경 파일을 읽고, 미설정일 때 켜집니다.
 
 공개 상품 목록·상세·purchase-check·상품 쿠폰은 `/api/catalog/v1/...`, 판매자 상품·이미지·판매·주문·장바구니·쿠폰 발급/관리·결제·환불은 `/api/commercecore/v1/...`로 요청합니다. 판매자 등록 직후에는 Core 원본을 조회하고, 공개 화면은 Catalog 사본 반영 후 노출됩니다. 이미지 URL은 Core가 제공한 값을 그대로 표시하며, 결제 완료는 Core 주문/묶음 상태로 판단합니다.
 
@@ -23,6 +25,8 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 1. Infra 저장소에서 `docker compose -f local/docker-compose.yml build elasticsearch`를 실행해 Nori 이미지(`shoppinglive/elasticsearch-nori:8.18.8`)를 준비합니다. 같은 버전의 로컬 이미지가 있으면 이 단계를 건너뜁니다.
 2. Frontend에서 `npm run local:kind`를 실행합니다. 실행 도구가 이미지를 클러스터에 로드한 뒤 Catalog가 첫 검색 색인을 만들고 상품 목록 요청이 성공할 때까지 기다립니다.
 3. `npm run local:frontend`를 실행합니다. `http://localhost:5174`에서 `user/user` 또는 `seller/seller`로 로그인할 수 있습니다.
+
+방송 모드에서 기본 모드로 바꿔 `local:kind`를 다시 실행하면, 이 도구가 관리하는 네임스페이스의 소유 Live Deployment만 0개로 축소합니다. Deployment·Service·DB는 삭제하지 않습니다. 이미 없거나 0개이면 그대로 진행하며, 다른 소유자의 Deployment는 변경하지 않습니다. 다시 `VITE_LIVE_ENABLED=true`로 실행하면 소유 Live Deployment가 1개로 복원됩니다. 네임스페이스 소유권 조회 실패는 실행 실패로 처리합니다.
 
 ## Cart 그룹 응답 호환
 
@@ -38,7 +42,15 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 ### Live 없는 쇼핑 검증
 
-`npm run e2e:kind`는 기본 kind 환경에서 홈의 실제 Catalog 응답과 회원 로그인을 확인합니다. 방송까지 포함한 기존 kind 시나리오는 방송 모드에서 선택됩니다.
+| 명령 | 기본 방송 꺼짐에서 선택하는 검사 | 필요한 환경 |
+| --- | --- | --- |
+| `npm run e2e:kind` | 홈 Catalog 200, 회원 가입·프로필·탈퇴, 권한·세션, 통합 상품 등록·이미지·Core 조회, Cart 변경·견적, 주문서 생성·조회·결제 전 취소 | 기본 kind 5앱. 신규 상품의 Catalog CDC 반영이나 PG 승인은 검사하지 않음 |
+| `npm run e2e:features` | 비방송 UI 대역 검사와 실제 새 회원 알림함 | 기본 kind 5앱. UI 대역과 실제 알림 API 결과를 구분 |
+| `E2E_MODE=integration npx playwright test` | 기존 비방송 상품 검색·Cart 거래·쿠폰·환불·재입고·거래 알림 회귀 | 격리한 DB, Catalog CDC, Kafka 결과 반영, 내부 Payment와 로컬 PG 대역. 기본 kind의 준비 완료만으로 이 조건이 충족되지는 않음 |
+
+`VITE_LIVE_ENABLED=true npm run e2e:kind`는 공통 쇼핑 검사와 기존 방송 운영·좋아요 3건을 선택합니다. 방송 무호출을 전제로 하는 홈 검사는 선택하지 않습니다. features·integration·Prism도 같은 플래그가 켜졌을 때만 `@live` 방송 시나리오를 추가합니다. `--list --reporter=list`로 실제 선택 목록을 확인할 수 있습니다. 방송 검사는 별도 방송 검증이 필요한 경우에만 실행합니다.
+
+일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행합니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다.
 
 `npx playwright test --config playwright.shopping.config.ts --project 데스크톱 --project 모바일`은 화면 대역으로 과거 방송 알림 조회·신청 해제, 방송 메뉴와 직접 주소, 시청자 수 갱신 주기 후 연결 여부를 검사합니다.
 

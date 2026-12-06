@@ -54,7 +54,7 @@ async function fixture(page: Page, options: { anonymous?: boolean; liked?: boole
 const burst = (page: Page) => page.getByTestId('like-burst')
 const heart = (page: Page, name = '좋아요 보내기') => page.getByRole('button', { name, exact: true })
 
-test('키보드 하트는 성공 시 위로 흩날리고 재렌더 후 정리되며 취소에는 재생하지 않는다', async ({ page }) => {
+test('키보드 하트는 성공 시 위로 흩날리고 재렌더 후 정리되며 취소에는 재생하지 않는다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page)
   await page.goto('/lives/42')
   await expect(heart(page)).toBeEnabled()
@@ -98,7 +98,7 @@ test('키보드 하트는 성공 시 위로 흩날리고 재렌더 후 정리되
   expect(api.writes[0].key).not.toBe(api.writes[1].key)
 })
 
-test('겹친 클릭·busy·확정 실패는 성공 애니메이션을 만들지 않는다', async ({ page }) => {
+test('겹친 클릭·busy·확정 실패는 성공 애니메이션을 만들지 않는다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page)
   let release!: () => void
   api.hold = new Promise<void>(resolve => { release = resolve })
@@ -115,7 +115,7 @@ test('겹친 클릭·busy·확정 실패는 성공 애니메이션을 만들지 
   await expect(burst(page)).toHaveCount(0)
 })
 
-test('응답 유실·상태 재조회에는 재생하지 않고 방송 종료 후 같은 키 재확인 성공에만 재생한다', async ({ page }) => {
+test('응답 유실·상태 재조회에는 재생하지 않고 방송 종료 후 같은 키 재확인 성공에만 재생한다', { tag: '@live' }, async ({ page }) => {
   await page.clock.install()
   const api = await fixture(page)
   api.failure = 'network'
@@ -139,7 +139,7 @@ test('응답 유실·상태 재조회에는 재생하지 않고 방송 종료 �
   await expect(burst(page)).toHaveCount(0)
 })
 
-test('모션 감소·저장 상태 조회·화면 이동은 떠오르는 하트를 남기지 않는다', async ({ page }) => {
+test('모션 감소·저장 상태 조회·화면 이동은 떠오르는 하트를 남기지 않는다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page, { liked: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -178,7 +178,7 @@ test('모션 감소·저장 상태 조회·화면 이동은 떠오르는 하트�
   await expect(burst(page)).toHaveCount(0)
 })
 
-test('로그인·방송 상태·채팅 busy 제약을 유지한다', async ({ page }) => {
+test('로그인·방송 상태·채팅 busy 제약을 유지한다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page, { anonymous: true })
   await page.goto('/lives/42')
   await expect(heart(page)).toBeDisabled()
