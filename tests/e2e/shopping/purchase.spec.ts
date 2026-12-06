@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { installAuthenticationDouble } from '../support/paymentAuthentication'
 import { expect, login, test } from './fixture'
 
 function required(key: string) {
@@ -18,10 +18,7 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/payment/approval')) approvalCount++
   })
-  await page.route('http://127.0.0.1:57040/fixture/authentications', route => {
-    const { pgOrderId, amount } = route.request().postDataJSON()
-    return route.fulfill({ json: { label: 'PG_AUTH_DOUBLE', outcome: 'authenticated', paymentKey: 'shopping-' + randomUUID(), orderId: pgOrderId, amount } })
-  })
+  await installAuthenticationDouble(page)
 
   await login(page, email, password)
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()

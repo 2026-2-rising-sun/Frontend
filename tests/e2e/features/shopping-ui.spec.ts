@@ -68,7 +68,7 @@ async function login(page: Page) {
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
 }
 
-test('홈은 실제 연결 상품 사진을 사용하고 검색·커서 추가 조회·정렬을 유지한다', async ({ page }) => {
+test('홈은 실제 연결 상품 사진을 사용하고 검색·커서 추가 조회·정렬을 유지한다', { tag: '@live' }, async ({ page }) => {
   const api = await setup(page)
   await page.goto('/')
   await expect(page.getByRole('region', { name: '진행 중인 방송' }).getByAltText('오늘의 라이브')).toHaveAttribute('src', '/fixtures/product-3.svg')
@@ -90,7 +90,7 @@ test('홈은 실제 연결 상품 사진을 사용하고 검색·커서 추가 �
   expect(await page.getByRole('heading', { name: '추천 라이브', exact: true }).evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(await section.evaluate(el => el.getBoundingClientRect().top))
 })
 
-test('방송 조회 장애는 상품 탐색을 막지 않는다', async ({ page }) => {
+test('방송 조회 장애는 상품 탐색을 막지 않는다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { liveFailure: true })
   await page.goto('/')
   await expect(page.locator('#products').getByRole('link')).toHaveCount(2)
@@ -98,7 +98,7 @@ test('방송 조회 장애는 상품 탐색을 막지 않는다', async ({ page 
   await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible()
 })
 
-test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 유지한다', async ({ page }) => {
+test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 유지한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { linkedFailure: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -166,7 +166,7 @@ test('다른 상품으로 이동하는 동안 이전 상품의 구매 버튼을 
 })
 
 
-test('방송별 상품은 실제 연결을 따라 바뀌고 추천과 상품 상세로 각각 이동한다', async ({ page }) => {
+test('방송별 상품은 실제 연결을 따라 바뀌고 추천과 상품 상세로 각각 이동한다', { tag: '@live' }, async ({ page }) => {
   const api = await setup(page)
   await page.goto('/')
   const section = page.getByRole('region', { name: '방송별 소개 상품', exact: true })
@@ -182,7 +182,7 @@ test('방송별 상품은 실제 연결을 따라 바뀌고 추천과 상품 상
   expect([...new Set(api.liveRequests.map(url => url.searchParams.get('status')))].sort()).toEqual(['LIVE', 'PREPARING'])
 })
 
-test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', async ({ page }) => {
+test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { upcomingOnly: true })
   await page.goto('/')
   const hero = page.getByRole('region', { name: '추천 예정 방송', exact: true })
@@ -192,7 +192,7 @@ test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 
   await expect(page.getByRole('region', { name: '방송별 소개 상품', exact: true }).getByRole('link', { name: /무선 헤드폰/ })).toBeVisible()
 })
 
-test('일부 방송 조회가 실패해도 정상 방송을 유지하고 소개 상품 실패는 재조회한다', async ({ page }) => {
+test('일부 방송 조회가 실패해도 정상 방송을 유지하고 소개 상품 실패는 재조회한다', { tag: '@live' }, async ({ page }) => {
   const api = await setup(page, { readyFailure: true, linkedFailure: true })
   await page.goto('/')
   await expect(page.getByText('일부 방송을 확인하지 못했어요', { exact: true })).toBeVisible()
@@ -204,7 +204,7 @@ test('일부 방송 조회가 실패해도 정상 방송을 유지하고 소개 
   await expect(page.getByRole('region', { name: '방송별 소개 상품', exact: true }).getByRole('link', { name: /포터블 스피커/ })).toBeVisible()
 })
 
-test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', async ({ page }) => {
+test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { emptyLives: true })
   await page.goto('/')
   await expect(page.getByRole('region', { name: '방송 안내' })).toBeVisible()
@@ -224,7 +224,7 @@ test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·�
 })
 
 
-test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', async ({ page }) => {
+test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { emptyLives: true, readyFailure: true })
   await page.goto('/')
   await expect(page.getByText('일부 방송을 확인하지 못했어요', { exact: true })).toBeVisible()

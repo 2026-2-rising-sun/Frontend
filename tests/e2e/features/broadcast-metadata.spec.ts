@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=', 'base64')
-test('kind: 판매자 썸네일·진행자명·소개 저장 후 재접속과 공개 카드·시청 화면에 반영한다', async ({ page, request }) => {
+test('kind: 판매자 썸네일·진행자명·소개 저장 후 재접속과 공개 카드·시청 화면에 반영한다', { tag: '@live' }, async ({ page, request }) => {
   const suffix = randomUUID().slice(0, 8); const title = `방송 메타 검증 ${suffix}`
   await page.goto('/login')
   await page.getByLabel('아이디 또는 이메일').fill('seller@local.test')
