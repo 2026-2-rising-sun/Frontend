@@ -23,6 +23,13 @@ if (process.argv[2] === 'down') {
   if (record.metadata.labels['app.kubernetes.io/managed-by'] !== labels['app.kubernetes.io/managed-by']) throw new Error('네임스페이스 소유자가 일치하지 않습니다')
   console.log(run('kubectl', ['--context', context, 'delete', 'namespace', namespace])); process.exit(0)
 }
+const searchImage = 'shoppinglive/elasticsearch-nori:8.18.8'
+try {
+  run('docker', ['image', 'inspect', searchImage], { stdio: 'ignore' })
+} catch {
+  throw new Error(`로컬 Docker에서 ${searchImage} 이미지를 확인할 수 없습니다. Infra 저장소에서 docker compose -f local/docker-compose.yml build elasticsearch 를 실행하세요.`)
+}
+run('kind', ['load', 'docker-image', searchImage, '--name', context.slice(5)], { stdio: 'inherit' })
 const sha = run('git', ['rev-parse', 'HEAD'], { cwd: backend }).trim()
 if (run('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: backend }).trim()) throw new Error('통합 이미지를 빌드하기 전에 백엔드 추적 파일의 변경을 커밋해야 합니다')
 console.log('기존 백엔드 커밋으로 빌드: ' + sha)
@@ -74,12 +81,26 @@ const kafkaDeployment = () => ({
     }] },
   } },
 })
+const elasticsearch = deployment('elasticsearch', searchImage, env({
+  'discovery.type': 'single-node',
+  'xpack.security.enabled': false,
+  'cluster.routing.allocation.disk.threshold_enabled': false,
+  ES_JAVA_OPTS: '-Xms512m -Xmx512m',
+}))
+const searchContainer = elasticsearch.spec.template.spec.containers[0]
+searchContainer.ports = [{ containerPort: 9200 }]
+searchContainer.resources = { requests: { memory: '768Mi' }, limits: { memory: '1Gi' } }
+searchContainer.readinessProbe = {
+  httpGet: { path: '/_cluster/health?wait_for_status=yellow&timeout=2s', port: 9200 },
+  periodSeconds: 3, timeoutSeconds: 3,
+}
 const initSql = services.map(s => `CREATE DATABASE ${s};`).join('\n')
 console.log(apply([
   { apiVersion: 'v1', kind: 'Secret', metadata: meta('auth'), stringData: { 'private.pem': config.private, 'public.jwks': config.public, ...tokens, POSTGRES_PASSWORD: config.password } },
   { apiVersion: 'v1', kind: 'ConfigMap', metadata: meta('db-init'), data: { 'init.sql': initSql } },
   deployment('postgres', 'postgres:16-alpine', [...env({ POSTGRES_USER: 'frontend', POSTGRES_DB: 'postgres' }), { name: 'POSTGRES_PASSWORD', valueFrom: { secretKeyRef: { name: 'auth', key: 'POSTGRES_PASSWORD' } } }], [{ name: 'init', configMap: { name: 'db-init' } }, { name: 'data', emptyDir: {} }], [{ name: 'init', mountPath: '/docker-entrypoint-initdb.d' }, { name: 'data', mountPath: '/var/lib/postgresql/data' }]), service('postgres', 5432),
   deployment('redis', 'redis:7-alpine'), service('redis', 6379),
+  elasticsearch, service('elasticsearch', 9200),
   ...(kafkaEnabled ? [kafkaDeployment(), service('kafka', 9092)] : [])
 ]))
 // 초기화 SQL은 기존 PostgreSQL에 다시 적용되지 않으므로 없는 DB만 추가한다.
@@ -89,6 +110,7 @@ const missingDatabasesSql = `SELECT format('CREATE DATABASE %I', name) FROM (VAL
 \\gexec
 `
 run('kubectl', k(['exec', '-i', 'deployment/postgres', '--', 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -h 127.0.0.1 -U frontend -d postgres -v ON_ERROR_STOP=1']), { input: missingDatabasesSql })
+console.log(run('kubectl', k(['rollout', 'status', 'deployment/elasticsearch', '--timeout=180s'])))
 for (const s of services) {
   const jars = readdirSync(backend + `/services/${s}-service/build/libs`).filter(n => n.endsWith('.jar') && !n.endsWith('-plain.jar'))
   if (jars.length !== 1) throw new Error('실행용 JAR 파일이 하나여야 하는 서비스: ' + s)
@@ -99,10 +121,15 @@ for (const s of services) {
   run('docker', ['build', '-t', image, dir], { stdio: 'inherit' })
   run('kind', ['load', 'docker-image', image, '--name', context.slice(5)], { stdio: 'inherit' })
   const values = { JAVA_TOOL_OPTIONS: '-Xmx128m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:ActiveProcessorCount=2 -Xss512k', SERVER_TOMCAT_THREADS_MAX: 24, SERVER_TOMCAT_THREADS_MIN_SPARE: 2, SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5, SPRING_PROFILES_ACTIVE: liveEnabled ? 'local,live' : 'local', SERVER_PORT: 8080, MANAGEMENT_SERVER_PORT: 9090, SPRING_DATASOURCE_URL: `jdbc:postgresql://postgres:5432/${s}`, SPRING_DATASOURCE_USERNAME: 'frontend', MEMBER_LOCAL_TEST_ACCOUNTS_ENABLED: true, MEMBER_JWT_PUBLIC_KEY_SET_LOCATION: 'file:/run/auth/public.jwks', MEMBER_JWT_PRIVATE_KEY_LOCATION: 'file:/run/auth/private.pem', MEMBER_JWT_KEY_ID: config.kid, MEMBER_ACCESS_TOKEN_TTL: 'PT15M', MEMBER_REFRESH_TOKEN_TTL: 'P30D', MEMBER_SESSION_BASE_URL: 'http://member:8080', CATALOG_SALES_CLIENT_BASE_URL: 'http://commercecore:8080', COMMERCECORE_PAYMENT_BASE_URL: 'http://payment:8080', LIVE_PRODUCTS_MODE: 'http', LIVE_PRODUCTS_COMMERCECORE_URL: 'http://commercecore:8080', LIVE_IVS_MODE: 'stub', LIVE_IVS_STUB_READY: true, COMMERCECORE_IMAGE_DIR: '/tmp/images', COMMERCECORE_IMAGE_PUBLIC_BASE_URL: '/api/commercecore', SPRING_DATA_REDIS_HOST: 'redis', SPRING_DATA_REDIS_PORT: 6379, SPRING_KAFKA_BOOTSTRAP_SERVERS: kafkaEnabled ? 'kafka:9092' : '127.0.0.1:1', SPRING_KAFKA_ADMIN_AUTO_CREATE: kafkaEnabled, SPRING_KAFKA_LISTENER_AUTO_STARTUP: kafkaEnabled }
+  if (s === 'catalog') values.CATALOG_ELASTICSEARCH_URIS = 'http://elasticsearch:9200'
   const secretEnv = Object.keys(tokens).concat('POSTGRES_PASSWORD').map(name => ({ name: name === 'POSTGRES_PASSWORD' ? 'SPRING_DATASOURCE_PASSWORD' : name, valueFrom: { secretKeyRef: { name: 'auth', key: name } } }))
   console.log(apply([deployment(s, image, [...env(values), ...secretEnv], [{ name: 'auth', secret: { secretName: 'auth' } }, { name: 'images', emptyDir: {} }], [{ name: 'auth', mountPath: '/run/auth', readOnly: true }, { name: 'images', mountPath: '/tmp/images' }], true), service(s, 8080)]))
 }
 if (kafkaEnabled) console.log(run('kubectl', k(['rollout', 'status', 'deployment/kafka', '--timeout=180s'])))
 for (const s of services) console.log(run('kubectl', k(['rollout', 'status', 'deployment/' + s, '--timeout=180s'])))
+// Catalog가 첫 검색 색인을 공개한 뒤에만 쇼핑 홈을 열 수 있다.
+run('kubectl', k(['exec', 'deployment/elasticsearch', '--', 'curl', '--fail', '--silent', '--show-error',
+  '--retry', '45', '--retry-delay', '3', '--retry-connrefused', '--retry-max-time', '140',
+  '--connect-timeout', '2', '--max-time', '5', '--output', '/dev/null', 'http://catalog:8080/v1/products?size=1']), { stdio: 'inherit' })
 writeFileSync(work + '/state.json', JSON.stringify({ context, namespace, backendSha: sha, services, kafkaEnabled, createdAt: new Date().toISOString() }, null, 2))
 console.log('준비 완료. npm run local:frontend를 실행하면 서비스 포트 전달과 프런트엔드를 http://localhost:5174에서 유지합니다.')

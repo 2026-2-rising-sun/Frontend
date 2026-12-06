@@ -16,8 +16,13 @@ npm run build
 
 개발 프록시는 `/api/<service>`를 제거하여 서비스의 `/v1/...`로 전달합니다. Infra/실제 Ingress 라우팅은 별도 반영이 필요하며 이 저장소의 변경만으로 배포 경로가 바뀌지는 않습니다. Vercel은 API reverse proxy 또는 `VITE_API_BASE_URL`의 실제 서버 연결 설정이 추가로 필요합니다.
 
-kind 수동 환경은 `npm run local:kind` → `npm run local:frontend`로 실행합니다. http://localhost:5174 에서 `user/user`, `seller/seller`로 로그인합니다. `local:kind`는 JDK 21·Docker·kind·kubectl과 옆의 Backend 저장소가 필요합니다.
+### 로컬 kind 실행
 
+JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합니다.
+
+1. Infra 저장소에서 `docker compose -f local/docker-compose.yml build elasticsearch`를 실행해 Nori 이미지(`shoppinglive/elasticsearch-nori:8.18.8`)를 준비합니다. 같은 버전의 로컬 이미지가 있으면 이 단계를 건너뜁니다.
+2. Frontend에서 `npm run local:kind`를 실행합니다. 실행 도구가 이미지를 클러스터에 로드한 뒤 Catalog가 첫 검색 색인을 만들고 상품 목록 요청이 성공할 때까지 기다립니다.
+3. `npm run local:frontend`를 실행합니다. `http://localhost:5174`에서 `user/user` 또는 `seller/seller`로 로그인할 수 있습니다.
 
 ## Cart 그룹 응답 호환
 
