@@ -14,7 +14,7 @@ test('Prism: anonymous product read and login-gated checkout/cart', async ({ pag
   await expect(page.getByRole('heading', { name: '장바구니', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '삭제', exact: true }).first()).toBeVisible()
 })
-test('Prism: public Live DTO and reads render without login', async ({ page, request }) => {
+test('Prism: public Live DTO and reads render without login', { tag: '@live' }, async ({ page, request }) => {
   const result = await request.get('/api/live/v1/broadcasts/12'); expect(result.ok()).toBeTruthy()
   const live = (await result.json()).data
   await page.goto('/lives/12'); await expect(page.getByRole('heading', { name: live.title, exact: true })).toBeVisible()

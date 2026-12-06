@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -59,9 +60,9 @@ export function NotificationsPage() {
     {notice && <p role="status">{notice}</p>}
     {error && <Alert type="danger" title={error}><Button variant="secondary" size="S" disabled={loading || reading} onClick={() => void load(null)}>다시 시도</Button></Alert>}
     {loading && <p role="status">알림을 불러오는 중이에요.</p>}
-    {!loading && !error && !items.length && <div className={styles.card}><h2 className="t-h4">아직 받은 알림이 없어요</h2><p>관심 있는 방송과 품절 상품의 알림을 신청해 보세요.</p><Link to="/lives">방송 둘러보기</Link></div>}
+    {!loading && !error && !items.length && <div className={styles.card}><h2 className="t-h4">아직 받은 알림이 없어요</h2>{liveEnabled ? <><p>관심 있는 방송과 품절 상품의 알림을 신청해 보세요.</p><Link to="/lives">방송 둘러보기</Link></> : <Link to="/">상품 둘러보기</Link>}</div>}
     <ul className={styles.list}>{items.map(item => {
-      const target = notificationTarget(item)
+      const target = item.linkType === 'BROADCAST' && !liveEnabled ? null : notificationTarget(item)
       return <li key={item.id} className={`${styles.card} ${!item.readAt ? styles.unread : ''}`}>
         <div className={styles.row}><strong>{item.title}</strong>{!item.readAt && <span className={styles.meta}>새 알림</span>}</div>
         <p>{item.body}</p><time className={styles.meta} dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString('ko-KR')}</time>

@@ -1,10 +1,11 @@
+import { liveEnabled } from '../liveEnabled'
 import { NavLink } from 'react-router-dom'
 import { ReceiptIcon, ShoppingIcon, VideoIcon } from '../../components/icons'
 import styles from './BottomNav.module.css'
 
 const ITEMS = [
   { to: '/', label: '쇼핑', end: true, Icon: ShoppingIcon },
-  { to: '/lives', label: '방송', end: false, Icon: VideoIcon },
+  ...(liveEnabled ? [{ to: '/lives', label: '방송', end: false, Icon: VideoIcon }] : []),
   { to: '/orders/lookup', label: '내 주문', end: false, Icon: ReceiptIcon },
 ] as const
 
