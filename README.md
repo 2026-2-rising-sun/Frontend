@@ -30,3 +30,18 @@ kind 수동 환경은 `npm run local:kind` → `npm run local:frontend`로 실�
 새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불요청과 환불완료를 구별하고 기존legacy주문조회·진행중결제·환불화면은유지합니다.
 
 공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 공개키와 회원별 customerKey는 `bootstrap({ paymentWidgetConfiguration })`의 인증된 설정 공급자가 주입하며, 현재 프로젝트에는 이 공급원이 없습니다. 회원ID를 고객키로 추정하거나 키를 발급하지 않고 미설정 앱은 인증을 시작하지 않습니다. 개발용 `VITE_PG_AUTH_DOUBLE_URL`을 명시한 로컬 환경에서만 테스트 인증 대역을 연결하며 화면에도 대역임을 표시합니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
+
+### Live 없는 쇼핑 검증
+
+`npm run e2e:kind`는 기본 kind 환경에서 홈의 실제 Catalog 응답과 회원 로그인을 확인합니다. 방송까지 포함한 기존 kind 시나리오는 방송 모드에서 선택됩니다.
+
+`npx playwright test --config playwright.shopping.config.ts --project 데스크톱 --project 모바일`은 화면 대역으로 과거 방송 알림 조회·신청 해제, 방송 메뉴와 직접 주소, 시청자 수 갱신 주기 후 연결 여부를 검사합니다.
+
+실제 장바구니 주문은 분리된 로컬 DB와 판매 중인 단일 SKU 상품, 빈 장바구니를 가진 일반 회원을 준비한 뒤 실행합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `NOTIFICATION_URL`은 해당 로컬 스택을 가리켜야 합니다. Payment는 로컬 Toss 대역에 연결합니다.
+
+```sh
+SHOPPING_E2E_EMAIL=user@local.test SHOPPING_E2E_PASSWORD=user SHOPPING_E2E_PRODUCT_ID=1 \
+  npx playwright test --config playwright.shopping.config.ts --project '실제 거래'
+```
+
+이 검사는 상품 목록·상세부터 장바구니, 견적, 주문서, 승인, 주문 목록·상세까지 실제 API를 호출해 주문 1건을 생성합니다. 브라우저의 PG 인증 응답은 Playwright가 제공합니다.
