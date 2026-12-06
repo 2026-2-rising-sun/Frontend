@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import viteConfig from '../vite.config'
-import { servicePorts } from '../scripts/services'
+import { localServices, servicePorts } from '../scripts/services'
 import { createHttpApi } from '../src/api/http'
 import { product, sellerProduct } from '../src/api/http/mappers'
 
@@ -47,4 +47,9 @@ test('단건·묶음 결제 생성과 조회는 Payment 내부 API 대신 Core f
       '/api/commercecore/v1/payment-groups/PG%2F1/payments/9',
     ])
   } finally { globalThis.fetch = previous }
+})
+
+test('로컬은 다섯 앱으로 실행하고 명시적으로 선택할 때만 Live를 포함한다', () => {
+  assert.deepEqual(localServices(false), ['member', 'catalog', 'commercecore', 'notification', 'payment'])
+  assert.deepEqual(localServices(true), Object.keys(servicePorts))
 })

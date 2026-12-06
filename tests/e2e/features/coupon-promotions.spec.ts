@@ -43,7 +43,7 @@ async function fixture(request: APIRequestContext) {
 }
 
 
-test('kind: 쿠폰 이벤트 생성·공개·회원 발급·종료를 실제 API로 확인한다', async ({ page, request, browser }) => {
+test('kind: 쿠폰 이벤트 생성·공개·회원 발급·종료를 실제 API로 확인한다', { tag: '@live' }, async ({ page, request, browser }) => {
   test.setTimeout(150000)
   const f = await fixture(request)
   const now = Date.now()

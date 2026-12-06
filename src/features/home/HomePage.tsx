@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -41,30 +42,11 @@ export function HomePage() {
     else next.set(key, value)
     return next
   })
-  const lives = useAsync(async () => {
-    const pages = await Promise.allSettled([
-      api.lives.list({ status: 'LIVE', size: 3 }),
-      api.lives.list({ status: 'READY', size: 3 }),
-    ])
-    const available = pages.flatMap(page => page.status === 'fulfilled' ? page.value.items : [])
-    if (pages[0].status === 'rejected' && pages[1].status === 'rejected') throw pages[0].reason
-    const unique = [...new Map(available.map(live => [live.id, live])).values()]
-    const items = unique.filter(live => live.status !== 'ENDED').toSorted((a, b) => {
-      if (a.status !== b.status) return a.status === 'LIVE' ? -1 : 1
-      return Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)
-    }).slice(0, 3)
-    return { items, incomplete: pages.some(page => page.status === 'rejected') }
-  }, [api])
   const products = usePaged((page, cursor) => api.products.list({ cursor, page, size: PRODUCT_PAGE_SIZE, query, status, sort }), [api, query, status, sort])
 
   return <div className={styles.surface}><PageContainer className={styles.page}>
     <SearchBox className={styles.mobileSearch} />
-    <AsyncView state={lives} skeleton={<Skeleton height={280} radius={20} />}>
-      {data => <>
-        {data.incomplete && <Alert type="warning" title="일부 방송을 확인하지 못했어요"><Button variant="secondary" size="S" onClick={lives.reload}>방송 다시 조회</Button></Alert>}
-        {data.items.length ? <LiveDiscovery key={data.items.map(live => live.id).join(':')} lives={data.items} /> : data.incomplete ? null : <section className={styles.liveEmpty} aria-label="방송 안내"><h2 className="t-h3">새로운 라이브를 준비하고 있어요</h2><p>진행 중이거나 예정된 방송이 없어요. 아래 상품은 바로 둘러볼 수 있어요.</p><Link to="/lives" className={styles.more}>방송 전체 보기 →</Link></section>}
-      </>}
-    </AsyncView>
+    {liveEnabled && <LiveHomeSection />}
 
     <section id="products" className={styles.section} aria-labelledby="product-heading">
       <div className={styles.head}>
@@ -83,6 +65,30 @@ export function HomePage() {
     </section>
 
   </PageContainer></div>
+}
+
+function LiveHomeSection() {
+  const api = useApi()
+  const lives = useAsync(async () => {
+    const pages = await Promise.allSettled([
+      api.lives.list({ status: 'LIVE', size: 3 }),
+      api.lives.list({ status: 'READY', size: 3 }),
+    ])
+    const available = pages.flatMap(page => page.status === 'fulfilled' ? page.value.items : [])
+    if (pages[0].status === 'rejected' && pages[1].status === 'rejected') throw pages[0].reason
+    const unique = [...new Map(available.map(live => [live.id, live])).values()]
+    const items = unique.filter(live => live.status !== 'ENDED').toSorted((a, b) => {
+      if (a.status !== b.status) return a.status === 'LIVE' ? -1 : 1
+      return Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)
+    }).slice(0, 3)
+    return { items, incomplete: pages.some(page => page.status === 'rejected') }
+  }, [api])
+  return <AsyncView state={lives} skeleton={<Skeleton height={280} radius={20} />}>
+    {data => <>
+      {data.incomplete && <Alert type="warning" title="일부 방송을 확인하지 못했어요"><Button variant="secondary" size="S" onClick={lives.reload}>방송 다시 조회</Button></Alert>}
+      {data.items.length ? <LiveDiscovery key={data.items.map(live => live.id).join(':')} lives={data.items} /> : data.incomplete ? null : <section className={styles.liveEmpty} aria-label="방송 안내"><h2 className="t-h3">새로운 라이브를 준비하고 있어요</h2><p>진행 중이거나 예정된 방송이 없어요. 아래 상품은 바로 둘러볼 수 있어요.</p><Link to="/lives" className={styles.more}>방송 전체 보기 →</Link></section>}
+    </>}
+  </AsyncView>
 }
 
 interface LiveProductGroup {

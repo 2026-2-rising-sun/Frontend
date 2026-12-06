@@ -1,3 +1,4 @@
+import { liveEnabled } from '../liveEnabled'
 import { NotificationBadge } from '../../features/notifications/NotificationBadge'
 import { useSession } from '../../features/auth/useSession'
 import { useApi } from '../apiContext'
@@ -9,7 +10,7 @@ import styles from './Header.module.css'
 
 const NAV = [
   { to: '/', label: '쇼핑', end: true },
-  { to: '/lives', label: '방송', end: false },
+  ...(liveEnabled ? [{ to: '/lives', label: '방송', end: false }] : []),
   { to: '/orders/lookup', label: '내 주문', end: false },
 ] as const
 

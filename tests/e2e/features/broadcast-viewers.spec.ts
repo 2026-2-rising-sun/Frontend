@@ -43,7 +43,7 @@ async function fixture(request: APIRequestContext) {
 }
 
 
-test('kind: 복수 브라우저 시청 집계·같은 브라우저 탭 중복 방지·방송 종료를 검증한다', async ({ page, request, browser }) => {
+test('kind: 복수 브라우저 시청 집계·같은 브라우저 탭 중복 방지·방송 종료를 검증한다', { tag: '@live' }, async ({ page, request, browser }) => {
   test.setTimeout(120000)
   const f = await fixture(request)
   await signIn(page, 'seller@local.test', 'seller')

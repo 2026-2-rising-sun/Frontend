@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -67,7 +68,7 @@ function ProductDetail({ product }: { product: Product }) {
         <p className="t-price-lg">{formatPrice(product.price)}</p>
         {product.description && <a href="#product-description" className={styles.summary}>{product.description}</a>}
         {buyable && product.stock !== null && product.stock <= 10 && <p className={styles.stock}>재고 {product.stock}개 남음</p>}
-        {product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
+        {liveEnabled && product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
         <ProductCoupons productId={product.id} price={product.price} />
         {product.status === 'SOLD_OUT' && <AlertSubscription kind="restock" targetId={product.id} />}
         <div className={styles.actions} ref={actionsRef}>
