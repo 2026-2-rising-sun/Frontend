@@ -1,3 +1,4 @@
+import { liveEnabled } from './liveEnabled'
 import { PaymentReturnPage } from '../features/commerce/PaymentReturnPage'
 import { OrderSheetPage } from '../features/commerce/OrderSheetPage'
 import { PaymentAuthenticationContext } from '../features/commerce/PaymentAuthenticationContext'
@@ -64,8 +65,8 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="notifications/subscriptions" element={<RequireSession><AlertSubscriptionsPage /></RequireSession>} />
             <Route path="notifications" element={<RequireSession><NotificationsPage /></RequireSession>} />
             <Route path="products/:productId" element={<ProductDetailPage />} />
-            <Route path="lives" element={<LiveListPage />} />
-            <Route path="lives/:liveId" element={<LiveWatchPage />} />
+            {liveEnabled && <Route path="lives" element={<LiveListPage />} />}
+            {liveEnabled && <Route path="lives/:liveId" element={<LiveWatchPage />} />}
             <Route path="coupons" element={<RequireSession><CouponsPage /></RequireSession>} />
             <Route path="cart" element={<RequireSession><CartPage /></RequireSession>} />
             <Route path="order-sheets/:orderNumber/payment-return" element={<RequireSession><PaymentReturnPage /></RequireSession>} />
@@ -89,9 +90,9 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="coupons" element={<SellerCouponsPage />} />
             <Route path="coupons/new" element={<SellerCouponEditPage key="new" />} />
             <Route path="coupons/:id" element={<SellerCouponEditPage key="edit" />} />
-            <Route path="lives" element={<SellerLiveListPage />} />
-            <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />
-            <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />
+            {liveEnabled && <Route path="lives" element={<SellerLiveListPage />} />}
+            {liveEnabled && <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />}
+            {liveEnabled && <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />}
           </Route>
         </Routes>
       </BrowserRouter>

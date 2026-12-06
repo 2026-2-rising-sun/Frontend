@@ -7,5 +7,5 @@ export default defineConfig({
   timeout: 30000,
   outputDir: './test-results/ui',
   use: { baseURL: 'http://127.0.0.1:5399', ...devices['Desktop Chrome'], screenshot: 'only-on-failure' },
-  webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 5399', url: 'http://127.0.0.1:5399', reuseExistingServer: false },
+  webServer: { env: { VITE_LIVE_ENABLED: 'true' }, command: 'npm run dev -- --host 127.0.0.1 --port 5399', url: 'http://127.0.0.1:5399', reuseExistingServer: false },
 })
