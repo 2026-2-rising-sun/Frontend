@@ -1,11 +1,12 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, createWriteStream } from 'node:fs'
 import { resolve } from 'node:path'
-import { servicePorts, publicServices } from './services.ts'
+import { servicePorts, localServices, publicServices } from './services.ts'
 const root = resolve(import.meta.dirname, '..')
 const prism = process.argv.includes('--prism')
 const namespace = process.env.KIND_NAMESPACE ?? 'shoppinglive-service-split-local'
 const port = prism ? 5274 : 5174
+const services = localServices(process.env.VITE_LIVE_ENABLED === 'true')
 const children = []
 const logs = root + '/test-artifacts/' + (prism ? 'prism' : 'local'); mkdirSync(logs, { recursive: true })
 function start(command, args, name, env = process.env) {
@@ -19,12 +20,12 @@ let stopping = false
 function stop(code = 0) { if (stopping) return; stopping = true; for (const child of children) child.kill('SIGTERM'); process.exitCode = code }
 process.on('SIGINT', () => stop()); process.on('SIGTERM', () => stop())
 if (!prism) {
-  for (const service of Object.keys(servicePorts)) {
+  for (const service of services) {
     execFileSync('kubectl', ['--context', process.env.KIND_CONTEXT ?? 'kind-shoppinglive-dev', '-n', namespace, 'rollout', 'status', 'deployment/' + service, '--timeout=180s'], { stdio: 'inherit' })
   }
 }
 const urls = {}
-for (const service of publicServices) {
+for (const service of services.filter(name => publicServices.includes(name))) {
   const apiPort = (prism ? 10500 : 10400) + servicePorts[service]
   urls[service.toUpperCase() + '_URL'] = 'http://127.0.0.1:' + apiPort
   if (prism) start(root + '/node_modules/.bin/prism', ['mock', resolve(process.env.BACKEND_DIR ?? root + '/../Backend', `contracts/api/${service}-service.yaml`), '--host', '127.0.0.1', '--port', String(apiPort)], service)
