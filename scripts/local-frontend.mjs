@@ -2,11 +2,13 @@ import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, createWriteStream } from 'node:fs'
 import { resolve } from 'node:path'
 import { servicePorts, localServices, publicServices } from './services.ts'
+import { localLiveEnabled } from './runtime-mode.ts'
 const root = resolve(import.meta.dirname, '..')
 const prism = process.argv.includes('--prism')
 const namespace = process.env.KIND_NAMESPACE ?? 'shoppinglive-service-split-local'
 const port = prism ? 5274 : 5174
-const services = localServices(process.env.VITE_LIVE_ENABLED === 'true')
+const liveEnabled = localLiveEnabled()
+const services = localServices(liveEnabled)
 const children = []
 const logs = root + '/test-artifacts/' + (prism ? 'prism' : 'local'); mkdirSync(logs, { recursive: true })
 function start(command, args, name, env = process.env) {
@@ -32,5 +34,5 @@ for (const service of services.filter(name => publicServices.includes(name))) {
   else start('kubectl', ['--context', process.env.KIND_CONTEXT ?? 'kind-shoppinglive-dev', '-n', namespace, 'port-forward', 'svc/' + service, apiPort + ':8080', '--address=127.0.0.1'], service)
 }
 // 포트 전달 프로세스가 Vite보다 늦게 준비될 수 있으므로 테스트는 서비스 경로도 기다린다.
-start(root + '/node_modules/.bin/vite', ['--host', '127.0.0.1', '--port', String(port), '--strictPort'], 'vite', { ...process.env, ...urls })
+start(root + '/node_modules/.bin/vite', ['--host', '127.0.0.1', '--port', String(port), '--strictPort'], 'vite', { ...process.env, ...urls, VITE_LIVE_ENABLED: String(liveEnabled) })
 console.log(`프런트엔드 ${prism ? 'Prism 계약 모의 서버' : 'kind 연동'}: http://localhost:${port}`)

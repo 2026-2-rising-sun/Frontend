@@ -3,6 +3,8 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { resolve } from 'node:path'
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
 import { localServices } from './services.ts'
+import { localLiveEnabled } from './runtime-mode.ts'
+import { managedBy, shouldSuspendLive } from './kind-live.ts'
 const root = resolve(import.meta.dirname, '..')
 const backend = resolve(process.env.BACKEND_DIR ?? root + '/../Backend')
 const namespace = process.env.KIND_NAMESPACE ?? 'shoppinglive-service-split-local'
@@ -11,11 +13,11 @@ if (!context.startsWith('kind-')) throw new Error('kind 컨텍스트가 필요�
 const run = (name, args, options = {}) => execFileSync(name, args, { encoding: 'utf8', ...options })
 const k = args => ['--context', context, '-n', namespace, ...args]
 const work = root + '/test-artifacts/kind'; mkdirSync(work, { recursive: true })
-const liveEnabled = process.env.VITE_LIVE_ENABLED === 'true'
+const liveEnabled = localLiveEnabled()
 const services = localServices(liveEnabled)
 const kafkaEnabled = process.env.KIND_KAFKA !== 'false'
 if (!kafkaEnabled) throw new Error('Catalog 사본과 Payment 결과 반영에는 Kafka가 필요합니다. KIND_KAFKA=false는 지원하지 않습니다.')
-const labels = { 'app.kubernetes.io/managed-by': 'shoppinglive-frontend-local' }
+const labels = { 'app.kubernetes.io/managed-by': managedBy }
 const meta = name => ({ name, namespace, labels })
 const apply = objects => run('kubectl', k(['apply', '-f', '-']), { input: JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objects }) })
 if (process.argv[2] === 'down') {
@@ -34,11 +36,20 @@ const sha = run('git', ['rev-parse', 'HEAD'], { cwd: backend }).trim()
 if (run('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: backend }).trim()) throw new Error('통합 이미지를 빌드하기 전에 백엔드 추적 파일의 변경을 커밋해야 합니다')
 console.log('기존 백엔드 커밋으로 빌드: ' + sha)
 run(resolve(backend, 'gradlew'), ['--no-daemon', '--max-workers=2', ...services.map(s => `:services:${s}-service:bootJar`)], { cwd: backend, stdio: 'inherit' })
-try {
-  const current = JSON.parse(run('kubectl', ['--context', context, 'get', 'namespace', namespace, '-o', 'json'], { stdio: ['ignore', 'pipe', 'ignore'] }))
+const namespaceJson = run('kubectl', ['--context', context, 'get', 'namespace', namespace, '--ignore-not-found', '-o', 'json']).trim()
+if (namespaceJson) {
+  const current = JSON.parse(namespaceJson)
   if (current.metadata.labels['app.kubernetes.io/managed-by'] !== labels['app.kubernetes.io/managed-by']) throw new Error('네임스페이스 소유자가 일치하지 않습니다')
-} catch (e) { if (e.message === '네임스페이스 소유자가 일치하지 않습니다') throw e }
+}
 console.log(apply([{ apiVersion: 'v1', kind: 'Namespace', metadata: { name: namespace, labels } }]))
+if (!liveEnabled) {
+  const existing = run('kubectl', k(['get', 'deployment/live', '--ignore-not-found', '-o', 'json'])).trim()
+  const live = existing ? JSON.parse(existing) : null
+  if (shouldSuspendLive(live)) {
+    console.log(run('kubectl', k(['scale', 'deployment/live', '--replicas=0', `--resource-version=${live.metadata.resourceVersion}`])))
+    console.log(run('kubectl', k(['rollout', 'status', 'deployment/live', '--timeout=180s'])))
+  }
+}
 let config
 const credentialsFile = work + '/credentials.json'
 if (existsSync(credentialsFile)) config = JSON.parse(readFileSync(credentialsFile, 'utf8'))
