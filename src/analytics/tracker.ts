@@ -5,12 +5,18 @@
 
 export type Screen = 'HOME' | 'PRODUCT_DETAIL' | 'CART' | 'CHECKOUT' | 'ORDER_RESULT' | 'COUPONS' | 'LIVE' | 'OTHER'
 export type Entry = 'HOME' | 'LIVE' | 'CART' | 'DIRECT' | 'OTHER'
+/** 홈 배너 자리. 앞의 셋은 GET /v1/banners 의 slot, HOME_EXHIBITION 은 Today's Brand 기획전 카드다. */
+export type BannerSlot = 'HOME_HERO' | 'HOME_BRAND_TOP' | 'HOME_BRAND_BOTTOM' | 'HOME_EXHIBITION'
+/** position 은 자리 안에서 화면에 보인 순서(1~99, 1부터). */
+export type BannerProperties = { bannerId: string; slot: BannerSlot; position: number }
 
 /** eventType마다 붙는 항목. 배너(B3), 문구(R4)는 여기에 종류를 더한다. */
 export interface EventProperties {
   PAGE_VIEW: { referrerScreen?: Screen }
   PRODUCT_DETAIL_VIEW: { productId: number; entry?: Entry }
   PURCHASE_CLICK: { productId: number; action: 'BUY_NOW' | 'ADD_TO_CART'; quantity: number }
+  BANNER_IMPRESSION: BannerProperties
+  BANNER_CLICK: BannerProperties
 }
 export type EventType = keyof EventProperties
 
