@@ -1,16 +1,22 @@
 import { Link } from 'react-router-dom'
 import { ChevronRightIcon } from '../../components/icons'
-import { brandSearchPath, type BrandBannerAd } from './brandBanners'
+import type { Banner } from '../../domain/banners'
 import styles from './BrandBanner.module.css'
 
-/** 섹션 사이 브랜드 띠 배너. 왼쪽에 그림, 오른쪽에 문구와 해시태그, 누르면 브랜드 상품 검색으로 간다. */
-export function BrandBanner({ ad }: { ad: BrandBannerAd }) {
-  return <aside className={styles.banner} aria-label="브랜드 광고">
-    <Link to={brandSearchPath(ad.brand)} className={[styles.link, styles[ad.tone]].join(' ')}>
-      <span className={styles.art} aria-hidden="true">{ad.art.map(emoji => <span key={emoji}>{emoji}</span>)}</span>
+const TONES = ['sand', 'fog']
+
+/**
+ * 섹션 사이 브랜드 띠 배너(HOME_BRAND_TOP, HOME_BRAND_BOTTOM). 왼쪽에 그림, 오른쪽에 문구와 해시태그가 있고,
+ * 누르면 linkUrl(브랜드 상품 검색)로 간다. 제목 첫 줄이 브랜드 이름이다.
+ */
+export function BrandBanner({ banner, position }: { banner: Banner; position: number }) {
+  const tone = TONES.includes(banner.tone) ? banner.tone : 'sand'
+  return <aside className={styles.banner} aria-label="브랜드 광고" data-banner-id={banner.bannerId} data-banner-slot={banner.slot} data-banner-position={position}>
+    <Link to={banner.linkUrl} className={[styles.link, styles[tone]].join(' ')}>
+      <span className={styles.art} aria-hidden="true">{banner.art.map(emoji => <span key={emoji}>{emoji}</span>)}</span>
       <span className={styles.text}>
-        <span className={styles.title}>{ad.lead} <strong>{ad.brand}</strong></span>
-        <span className={styles.tags}>{ad.tags.map(tag => <span key={tag}>#{tag}</span>)}</span>
+        <span className={styles.title}>{banner.eyebrow && `${banner.eyebrow} `}<strong>{banner.headline.join(' ')}</strong></span>
+        <span className={styles.tags}>{banner.tags.map(tag => <span key={tag}>#{tag}</span>)}</span>
       </span>
       <ChevronRightIcon size={28} className={styles.arrow} aria-hidden="true" />
     </Link>
