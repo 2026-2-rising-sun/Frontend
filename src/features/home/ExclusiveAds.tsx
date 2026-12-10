@@ -12,6 +12,7 @@ import { formatPrice } from '../../lib/format'
 import tones from '../exhibitions/tones.module.css'
 import { displayPrice } from '../shopping/liveDeal'
 import { DELIVERY_LABEL } from '../shopping/productCardInfo'
+import { useFreeShippingCopy } from '../shopping/useFreeShippingCopy'
 import { CouponDropPanel } from './DailyCouponDrops'
 import { useCouponDrops } from './useCouponDrops'
 import { PageNumbers } from './PageNumbers'
@@ -87,8 +88,8 @@ function Price({ product }: { product: Product }) {
   </p>
 }
 
-function Chips({ product }: { product: Product }) {
-  const chips = [product.delivery && DELIVERY_LABEL[product.delivery], product.freeShipping && '무료배송'].filter(Boolean) as string[]
+function Chips({ product, freeShipping }: { product: Product; freeShipping: string }) {
+  const chips = [product.delivery && DELIVERY_LABEL[product.delivery], product.freeShipping && freeShipping].filter(Boolean) as string[]
   if (!chips.length && !product.orderingCount) return null
   return <p className={styles.chips}>
     {!!product.orderingCount && <span className={styles.ordering}>주문중 {product.orderingCount.toLocaleString('ko-KR')}</span>}
@@ -99,13 +100,14 @@ function Chips({ product }: { product: Product }) {
 /** 크게 보이는 대표 상품. 라이브 할인 중이면 LIVE 표시와 그 방송으로 가는 줄을 더한다. */
 function Featured({ product }: { product: Product }) {
   const { deal } = displayPrice(product)
+  const { label: freeShipping, observe, onClick: onCardClick } = useFreeShippingCopy(product.id, !!product.freeShipping)
   return <div className={styles.featured}>
-    <Link to={`/products/${product.id}`} className={styles.featuredProduct}>
+    <Link ref={observe} onClick={onCardClick} to={`/products/${product.id}`} className={styles.featuredProduct}>
       <Thumbnail src={product.imageUrl} alt={product.name} className={styles.featuredThumb}>{deal && <span className={styles.live}>LIVE</span>}</Thumbnail>
       <span className={styles.info}>
         <span className={styles.name}>{product.name}</span>
         <Price product={product} />
-        <Chips product={product} />
+        <Chips product={product} freeShipping={freeShipping} />
       </span>
     </Link>
     {liveEnabled && deal && <Link to={`/lives/${deal.broadcastId}`} className={styles.liveLink}>
@@ -116,12 +118,13 @@ function Featured({ product }: { product: Product }) {
 
 function ProductRow({ product }: { product: Product }) {
   const { deal } = displayPrice(product)
-  return <Link to={`/products/${product.id}`} className={styles.row}>
+  const { label: freeShipping, observe, onClick: onCardClick } = useFreeShippingCopy(product.id, !!product.freeShipping)
+  return <Link ref={observe} onClick={onCardClick} to={`/products/${product.id}`} className={styles.row}>
     <Thumbnail src={product.imageUrl} alt={product.name} className={styles.rowThumb}>{deal && <span className={styles.live}>LIVE</span>}</Thumbnail>
     <span className={styles.info}>
       <span className={styles.name}>{product.name}</span>
       <Price product={product} />
-      <Chips product={product} />
+      <Chips product={product} freeShipping={freeShipping} />
     </span>
   </Link>
 }
