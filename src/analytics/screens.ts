@@ -19,6 +19,13 @@ const PATTERNS: [string, Screen][] = [
   ['/coupons', 'COUPONS'],
   ['/lives', 'LIVE'],
   ['/lives/:liveId', 'LIVE'],
+  // 오특은 오늘 방송 목록이라 LIVE로 본다. 카테고리, 랭킹, 기획전, 세일은 계약에 맞는 화면 이름이 없어 OTHER로 둔다.
+  ['/today', 'LIVE'],
+  ['/categories/:category', 'OTHER'],
+  ['/ranking', 'OTHER'],
+  ['/exhibitions', 'OTHER'],
+  ['/exhibitions/:exhibitionId', 'OTHER'],
+  ['/sale', 'OTHER'],
 ]
 
 export function screenOf(pathname: string): Screen {

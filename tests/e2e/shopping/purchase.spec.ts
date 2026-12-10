@@ -22,9 +22,9 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
 
   await login(page, email, password)
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'ShoppingLive 홈' }).click()
+  await page.getByRole('link', { name: 'BERRY ON 홈', exact: true }).click()
   const detail = response('GET', '/api/catalog/v1/products/' + productId)
-  await page.locator(`#products a[href="/products/${productId}"]`).click()
+  await page.locator(`a[href="/products/${productId}"]`).first().click()
   expect((await detail).status()).toBe(200)
   const added = response('POST', core + '/cart/items')
   await page.getByRole('button', { name: '장바구니 담기' }).click()
@@ -58,7 +58,8 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
   await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible()
   expect(approvalCount).toBe(1)
   const history = response('GET', core + '/orders')
-  await page.getByRole('link', { name: '내 주문', exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('link', { name: '마이페이지', exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /내 주문/ }).click()
   const historyResult = await history
   expect(historyResult.status()).toBe(200)
   const { items } = await historyResult.json()
