@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { homeBanners } from '../../../scripts/mockBanners'
 
 const products = [
   { productId: 1, name: '무선 헤드폰', description: '헤드폰 상품 설명\n두 번째 줄', price: 129000, available: 24, salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-1.svg' },
@@ -37,6 +38,7 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
       ].filter(live => live.status === url.searchParams.get('status'))
       return json({ content, number: 0, size: 3, totalElements: content.length, totalPages: content.length ? 1 : 0 })
     }
+    if (path.endsWith('/catalog/v1/banners')) return json(homeBanners())
     if (path.endsWith('/catalog/v1/products')) {
       const cursor = url.searchParams.get('cursor'); cursors.push(cursor); productRequests.push(url)
       let items = products.filter(p => `${p.name} ${p.description}`.includes(url.searchParams.get('q') ?? '') && (!url.searchParams.has('status') || p.salesStatus === url.searchParams.get('status')))

@@ -1,7 +1,7 @@
 import { entryOf, screenOf } from './screens'
-import { createTracker, FLUSH_INTERVAL_MS, type EventProperties, type EventType, type Screen, type Tracker } from './tracker'
+import { createTracker, FLUSH_INTERVAL_MS, type BannerSlot, type EventProperties, type EventType, type Screen, type Tracker } from './tracker'
 
-export type { Entry, EventProperties, EventType, Screen } from './tracker'
+export type { BannerSlot, Entry, EventProperties, EventType, Screen } from './tracker'
 
 let tracker: Tracker | undefined
 
@@ -38,6 +38,7 @@ export function trackPageView(pathname: string): void {
   previousScreen = currentScreen
   currentScreen = screen
   currentPath = pathname
+  seenBanners.clear()
 }
 
 /** 판매자 화면에 들어오면 부른다. 구매자 화면으로 돌아왔을 때 같은 경로여도 방문으로 세고, 직전 화면은 없음으로 본다. */
@@ -45,6 +46,7 @@ export function resetPageView(): void {
   currentPath = undefined
   currentScreen = undefined
   previousScreen = undefined
+  seenBanners.clear()
 }
 
 /** 수집 API는 양의 정수 상품 ID만 받는다. 아니면 보내지 않는다. */
@@ -60,4 +62,28 @@ export function trackProductView(productId: string): void {
 export function trackPurchaseClick(productId: string, action: 'BUY_NOW' | 'ADD_TO_CART', quantity: number): void {
   const id = numericId(productId)
   if (id) track('PURCHASE_CLICK', 'PRODUCT_DETAIL', { productId: id, action, quantity })
+}
+
+/** 이번 화면 방문(PAGE_VIEW 하나)에서 노출을 보낸 배너. `${slot}:${bannerId}` */
+const seenBanners = new Set<string>()
+const SLOTS: readonly BannerSlot[] = ['HOME_HERO', 'HOME_BRAND_TOP', 'HOME_BRAND_BOTTOM', 'HOME_EXHIBITION']
+
+/** 수집 API가 받는 배너 항목만 만든다. 형식이 틀리면 보내지 않는다. */
+const bannerOf = (bannerId: string, slot: string, position: number) =>
+  /^[a-z0-9][a-z0-9-]{0,63}$/.test(bannerId) && SLOTS.includes(slot as BannerSlot) && Number.isInteger(position) && position >= 1 && position <= 99
+    ? { bannerId, slot: slot as BannerSlot, position } : undefined
+
+/** 홈 배너의 절반 이상이 1초 넘게 보였을 때 부른다. 한 화면 방문 안에서 배너마다 한 번만 보낸다. */
+export function trackBannerImpression(bannerId: string, slot: string, position: number): void {
+  const banner = bannerOf(bannerId, slot, position)
+  const key = `${slot}:${bannerId}`
+  if (!banner || seenBanners.has(key)) return
+  seenBanners.add(key)
+  track('BANNER_IMPRESSION', 'HOME', banner)
+}
+
+/** 홈 배너를 눌렀을 때 부른다. */
+export function trackBannerClick(bannerId: string, slot: string, position: number): void {
+  const banner = bannerOf(bannerId, slot, position)
+  if (banner) track('BANNER_CLICK', 'HOME', banner)
 }

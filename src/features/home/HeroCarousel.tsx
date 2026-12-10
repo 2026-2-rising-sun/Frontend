@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useBannerImpression } from './useBannerImpression'
 import styles from './HeroCarousel.module.css'
 
 export interface HeroSlide {
@@ -13,15 +14,18 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && window.match
  * 메인 상단 배너. 5초마다 다음 슬라이드로 넘어가고, 이전·다음·멈춤 버튼과 "현재/전체" 번호를 보여 준다.
  * 마우스를 올리거나 키보드 포커스가 안에 있으면 멈추고, 움직임 줄이기 설정이면 처음부터 멈춘 상태다.
  * 보이지 않는 슬라이드는 visibility: hidden 이라 화면 낭독기와 탭 이동에서도 빠진다.
+ * 배너 노출은 지금 보이는 슬라이드만 센다(슬라이드 안에 배너 표시가 있을 때).
  */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(() => !prefersReducedMotion())
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [active, setActive] = useState<HTMLElement | null>(null)
   const count = slides.length
   const current = count ? index % count : 0
   const moving = playing && !hovered && !focused && count > 1
+  useBannerImpression(active)
 
   useEffect(() => {
     if (!moving) return
@@ -36,7 +40,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
     <div className={styles.track} aria-live={moving ? 'off' : 'polite'}>
-      {slides.map((slide, i) => <div key={slide.key} className={[styles.slide, i === current && styles.active].filter(Boolean).join(' ')}
+      {slides.map((slide, i) => <div key={slide.key} ref={i === current ? setActive : undefined} className={[styles.slide, i === current && styles.active].filter(Boolean).join(' ')}
         role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${count}`} aria-hidden={i !== current}>
         {slide.node}
       </div>)}
