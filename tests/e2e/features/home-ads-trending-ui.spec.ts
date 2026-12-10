@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { homeBanners } from '../../../scripts/mockBanners'
 
 // 홈의 "Today's Brand" 기획전 카드(2개씩 3페이지)와 맨 아래 "조회 급상승, 인기템"(보는 사람 수 순위, 업데이트, 2페이지)
 const product = (id: number, name: string, viewingCount: number, extra = {}) => ({ productId: id, name, mainImageUrl: null, price: 10000, salesStatus: 'ON_SALE', available: 5, viewingCount, ...extra })
@@ -18,6 +19,8 @@ async function fixture(page: Page) {
     }
     if (url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [], hasNext: false, nextCursor: null } })
     if (url.pathname.endsWith('/catalog/v1/exhibitions')) return route.fulfill({ json: exhibitions })
+    // 수분결이 상단인 주(2026-12-07 월요일부터 한 주)
+    if (url.pathname.endsWith('/catalog/v1/banners')) return route.fulfill({ json: homeBanners(Date.parse('2026-12-07T00:00:00+09:00')) })
     return route.fulfill({ status: 401 })
   })
   return state
