@@ -9,14 +9,18 @@ export type Entry = 'HOME' | 'LIVE' | 'CART' | 'DIRECT' | 'OTHER'
 export type BannerSlot = 'HOME_HERO' | 'HOME_BRAND_TOP' | 'HOME_BRAND_BOTTOM' | 'HOME_EXHIBITION'
 /** position 은 자리 안에서 화면에 보인 순서(1~99, 1부터). */
 export type BannerProperties = { bannerId: string; slot: BannerSlot; position: number }
+/** 상품 카드 문구 A/B(R4). group 은 배정 API 가 준 그룹, productId 는 문구가 붙은 카드의 상품이다. */
+export type CopyProperties = { experimentKey: string; group: 'A' | 'B'; copyId: string; productId: number }
 
-/** eventType마다 붙는 항목. 배너(B3), 문구(R4)는 여기에 종류를 더한다. */
+/** eventType마다 붙는 항목. */
 export interface EventProperties {
   PAGE_VIEW: { referrerScreen?: Screen }
   PRODUCT_DETAIL_VIEW: { productId: number; entry?: Entry }
   PURCHASE_CLICK: { productId: number; action: 'BUY_NOW' | 'ADD_TO_CART'; quantity: number }
   BANNER_IMPRESSION: BannerProperties
   BANNER_CLICK: BannerProperties
+  COPY_IMPRESSION: CopyProperties
+  COPY_CLICK: CopyProperties
 }
 export type EventType = keyof EventProperties
 
@@ -33,6 +37,24 @@ export const KEEPALIVE_BODY_LIMIT = 16 * 1024
 const VISITOR_KEY = 'shoppinglive:analytics:visitor-id'
 const SESSION_KEY = 'shoppinglive:analytics:session'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 저장소가 막히면 메모리만 쓴다. */
+export function keyValue(storage: KeyValueStorage | null) {
+  const memory = new Map<string, string>()
+  return {
+    read: (key: string) => { try { return storage?.getItem(key) ?? memory.get(key) ?? null } catch { return memory.get(key) ?? null } },
+    write: (key: string, value: string) => { memory.set(key, value); try { storage?.setItem(key, value) } catch { /* 메모리만 쓴다 */ } },
+  }
+}
+
+/** 브라우저마다 하나. 로그인, 기록 켜짐과 관계없다. 문구 배정(R4)도 이 값으로 사람을 가린다. */
+export function visitorIdIn({ read, write }: ReturnType<typeof keyValue>, uuid: () => string = randomUuid): string {
+  const saved = read(VISITOR_KEY)
+  if (saved && UUID.test(saved)) return saved
+  const id = uuid()
+  write(VISITOR_KEY, id)
+  return id
+}
 
 export interface TrackerOptions {
   endpoint: string
@@ -66,19 +88,9 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
   let sending = false
   /** 일반 전송 중인 묶음. 그 사이 화면이 닫히면 이 묶음도 keepalive로 다시 보낸다(서버가 eventId로 중복을 거른다). */
   let inflight: Queued[] = []
-  const memory = new Map<string, string>()
-
-  const read = (key: string) => { try { return storage?.getItem(key) ?? memory.get(key) ?? null } catch { return memory.get(key) ?? null } }
-  const write = (key: string, value: string) => { memory.set(key, value); try { storage?.setItem(key, value) } catch { /* 저장소가 막히면 메모리만 쓴다 */ } }
-
-  /** 브라우저마다 하나. 로그인과 관계없다. */
-  const visitorId = () => {
-    const saved = read(VISITOR_KEY)
-    if (saved && UUID.test(saved)) return saved
-    const id = uuid()
-    write(VISITOR_KEY, id)
-    return id
-  }
+  const store = keyValue(storage)
+  const { read, write } = store
+  const visitorId = () => visitorIdIn(store, uuid)
 
   /** 30분 동안 기록이 없으면 새 방문. 탭이 여러 개여도 한 방문이 되도록 localStorage에 둔다. */
   const sessionId = (at: number) => {
@@ -149,7 +161,7 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
     post(batch, true).catch(() => { /* 닫히는 중이라 다시 보내지 않는다 */ })
   }
 
-  return { track, flush, flushOnHide, pending: () => queue.length }
+  return { track, flush, flushOnHide, visitorId, pending: () => queue.length }
 }
 
 export type Tracker = ReturnType<typeof createTracker>
