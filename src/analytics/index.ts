@@ -1,3 +1,4 @@
+import { entryOf, screenOf } from './screens'
 import { createTracker, FLUSH_INTERVAL_MS, type EventProperties, type EventType, type Screen, type Tracker } from './tracker'
 
 export type { Entry, EventProperties, EventType, Screen } from './tracker'
@@ -23,4 +24,40 @@ export function startTracking(baseUrl: string, accessToken: () => string | undef
 /** 모든 화면이 쓰는 기록 함수. 실패해도 화면 동작을 막지 않는다. */
 export function track<T extends EventType>(eventType: T, screen: Screen, properties: EventProperties[T]): void {
   tracker?.track(eventType, screen, properties)
+}
+
+let currentPath: string | undefined
+let currentScreen: Screen | undefined
+let previousScreen: Screen | undefined
+
+/** 구매자 화면에 들어올 때 부른다. 같은 경로를 다시 그리면 보내지 않는다. 검색어와 전체 URL은 보내지 않는다. */
+export function trackPageView(pathname: string): void {
+  if (pathname === currentPath) return
+  const screen = screenOf(pathname)
+  track('PAGE_VIEW', screen, currentScreen ? { referrerScreen: currentScreen } : {})
+  previousScreen = currentScreen
+  currentScreen = screen
+  currentPath = pathname
+}
+
+/** 판매자 화면에 들어오면 부른다. 구매자 화면으로 돌아왔을 때 같은 경로여도 방문으로 세고, 직전 화면은 없음으로 본다. */
+export function resetPageView(): void {
+  currentPath = undefined
+  currentScreen = undefined
+  previousScreen = undefined
+}
+
+/** 수집 API는 양의 정수 상품 ID만 받는다. 아니면 보내지 않는다. */
+const numericId = (productId: string) => /^[1-9]\d*$/.test(productId) ? Number(productId) : undefined
+
+/** 상품 상세 데이터를 받아 화면에 보였을 때 부른다. */
+export function trackProductView(productId: string): void {
+  const id = numericId(productId)
+  if (id) track('PRODUCT_DETAIL_VIEW', 'PRODUCT_DETAIL', { productId: id, entry: entryOf(previousScreen) })
+}
+
+/** 상품 상세의 바로 구매, 장바구니 담기(성공했을 때만). */
+export function trackPurchaseClick(productId: string, action: 'BUY_NOW' | 'ADD_TO_CART', quantity: number): void {
+  const id = numericId(productId)
+  if (id) track('PURCHASE_CLICK', 'PRODUCT_DETAIL', { productId: id, action, quantity })
 }
