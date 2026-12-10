@@ -12,16 +12,16 @@ async function waitForCatalogProduct(request: APIRequestContext, productId: stri
   }, { timeout: 90000, message: `상품 ${productId}의 CDC·색인 반영` }).toMatchObject({ status: 200, body: { success: true, data: { productId: Number(productId), salesStatus: 'ON_SALE', ...expected } } })
 }
 async function openHomeProduct(page: Page, request: APIRequestContext, product: { productId: string; name: string }) {
-  // HomePage 첫 조회와 같은 검색어 없음·전체 상태·LATEST·12건으로 확인한다. 상세 공개와 검색 색인은 별도 준비 단계다.
+  // 홈 판매 인기(HourlyRanking) 조회와 같은 판매 중·LATEST·10건으로 확인한다. 상세 공개와 검색 색인은 별도 준비 단계다.
   const expected = { productId: Number(product.productId), name: product.name, salesStatus: 'ON_SALE' }
   await expect.poll(async () => {
-    const response = await request.get('/api/catalog/v1/products', { params: { size: 12, sort: 'LATEST' } })
+    const response = await request.get('/api/catalog/v1/products', { params: { size: 10, sort: 'LATEST', status: 'ON_SALE' } })
     return { status: response.status(), body: await response.json() }
   }, { timeout: 90000, message: `홈 첫 목록에 상품 ${product.productId}의 검색 색인 반영` }).toMatchObject({
     status: 200, body: { success: true, data: { items: expect.arrayContaining([expect.objectContaining(expected)]) } },
   })
-  await page.getByRole('link', { name: '쇼핑', exact: true }).click()
-  const card = page.locator(`#products a[href="/products/${product.productId}"]`)
+  await page.getByRole('link', { name: 'BERRY ON 홈', exact: true }).click()
+  const card = page.getByRole('region', { name: /기준 판매 인기/ }).locator(`a[href="/products/${product.productId}"]`).first()
   await expect(card).toBeVisible({ timeout: 10000 })
   await expect(card).toHaveAttribute('href', `/products/${product.productId}`)
   await expect(card).toContainText(product.name)
@@ -103,7 +103,7 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
   await login(page)
   await openHomeProduct(page, request, { productId, name })
   await page.getByRole('button', { name: '장바구니 담기', exact: true }).click(); await expect(page.getByText('장바구니에 담았어요.', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '장바구니', exact: true }).click()
+  await page.getByRole('navigation', { name: '계정 메뉴' }).getByRole('link', { name: '장바구니', exact: true }).click()
   const row = page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
   const otherRow = page.locator('section').filter({ has: page.getByRole('heading', { name: other.name, exact: true }) })
   const total = page.getByRole('region', { name: '장바구니 합계' }).locator('strong')
@@ -149,7 +149,8 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
   const saved = await request.get(`/api/commercecore/v1/orders/${encodeURIComponent(orderNumber)}`, { headers: token }); expect(saved.ok()).toBeTruthy()
   const order = await saved.json(); expect(order.quantity).toBe(2); expect(order.totalAmount).toBe(20000); expect(order.status).toBe('PAID')
   const cart = await request.get('/api/commercecore/v1/cart/items', { headers: token }); expect((await cart.json()).some((item: { productId: number }) => item.productId === Number(productId))).toBeFalsy()
-  await page.getByRole('link', { name: '내 주문', exact: true }).filter({ visible: true }).first().click(); await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '마이페이지', exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /내 주문/ }).click(); await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
 })
 
 
@@ -158,7 +159,7 @@ test('통합: 기존 직접 주문의 소유권과 결제 전 취소를 확인�
   const response = await request.post('/api/commercecore/v1/orders', { headers: { ...headers, 'X-Idempotency-Key': randomUUID() }, data: { productId: Number(f.productId), quantity: 1, buyerName: '유저', buyerPhone: '01012345678', expectedTotalAmount: 10000 } }); expect(response.ok()).toBeTruthy()
   const pending = await response.json()
   const unauthorized = await request.get(`/api/commercecore/v1/orders/${pending.orderNumber}`, { headers: f.headers }); expect(unauthorized.status()).toBe(404)
-  await login(page); await page.getByRole('link', { name: '내 주문', exact: true }).first().click()
+  await login(page); await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /내 주문/ }).click()
   await page.getByRole('link', { name: f.name, exact: true }).click()
   await page.getByRole('link', { name: '통합 결제 확인', exact: true }).click()
   await page.getByRole('button', { name: '전체 주문 취소', exact: true }).click(); await expect(page.getByText('주문이 취소되었어요', { exact: true })).toBeVisible()
@@ -192,7 +193,7 @@ test('통합: 선택한 본인 Cart 항목만 삭제한다', async ({ page, requ
   await login(page)
   await openHomeProduct(page, request, f)
   await page.getByRole('button', { name: '장바구니 담기', exact: true }).click(); await expect(page.getByText('장바구니에 담았어요.', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '장바구니', exact: true }).click()
+  await page.getByRole('navigation', { name: '계정 메뉴' }).getByRole('link', { name: '장바구니', exact: true }).click()
   const row = page.locator('section').filter({ has: page.getByRole('heading', { name: f.name, exact: true }) })
   await row.getByRole('button', { name: '삭제', exact: true }).click(); await expect(row).toHaveCount(0)
   const saved = await request.get('/api/commercecore/v1/cart/items', { headers: await bearer(request, 'user') })
