@@ -43,7 +43,7 @@ async function fixture(request: APIRequestContext) {
 }
 
 
-test('kind: 판매자 이벤트 준비·열기, 공개 시청 배너, 새로고침 복구·종료를 확인한다', async ({ page, request, browser }) => {
+test('kind: 판매자 이벤트 준비·열기, 공개 시청 배너, 새로고침 복구·종료를 확인한다', { tag: '@live' }, async ({ page, request, browser }) => {
   test.setTimeout(120000)
   const f = await fixture(request)
   await signIn(page, 'seller@local.test', 'seller')

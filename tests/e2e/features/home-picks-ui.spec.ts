@@ -16,7 +16,7 @@ async function fixture(page: Page) {
   })
 }
 
-test('요즘 주목 받는 상품은 4개씩 한 줄로 보이고, 다른 상품 보기로 다음 묶음을 본다', async ({ page }) => {
+test('요즘 주목 받는 상품은 4개씩 한 줄로 보이고, 다른 상품 보기로 다음 묶음을 본다', { tag: '@live' }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await fixture(page)
   await page.goto('/')

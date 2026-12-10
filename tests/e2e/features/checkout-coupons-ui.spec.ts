@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, failure: false }, { cart: false, failure: true }]) {
+for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, failure: false }, { cart: false, failure: true }, { cart: true, failure: true }]) {
   test(`${cart ? 'cart' : 'direct'} checkout ${failure ? 'blocks lookup failure and retries' : 'only offers applicable coupons'}`, async ({ page }) => {
     let unavailable = false
     let lookupFailure = failure
@@ -9,18 +9,18 @@ for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, 
       const json = (data: unknown) => route.fulfill({ json: { success: true, data } })
       if (path.includes('/auth/')) return json({ accessToken: 'test', refreshToken: 'test' })
       if (path.endsWith('/members/me')) return json({ memberId: 'user', email: 'user@local.test', displayName: '테스트 유저', roles: ['USER'] })
-      if (path.endsWith('/payment-groups/active')) return route.fulfill({ status: 204 })
+      if (path.endsWith('/payment-groups/active') || path.endsWith('/order-sheets/active')) return route.fulfill({ status: 204 })
       if (path.endsWith('/me/coupons')) return json(['valid', 'wrong'].map(id => ({ id, couponId: id, name: id === 'valid' ? '상품 전용 쿠폰' : '다른 상품 쿠폰', fixedDiscount: 1000, status: 'AVAILABLE', claimedAt: '2026-01-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z' })))
       if (path.endsWith('/products/1')) return json({ productId: 1, name: '상품', price: 8900, available: 10, salesStatus: 'ON_SALE', purchasable: true })
-      if (path.endsWith('/cart/items')) return json([{ id: 1, productId: 1, quantity: 1, version: 0 }])
+      if (path.endsWith('/cart/items')) return json([{ productId: 1, productName: '상품', items: [{ id: 1, skuId: 11, unitPrice: 8900, available: 10, quantity: 1, version: 0 }] }])
       if (path.endsWith('/orders/checkout') || path.endsWith('/cart/checkout')) {
-        const selected = cart ? request.postDataJSON().couponId : url.searchParams.get('couponId')
+        const selected = request.method() === 'POST' ? request.postDataJSON().couponId : url.searchParams.get('couponId')
         if (selected && lookupFailure) return route.fulfill({ status: 503, json: { error: { message: '일시적으로 조회할 수 없습니다.' } } })
         if (selected === 'wrong' || (selected && unavailable)) return route.fulfill({ status: 409, json: { error: { code: 'CONFLICT', message: '적용 대상 상품이 없습니다.' } } })
         const quantity = cart ? 1 : Number(url.searchParams.get('quantity'))
         const totalAmount = 8900 * quantity
         const discountAmount = selected ? 1000 : 0
-        return json({ productId: 1, productName: '상품', unitPrice: 8900, quantity, totalAmount, discountAmount, payableAmount: totalAmount - discountAmount, orderable: true, available: 10, salesStatus: 'ON_SALE', items: [{ itemId: 1, version: 0, productId: 1, productName: '상품', quantity, unitPrice: 8900, totalAmount }] })
+        return json({ productId: 1, productName: '상품', unitPrice: 8900, quantity, totalAmount, discountAmount, payableAmount: totalAmount - discountAmount, orderable: true, available: 10, salesStatus: 'ON_SALE', items: [{ itemId: 1, skuId: 11, version: 0, productId: 1, productName: '상품', quantity, unitPrice: 8900, totalAmount }] })
       }
       return route.fulfill({ status: 404, json: { message: path } })
     })
@@ -42,6 +42,7 @@ for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, 
     await expect(picker).toBeEnabled()
     await expect(picker.locator('option')).toHaveText(['쿠폰 사용 안 함', '상품 전용 쿠폰 · 1,000원 할인'])
     await picker.selectOption('valid')
+    if (cart) await page.getByRole('combobox', { name: '쿠폰 적용 상품' }).selectOption('1')
     await expect(page.getByText('7,900원', { exact: true })).toBeVisible()
     if (!cart) {
       unavailable = true

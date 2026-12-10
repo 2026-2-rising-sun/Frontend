@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -100,7 +101,7 @@ function Featured({ product }: { product: Product }) {
         <Chips product={product} />
       </span>
     </Link>
-    {deal && <Link to={`/lives/${deal.broadcastId}`} className={styles.liveLink}>
+    {liveEnabled && deal && <Link to={`/lives/${deal.broadcastId}`} className={styles.liveLink}>
       <span className={styles.liveText}>LIVE</span><span className={styles.liveTitle}>{deal.broadcastTitle}</span><ChevronRightIcon size={16} />
     </Link>}
   </div>
