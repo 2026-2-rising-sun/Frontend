@@ -12,6 +12,7 @@ import { ProductCoupons } from '../coupons/ProductCoupons'
 import { AlertSubscription } from '../notifications/AlertSubscription'
 import { useSession } from '../auth/useSession'
 import styles from './ProductDetailPage.module.css'
+import { trackProductView, trackPurchaseClick } from '../../analytics'
 
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
@@ -40,6 +41,14 @@ function ProductDetail({ product }: { product: Product }) {
   const productRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const buyable = product.status === 'SELLING' && product.stock !== null && product.stock > 0
+  const viewed = useRef(false)
+
+  // 상세를 받아 화면에 보였을 때 한 번만 기록한다. 개발 모드의 effect 두 번 실행도 막는다.
+  useEffect(() => {
+    if (viewed.current) return
+    viewed.current = true
+    trackProductView(product.id)
+  }, [product.id])
 
   // 오류 안내와 글자 크기에 따라 달라지는 모바일 구매 바의 높이만큼 여백을 확보한다.
   useEffect(() => {
@@ -54,7 +63,7 @@ function ProductDetail({ product }: { product: Product }) {
     if (!session) { navigate('/login', { state: { from: `/products/${product.id}` } }); return }
     if (inFlight.current || !buyable) return
     inFlight.current = true; setBusy(true); setNotice(null)
-    try { await api.cart.add(product.id, quantity); setNotice({ type: 'success', text: '장바구니에 담았어요.' }) }
+    try { await api.cart.add(product.id, quantity); trackPurchaseClick(product.id, 'ADD_TO_CART', quantity); setNotice({ type: 'success', text: '장바구니에 담았어요.' }) }
     catch (e) { setNotice({ type: 'danger', text: e instanceof Error ? e.message : '장바구니에 담지 못했어요.' }) }
     finally { inFlight.current = false; setBusy(false) }
   }
@@ -79,7 +88,7 @@ function ProductDetail({ product }: { product: Product }) {
           {notice && <Alert type={notice.type} title={notice.text} />}
           <div className={styles.buttons}>
             {buyable && <Button size="L" variant="secondary" disabled={busy} onClick={addCart}>{busy ? '담는 중…' : '장바구니 담기'}</Button>}
-            {buyable ? <ButtonLink size="L" to={`/checkout?productId=${product.id}&quantity=${quantity}`}>바로 구매</ButtonLink> : <Button size="L" fullWidth disabled>{product.status === 'SOLD_OUT' || product.stock === 0 ? '품절' : '구매할 수 없어요'}</Button>}
+            {buyable ? <ButtonLink size="L" to={`/checkout?productId=${product.id}&quantity=${quantity}`} onClick={() => trackPurchaseClick(product.id, 'BUY_NOW', quantity)}>바로 구매</ButtonLink> : <Button size="L" fullWidth disabled>{product.status === 'SOLD_OUT' || product.stock === 0 ? '품절' : '구매할 수 없어요'}</Button>}
           </div>
         </div>
       </div>
