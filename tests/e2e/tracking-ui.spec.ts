@@ -122,3 +122,70 @@ test('방송 슬라이드 뒤에 배너가 늦게 붙어도, 넘겨서 보인 �
   await expect.poll(() => bannerEvents(events, 'BANNER_IMPRESSION').filter(e => e.slot === 'HOME_HERO'))
     .toEqual([{ screen: 'HOME', bannerId: 'hero-first', slot: 'HOME_HERO', position: 1 }])
 })
+
+// 상품 카드 무료배송 문구 A/B(Frontend#96). 1번은 기본형 카드라 무료배송 칩을 그리고, 나머지는 무료배송이 아니다.
+// 첫 카드가 화면 밖으로 나갈 수 있게 아래에 상품을 더 채운다.
+const copyProducts = [
+  { productId: 1, name: '국내산 냉장 삼겹살 1kg', mainImageUrl: null, price: 17300, salesStatus: 'ON_SALE', available: 10, purchasable: true, category: 'FOOD', freeShipping: true },
+  ...Array.from({ length: 15 }, (_, i) => ({ productId: 100 + i, name: `제주 감귤 ${i + 1}kg`, mainImageUrl: null, price: 9000, salesStatus: 'ON_SALE', available: 10, purchasable: true, category: 'FOOD' })),
+]
+const copyEvents = (events: Record<string, unknown>[], type: string) =>
+  events.filter(e => e.eventType === type).map(({ screen, experimentKey, group, copyId, productId }) => ({ screen, experimentKey, group, copyId, productId }))
+
+/** 카테고리 목록 응답. group 이 없으면 배정 API 가 실패한다. 받은 기록을 모은다. */
+async function copyFixture(page: Page, group?: 'A' | 'B') {
+  const events: Record<string, unknown>[] = []
+  await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+      events.push(...route.request().postDataJSON().events)
+      return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
+    }
+    if (url.pathname.endsWith('/catalog/v1/experiments/benefit-label-v1/assignment'))
+      return group ? route.fulfill({ json: envelope({ experimentKey: 'benefit-label-v1', group }) }) : route.fulfill({ status: 500, json: {} })
+    if (url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ json: envelope({ items: copyProducts, hasNext: false, nextCursor: null }) })
+    if (url.pathname.endsWith('/catalog/v1/products/1')) return route.fulfill({ json: envelope(copyProducts[0]) })
+    if (/\/products\/\d+\/coupons$/.test(url.pathname)) return route.fulfill({ json: envelope([]) })
+    return route.fulfill({ status: 401 })
+  })
+  return events
+}
+
+test('무료배송 문구는 카드가 절반 넘게 1초 보이면 방문마다 한 번 노출을, 카드를 누르면 클릭을 그룹과 함께 기록한다', async ({ page }) => {
+  const events = await copyFixture(page, 'B')
+  await page.setViewportSize({ width: 1280, height: 500 }) // 카드가 화면 밖으로 나갈 수 있게 낮춘다
+  await page.goto('/categories/food')
+  const card = page.getByRole('link', { name: /국내산 냉장 삼겹살/ })
+  await expect(card.getByText('배송비 0원', { exact: true })).toBeVisible()
+  await card.scrollIntoViewIfNeeded()
+  await expect(card).toBeInViewport({ ratio: 0.5 })
+  await page.waitForTimeout(1500)
+  // 벗어났다가 같은 방문 안에서 다시 보여도 노출은 한 번이다.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(card).not.toBeInViewport()
+  await page.waitForTimeout(500)
+  await card.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(1500)
+  await card.click()
+  await expect(page).toHaveURL(/\/products\/1$/)
+  await hide(page)
+
+  const copy = { screen: 'OTHER', experimentKey: 'benefit-label-v1', group: 'B', copyId: 'free-shipping', productId: 1 }
+  await expect.poll(() => copyEvents(events, 'COPY_CLICK')).toEqual([copy])
+  expect(copyEvents(events, 'COPY_IMPRESSION')).toEqual([copy])
+})
+
+test('배정을 받지 못하면 지금 문구를 보이고 문구 기록은 보내지 않는다', async ({ page }) => {
+  const events = await copyFixture(page)
+  await page.goto('/categories/food')
+  const card = page.getByRole('link', { name: /국내산 냉장 삼겹살/ })
+  await expect(card.getByText('무료배송', { exact: true })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await card.click()
+  await expect(page).toHaveURL(/\/products\/1$/)
+  await expect(page.getByRole('heading', { name: '국내산 냉장 삼겹살 1kg' })).toBeVisible()
+  await hide(page)
+
+  await expect.poll(() => events.filter(e => e.eventType === 'PRODUCT_DETAIL_VIEW')).toHaveLength(1)
+  expect(events.filter(e => String(e.eventType).startsWith('COPY_'))).toEqual([])
+})

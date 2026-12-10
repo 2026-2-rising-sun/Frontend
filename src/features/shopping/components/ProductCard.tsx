@@ -6,6 +6,7 @@ import { ProductCouponHint } from '../../coupons/ProductCouponHint'
 import { displayPrice } from '../liveDeal'
 import { CARD_VARIANTS, DELIVERY_LABEL, dealRemaining, discountRate, randomCardVariant, unitPriceLabel } from '../productCardInfo'
 import { reviewCount, satisfiedPercent } from '../satisfaction'
+import { useFreeShippingCopy } from '../useFreeShippingCopy'
 import styles from './ProductCard.module.css'
 
 /**
@@ -30,8 +31,10 @@ interface ProductCardProps {
 export function ProductCard({ product, variant: requested = 'standard', couponDiscount }: ProductCardProps) {
   const soldOut = product.status === 'SOLD_OUT'
   const variant = requested === 'random' ? randomCardVariant(product.id) : requested
+  // 무료배송 칩은 기본형과 가성비형만 그린다. 문구는 A/B 배정을 따른다.
+  const { label: freeShipping, observe, onClick: onCardClick } = useFreeShippingCopy(product.id, !!product.freeShipping && (variant === 'standard' || variant === 'value'))
   return (
-    <Link to={`/products/${product.id}`} data-variant={variant} className={[styles.card, VARIANT_CLASS[variant], soldOut && styles.soldOut].filter(Boolean).join(' ')}>
+    <Link ref={observe} onClick={onCardClick} to={`/products/${product.id}`} data-variant={variant} className={[styles.card, VARIANT_CLASS[variant], soldOut && styles.soldOut].filter(Boolean).join(' ')}>
       <Thumbnail src={product.imageUrl} alt={product.name} ratio="1 / 1" className={styles.thumb}>
         {variant === 'value' && product.packCount && <span className={styles.pack}>{product.packCount}개</span>}
         {soldOut && <span className={styles.dim}>품절</span>}
@@ -39,8 +42,8 @@ export function ProductCard({ product, variant: requested = 'standard', couponDi
       <div className={styles.info}>
         {variant === 'deal' ? <DealInfo product={product} couponDiscount={couponDiscount} />
           : variant === 'compact' ? <CompactInfo product={product} />
-            : variant === 'value' ? <ValueInfo product={product} />
-              : <StandardInfo product={product} />}
+            : variant === 'value' ? <ValueInfo product={product} freeShipping={freeShipping} />
+              : <StandardInfo product={product} freeShipping={freeShipping} />}
         {product.status !== 'SELLING' && <StatusBadge status={productBadge(product.status)} />}
         {variant === 'standard' && <ProductCouponHint productId={product.id} />}
       </div>
@@ -51,7 +54,7 @@ export function ProductCard({ product, variant: requested = 'standard', couponDi
 const VARIANT_CLASS: Record<ProductCardVariant, string | undefined> = { standard: undefined, deal: styles.dealCard, compact: styles.compact, value: undefined }
 const count = (n: number) => n.toLocaleString('ko-KR')
 
-function StandardInfo({ product }: { product: Product }) {
+function StandardInfo({ product, freeShipping }: { product: Product; freeShipping: string }) {
   const shown = displayPrice(product)
   return <>
     {product.brand && <p className={styles.brand}>{product.brand}</p>}
@@ -63,7 +66,7 @@ function StandardInfo({ product }: { product: Product }) {
     <Rating product={product} />
     {(hasActivity(product, !!shown.deal) || product.freeShipping) && <p className={styles.tags}>
       <Activity product={product} deal={!!shown.deal} />
-      {product.freeShipping && <span className={styles.tag}>무료배송</span>}
+      {product.freeShipping && <span className={styles.tag}>{freeShipping}</span>}
     </p>}
   </>
 }
@@ -104,7 +107,7 @@ function CompactInfo({ product }: { product: Product }) {
 }
 
 /** 가성비형: 묶음 수와 배송, 반품 혜택을 보여 준다. 단위가격(100g당 등)은 식품에만 붙인다. */
-function ValueInfo({ product }: { product: Product }) {
+function ValueInfo({ product, freeShipping }: { product: Product; freeShipping: string }) {
   const shown = displayPrice(product)
   const unit = product.category === 'FOOD' ? unitPriceLabel(product.netContent, shown.price) : null
   return <>
@@ -115,7 +118,7 @@ function ValueInfo({ product }: { product: Product }) {
     </div>
     {(product.delivery || product.freeShipping || product.freeReturn) && <p className={styles.tags}>
       {product.delivery && <span className={styles.delivery}>{DELIVERY_LABEL[product.delivery]}</span>}
-      {product.freeShipping && <span className={[styles.tag, styles.benefit].join(' ')}>무료배송</span>}
+      {product.freeShipping && <span className={[styles.tag, styles.benefit].join(' ')}>{freeShipping}</span>}
       {product.freeReturn && <span className={styles.tag}>무료반품</span>}
     </p>}
     <Rating product={product} />
