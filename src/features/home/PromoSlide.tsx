@@ -1,3 +1,4 @@
+import { trackBannerClick } from '../../analytics'
 import { ButtonLink } from '../../components/ui'
 import type { Banner } from '../../domain/banners'
 import styles from './PromoSlide.module.css'
@@ -14,7 +15,7 @@ export function PromoSlide({ banner, position }: { banner: Banner; position: num
       <span className={styles.rule} aria-hidden="true" />
       <h2 className={styles.title}>{banner.headline.map((line, i) => <span key={`${i}-${line}`}>{line}</span>)}</h2>
       {banner.description && <p className={styles.description}>{banner.description}</p>}
-      {banner.ctaLabel && <ButtonLink to={banner.linkUrl} variant="secondary" className={styles.cta}>{banner.ctaLabel} →</ButtonLink>}
+      {banner.ctaLabel && <ButtonLink to={banner.linkUrl} variant="secondary" className={styles.cta} onClick={() => trackBannerClick(banner.bannerId, banner.slot, position)}>{banner.ctaLabel} →</ButtonLink>}
     </div>
     <div className={styles.art} aria-hidden="true"><span /><span /><span /></div>
   </section>
