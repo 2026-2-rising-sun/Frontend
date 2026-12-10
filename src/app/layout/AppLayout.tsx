@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { trackPageView } from '../../analytics'
 import { BottomNav } from './BottomNav'
 import { Header } from './Header'
 import styles from './AppLayout.module.css'
@@ -9,6 +11,8 @@ const HIDE_BOTTOM_NAV = /^\/(products\/|checkout)/
 export function AppLayout() {
   const { pathname } = useLocation()
   const showBottomNav = !HIDE_BOTTOM_NAV.test(pathname)
+  // 구매자 화면만 이 레이아웃을 쓰므로 판매자 화면은 기록되지 않는다.
+  useEffect(() => { trackPageView(pathname) }, [pathname])
 
   return (
     <div className={styles.root}>
