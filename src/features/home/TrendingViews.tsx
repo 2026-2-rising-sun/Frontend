@@ -8,6 +8,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatPrice } from '../../lib/format'
 import { displayPrice } from '../shopping/liveDeal'
 import { DELIVERY_LABEL } from '../shopping/productCardInfo'
+import { useFreeShippingCopy } from '../shopping/useFreeShippingCopy'
 import { PageNumbers } from './PageNumbers'
 import { TRENDING_PER_PAGE, loadTrending } from './viewingRanking'
 import styles from './TrendingViews.module.css'
@@ -85,13 +86,14 @@ export function TrendingViews() {
 /** 왼쪽에 크게 보이는 상품: 보고 있는 사람 수, 브랜드, 이름, 가격, 혜택 칩 */
 function Featured({ product, rank }: { product: Product; rank: number }) {
   const shown = displayPrice(product)
+  const { label: freeShipping, observe, onClick: onCardClick } = useFreeShippingCopy(product.id, !!product.freeShipping)
   const chips = [
     shown.deal && { label: '베리특가', tone: styles.berry },
     shown.before !== null && { label: '세일', tone: styles.sale },
-    product.freeShipping && { label: '무료배송', tone: styles.free },
+    product.freeShipping && { label: freeShipping, tone: styles.free },
     product.delivery && { label: DELIVERY_LABEL[product.delivery], tone: styles.fast },
   ].filter(chip => !!chip)
-  return <Link to={`/products/${product.id}`} className={styles.featured} aria-label={`${rank}위 ${product.name}, ${(product.viewingCount ?? 0).toLocaleString('ko-KR')}명이 보고 있어요`}>
+  return <Link ref={observe} onClick={onCardClick} to={`/products/${product.id}`} className={styles.featured} aria-label={`${rank}위 ${product.name}, ${(product.viewingCount ?? 0).toLocaleString('ko-KR')}명이 보고 있어요`}>
     <Thumbnail src={product.imageUrl} alt="" ratio="1 / 1" className={styles.thumb}><span className={styles.badge} aria-hidden="true">{rank}</span></Thumbnail>
     <div className={styles.info}>
       <p className={styles.viewing}><EyeIcon size={16} /><strong>{(product.viewingCount ?? 0).toLocaleString('ko-KR')}</strong>명이 보고있어요</p>
