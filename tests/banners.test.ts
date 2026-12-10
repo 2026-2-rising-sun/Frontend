@@ -42,3 +42,8 @@ test('로컬 모의 배너의 브랜드 광고는 매주 월요일 0시(한국 �
   assert.equal(top('2026-12-21T00:00:00+09:00'), 'sugyeol')
   assert.equal(top('2026-12-06T23:59:59+09:00'), 'cozyhome') // 기준 전 주도 같은 규칙
 })
+
+test('앱 밖으로 가는 링크(javascript:, 외부 주소)의 배너는 뺀다', () => {
+  const items = banners(['javascript:alert(1)', 'https://evil.example', '//evil.example', '/\\evil.example', 'sale', '/sale'].map((linkUrl, i) => dto(`b${i}`, 'HOME_HERO', i, { linkUrl })))
+  assert.deepEqual(items.map(item => item.linkUrl), ['/sale'])
+})
