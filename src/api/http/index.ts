@@ -7,10 +7,12 @@ import { createSellerProducts } from './sellerProducts'
 import type { Api, ChatMessage } from '../../domain/ports'
 import type { PaymentGroup, CartCheckout, SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
+import { startTracking } from '../../analytics'
 import { product, live, page, order, cartItem, cartItems, type CartProductGroupDto, type CartItemDto, type ProductDto, type LiveDto, type PageDto, type OrderDto } from './mappers'
 const id = encodeURIComponent
-export function createHttpApi(baseUrl: string, testAccounts = false): Api {
-  const { auth, request } = createHttpAuth(baseUrl, testAccounts)
+export function createHttpApi(baseUrl: string, testAccounts = false, options: { tracking?: boolean } = {}): Api {
+  const { auth, request, accessToken } = createHttpAuth(baseUrl, testAccounts)
+  if (options.tracking) startTracking(baseUrl, accessToken)
   const publicRequest: typeof request = (path, options) => request(path, { ...options, anonymous: true })
   type LivePage = { content: LiveDto[]; number: number; size: number; totalElements: number; totalPages: number }
   const livePage = (p: LivePage) => page({ ...p, items: p.content, page: p.number }, live)
