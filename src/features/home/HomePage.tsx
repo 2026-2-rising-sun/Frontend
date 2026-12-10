@@ -6,6 +6,7 @@ import { PageContainer } from '../../components/PageContainer'
 import { SearchBox } from '../../components/SearchBox'
 import { VideoIcon } from '../../components/icons'
 import { ButtonLink, Chip, Select, Skeleton, StatusBadge, Thumbnail, liveBadge } from '../../components/ui'
+import type { Banner, BannerSlot } from '../../domain/banners'
 import type { LiveSummary, ProductSort, ProductStatusFilter } from '../../domain/types'
 import { useAsync } from '../../hooks/useAsync'
 import { usePaged } from '../../hooks/usePaged'
@@ -13,19 +14,16 @@ import { formatDateTime } from '../../lib/format'
 import { ViewerCount } from '../live/ViewerCount'
 import { ProductGrid, ProductGridSkeleton } from '../shopping/components/ProductGrid'
 import { BrandBanner } from './BrandBanner'
-import { BRAND_BANNERS } from './brandBanners'
 import { ExclusiveAds } from './ExclusiveAds'
 import { ExclusiveLives } from './ExclusiveLives'
-import { HeroCarousel } from './HeroCarousel'
+import { HeroCarousel, type HeroSlide } from './HeroCarousel'
 import { HomePicks } from './HomePicks'
 import { HourlyRanking } from './HourlyRanking'
 import { PromoSlide } from './PromoSlide'
-import { PROMOS } from './promos'
 import { TrendingViews } from './TrendingViews'
 import styles from './HomePage.module.css'
 
 const PRODUCT_PAGE_SIZE = 12
-const PROMO_SLIDES = PROMOS.filter(promo => liveEnabled || promo.to !== '/today').map(promo => ({ key: `promo-${promo.key}`, node: <PromoSlide promo={promo} /> }))
 const STATUS_OPTIONS: { value: ProductStatusFilter; label: string }[] = [
   { value: 'ALL', label: '전체' },
   { value: 'SELLING', label: '판매 중' },
@@ -44,19 +42,39 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 export function HomePage() {
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
+  const banners = useHomeBanners()
+  const brandBanners = (slot: BannerSlot) => banners.inSlot(slot).map((banner, i) => <BrandBanner key={banner.bannerId} banner={banner} position={i + 1} />)
   return <div className={styles.surface}><PageContainer className={styles.page}>
     <SearchBox className={styles.mobileSearch} />
     {query ? <SearchResults query={query} /> : <>
-      {liveEnabled ? <HomeHero /> : <HeroCarousel slides={PROMO_SLIDES} />}
+      {liveEnabled ? <HomeHero promoSlides={banners.promoSlides} /> : banners.promoSlides ? <HeroCarousel slides={banners.promoSlides} /> : <Skeleton height={280} radius={20} />}
       {liveEnabled && <HomePicks />}
-      <BrandBanner ad={BRAND_BANNERS.beauty} />
+      {brandBanners('HOME_BRAND_TOP')}
       {liveEnabled && <ExclusiveLives />}
       <ExclusiveAds />
       <HourlyRanking />
-      <BrandBanner ad={BRAND_BANNERS.living} />
+      {brandBanners('HOME_BRAND_BOTTOM')}
       <TrendingViews />
     </>}
   </PageContainer></div>
+}
+
+/**
+ * 홈 배너(카탈로그). 조회가 실패하면 배너 자리만 비우고 나머지 홈은 그대로 둔다.
+ * promoSlides 는 메인 배너 뒤에 붙는 기획전 슬라이드이고, 조회 중이면 undefined 다.
+ * Live 가 꺼져 있으면 /today 화면이 없으므로 그곳으로 가는 배너는 뺀다.
+ */
+/** /today, /today/, /today?x=1 모두 오늘의 라이브 화면이다. */
+const isTodayPath = (url: string) => url.split(/[?#]/)[0].replace(/\/+$/, '') === '/today'
+
+function useHomeBanners() {
+  const api = useApi()
+  const result = useAsync(() => api.banners.current(), [api])
+  const items = (result.data ?? []).filter(banner => liveEnabled || !isTodayPath(banner.linkUrl))
+  const inSlot = (slot: BannerSlot): Banner[] => items.filter(banner => banner.slot === slot)
+  const promoSlides: HeroSlide[] | undefined = !result.data && !result.error ? undefined
+    : inSlot('HOME_HERO').map((banner, i) => ({ key: `banner-${banner.bannerId}`, node: <PromoSlide banner={banner} position={i + 1} /> }))
+  return { inSlot, promoSlides }
 }
 
 function SearchResults({ query }: { query: string }) {
@@ -89,8 +107,8 @@ function SearchResults({ query }: { query: string }) {
   </section>
 }
 
-/** 메인 배너. 진행·예정 방송 다음에 기획전 배너가 이어진다. 방송 조회가 실패해도 기획전 배너는 보여 준다. */
-function HomeHero() {
+/** 메인 배너. 진행·예정 방송 다음에 기획전 배너가 이어진다. 방송 조회가 실패해도 기획전 배너는 보여 주고, 배너 조회가 실패해도 방송은 보여 준다. */
+function HomeHero({ promoSlides }: { promoSlides: HeroSlide[] | undefined }) {
   const api = useApi()
   const lives = useAsync(async () => {
     const pages = await Promise.allSettled([
@@ -109,9 +127,11 @@ function HomeHero() {
     return items.map(live => ({ live, imageUrl: live.thumbnailUrl ?? images.get(live.id) ?? null }))
   }, [api])
 
+  // 방송 슬라이드는 배너 조회를 기다리지 않는다. 배너는 도착하면 뒤에 붙는다.
   if (!lives.data && !lives.error) return <Skeleton height={280} radius={20} />
   const slides = (lives.data ?? []).map(({ live, imageUrl }) => ({ key: `live-${live.id}`, node: <FeaturedLive live={live} imageUrl={imageUrl} /> }))
-  return <HeroCarousel key={slides.map(slide => slide.key).join(':')} slides={[...slides, ...PROMO_SLIDES]} />
+  if (slides.length === 0 && !promoSlides) return <Skeleton height={280} radius={20} />
+  return <HeroCarousel key={slides.map(slide => slide.key).join(':')} slides={[...slides, ...(promoSlides ?? [])]} />
 }
 
 function FeaturedLive({ live, imageUrl }: { live: LiveSummary; imageUrl: string | null }) {

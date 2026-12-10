@@ -8,6 +8,7 @@ import type { NotificationsPort } from './notifications'
 import type { PromotionsPort } from './promotions'
 import type { CouponDropsPort } from './couponDrops'
 import type { ExhibitionsPort } from './exhibitions'
+import type { BannersPort } from './banners'
 import type { SellerLive, SellerProduct, SellerProductListParams, CreateOrderInput, LiveInput, LiveDetail, LiveStatus, LiveSummary, Order, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
 export interface ChatMessage { messageId: string; broadcastId: number; displayName: string; content: string; createdAt: string }
 export interface LikeTotal { broadcastId: number; total: number; version: number }
@@ -96,6 +97,7 @@ export interface Api {
   refunds: RefundsPort
   couponDrops: CouponDropsPort
   exhibitions: ExhibitionsPort
+  banners: BannersPort
   notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; payments: PaymentsPort; cart: CartPort; paymentGroups: PaymentGroupsPort
   seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
 }
