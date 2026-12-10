@@ -7,6 +7,7 @@ import { createSellerProducts } from './sellerProducts'
 import { createCouponDrops } from './couponDrops'
 import { createExhibitions } from './exhibitions'
 import { createBanners } from './banners'
+import { createExperiments } from './experiments'
 import type { Api, ChatMessage } from '../../domain/ports'
 import type { PaymentGroup, CartCheckout, SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
@@ -50,6 +51,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     couponDrops: createCouponDrops(request, publicRequest),
     exhibitions: createExhibitions(publicRequest),
     banners: createBanners(publicRequest),
+    experiments: createExperiments(request),
     products: {
       async list(params) {
         const dto = await publicRequest<{ items: ProductDto[]; nextCursor: string | null; hasNext: boolean }>('/catalog/v1/products', { query: { cursor: params?.cursor, size: params?.size, q: params?.query, category: params?.category, subcategory: params?.subcategory, sort: params?.sort === 'RANKING' ? undefined : params?.sort, freeShipping: params?.freeShipping ? 'true' : undefined, minPrice: params?.minPrice, maxPrice: params?.maxPrice, status: params?.status === 'SELLING' ? 'ON_SALE' : params?.status === 'SOLD_OUT' ? 'SOLD_OUT' : undefined } })

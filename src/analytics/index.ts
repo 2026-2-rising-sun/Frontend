@@ -1,7 +1,7 @@
 import { entryOf, screenOf } from './screens'
-import { createTracker, FLUSH_INTERVAL_MS, type BannerSlot, type EventProperties, type EventType, type Screen, type Tracker } from './tracker'
+import { createTracker, FLUSH_INTERVAL_MS, keyValue, visitorIdIn, type BannerSlot, type CopyProperties, type EventProperties, type EventType, type Screen, type Tracker } from './tracker'
 
-export type { BannerSlot, Entry, EventProperties, EventType, Screen } from './tracker'
+export type { BannerSlot, CopyProperties, Entry, EventProperties, EventType, Screen } from './tracker'
 
 let tracker: Tracker | undefined
 
@@ -19,6 +19,19 @@ export function startTracking(baseUrl: string, accessToken: () => string | undef
   window.setInterval(() => { void started.flush() }, FLUSH_INTERVAL_MS)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') started.flushOnHide() })
   window.addEventListener('pagehide', () => started.flushOnHide())
+}
+
+let idStore: ReturnType<typeof keyValue> | undefined
+
+/** 이 브라우저의 방문자 ID. 기록이 꺼져 있어도 같은 저장소의 같은 값을 준다(문구 배정에 쓴다). */
+export function visitorId(): string {
+  if (tracker) return tracker.visitorId()
+  if (!idStore) {
+    let storage: Storage | null = null
+    try { storage = window.localStorage } catch { /* 저장소가 막히면 메모리만 쓴다 */ }
+    idStore = keyValue(storage)
+  }
+  return visitorIdIn(idStore)
 }
 
 /** 모든 화면이 쓰는 기록 함수. 실패해도 화면 동작을 막지 않는다. */
@@ -39,6 +52,7 @@ export function trackPageView(pathname: string): void {
   currentScreen = screen
   currentPath = pathname
   seenBanners.clear()
+  seenCopies.clear()
 }
 
 /** 판매자 화면에 들어오면 부른다. 구매자 화면으로 돌아왔을 때 같은 경로여도 방문으로 세고, 직전 화면은 없음으로 본다. */
@@ -47,6 +61,7 @@ export function resetPageView(): void {
   currentScreen = undefined
   previousScreen = undefined
   seenBanners.clear()
+  seenCopies.clear()
 }
 
 /** 수집 API는 양의 정수 상품 ID만 받는다. 아니면 보내지 않는다. */
@@ -86,4 +101,29 @@ export function trackBannerImpression(bannerId: string, slot: string, position: 
 export function trackBannerClick(bannerId: string, slot: string, position: number): void {
   const banner = bannerOf(bannerId, slot, position)
   if (banner) track('BANNER_CLICK', 'HOME', banner)
+}
+
+/** 이번 화면 방문(PAGE_VIEW 하나)에서 노출을 보낸 문구. `${experimentKey}:${productId}` */
+const seenCopies = new Set<string>()
+const KEY = /^[a-z0-9][a-z0-9-]{0,63}$/
+
+/** 수집 API가 받는 문구 항목만 만든다. 형식이 틀리면 보내지 않는다. */
+const copyOf = (experimentKey: string, group: string, copyId: string, productId: string): CopyProperties | undefined => {
+  const id = numericId(productId)
+  return id && KEY.test(experimentKey) && KEY.test(copyId) && (group === 'A' || group === 'B') ? { experimentKey, group, copyId, productId: id } : undefined
+}
+
+/** 문구가 붙은 상품 카드의 절반 이상이 1초 넘게 보였을 때 부른다. 한 화면 방문 안에서 실험, 상품마다 한 번만 보낸다. */
+export function trackCopyImpression(experimentKey: string, group: string, copyId: string, productId: string): void {
+  const copy = copyOf(experimentKey, group, copyId, productId)
+  const key = `${experimentKey}:${productId}`
+  if (!copy || seenCopies.has(key)) return
+  seenCopies.add(key)
+  track('COPY_IMPRESSION', currentScreen ?? 'OTHER', copy)
+}
+
+/** 문구가 붙은 상품 카드를 눌러 상품 상세로 갈 때 부른다. */
+export function trackCopyClick(experimentKey: string, group: string, copyId: string, productId: string): void {
+  const copy = copyOf(experimentKey, group, copyId, productId)
+  if (copy) track('COPY_CLICK', currentScreen ?? 'OTHER', copy)
 }
