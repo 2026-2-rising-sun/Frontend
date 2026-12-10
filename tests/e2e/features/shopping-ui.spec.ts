@@ -74,7 +74,7 @@ async function login(page: Page) {
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
 }
 
-test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한 스크롤 커서 조회와 정렬을 유지한다', async ({ page }) => {
+test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한 스크롤 커서 조회와 정렬을 유지한다', { tag: '@live' }, async ({ page }) => {
   const api = await setup(page)
   await page.goto('/')
   await expect(page.getByRole('region', { name: '진행 중인 방송' }).getByAltText('오늘의 라이브')).toHaveAttribute('src', '/fixtures/product-3.svg')
@@ -98,7 +98,7 @@ test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한
   await expect(exclusive(page)).toBeVisible()
 })
 
-test('방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다', async ({ page }) => {
+test('방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { liveFailure: true })
   await page.goto('/')
   await expect(productLinks(ranking(page))).toHaveCount(2)
@@ -107,7 +107,7 @@ test('방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다
   await expect(exclusive(page).getByRole('button', { name: '방송 다시 조회', exact: true })).toBeVisible()
 })
 
-test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 유지한다', async ({ page }) => {
+test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 유지한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { linkedFailure: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -175,7 +175,7 @@ test('다른 상품으로 이동하는 동안 이전 상품의 구매 버튼을 
 })
 
 
-test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 판매 인기는 정시 기준 순위를 보여준다', async ({ page }) => {
+test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 판매 인기는 정시 기준 순위를 보여준다', { tag: '@live' }, async ({ page }) => {
   await page.clock.setFixedTime(FIXTURE_NOW)
   const api = await setup(page)
   await page.goto('/')
@@ -213,7 +213,7 @@ test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을,
   await expect(page.getByRole('region', { name: '추천 라이브', exact: true })).toHaveCount(0)
 })
 
-test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', async ({ page }) => {
+test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', { tag: '@live' }, async ({ page }) => {
   await page.clock.setFixedTime(FIXTURE_NOW)
   await setup(page, { upcomingOnly: true })
   await page.goto('/')
@@ -224,7 +224,7 @@ test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 
   await expect(exclusive(page).getByRole('link', { name: /다음 라이브/ })).toBeVisible()
 })
 
-test('예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예정 칸은 재조회한다', async ({ page }) => {
+test('예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예정 칸은 재조회한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { readyFailure: true, linkedFailure: true })
   await page.goto('/')
   await expect(page.getByRole('region', { name: '진행 중인 방송' })).toBeVisible()
@@ -233,7 +233,7 @@ test('예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예
   await expect(productLinks(ranking(page))).toHaveCount(2)
 })
 
-test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', async ({ page }) => {
+test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { emptyLives: true })
   await page.goto('/')
   await expect(exclusive(page).getByText('이번 주에 예정된 방송이 아직 없어요.', { exact: true })).toBeVisible()
@@ -254,7 +254,7 @@ test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·�
 })
 
 
-test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', async ({ page }) => {
+test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { emptyLives: true, readyFailure: true })
   await page.goto('/')
   await expect(exclusive(page).getByRole('button', { name: '방송 다시 조회', exact: true })).toBeVisible()

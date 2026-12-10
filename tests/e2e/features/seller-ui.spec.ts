@@ -136,7 +136,7 @@ test('빠른 상태 전환 뒤 이전 첫 페이지와 더 보기의 늦은 응�
   await expect(list.getByText('이전', { exact: false })).toHaveCount(0)
 })
 
-test('방송 상태를 서버에 전달하고 진행 중인 방송의 운영·시청 화면을 연결한다', async ({ page }) => {
+test('방송 상태를 서버에 전달하고 진행 중인 방송의 운영·시청 화면을 연결한다', { tag: '@live' }, async ({ page }) => {
   await page.route('**/api/commercecore/v1/seller/products?**', route => route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } }))
   await page.route('**/api/live/v1/seller/broadcasts?**', route => {
     const status = new URL(route.request().url()).searchParams.get('status')

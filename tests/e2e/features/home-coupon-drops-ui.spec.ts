@@ -43,7 +43,7 @@ async function login(page: Page) {
 
 const section = (page: Page) => page.getByRole('region', { name: /Today/ })
 
-test('비회원에게는 받을 수 있는 쿠폰과 받기 마감까지 남은 시간을 보여 주고, 받기와 알림은 로그인으로 안내한다', async ({ page }) => {
+test('비회원에게는 받을 수 있는 쿠폰과 받기 마감까지 남은 시간을 보여 주고, 받기와 알림은 로그인으로 안내한다', { tag: '@live' }, async ({ page }) => {
   await page.clock.install({ time: new Date(NOW) })
   await fixture(page)
   await page.goto('/')
@@ -107,7 +107,7 @@ test('받기에 실패하면 서버가 알려 준 이유를 보여 준다', asyn
   await expect(section(page).getByRole('alert')).toHaveText('발급 수량이 모두 소진됐어요.')
 })
 
-test('선착순 쿠폰과 기획전을 모두 불러오지 못하면 칸을 숨긴다', async ({ page }) => {
+test('선착순 쿠폰과 기획전을 모두 불러오지 못하면 칸을 숨긴다', { tag: '@live' }, async ({ page }) => {
   await fixture(page, { noDrops: true })
   await page.goto('/')
   await expect(page.getByRole('region', { name: '요즘 주목 받는 상품' })).toBeVisible()

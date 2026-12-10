@@ -51,7 +51,7 @@ async function fixture(request: APIRequestContext) {
   return { name, productId, salesId, liveId: String(live.id), seller }
 }
 
-test('kind: 방송·재입고 알림 로그인 안내, 신청 응답과 해제의 실제 API 계약을 확인한다', async ({ page, request }) => {
+test('kind: 방송·재입고 알림 로그인 안내, 신청 응답과 해제의 실제 API 계약을 확인한다', { tag: '@live' }, async ({ page, request }) => {
   test.setTimeout(150000)
   const f = await fixture(request); const user = await member(request)
   await page.goto(`/lives/${f.liveId}`)
@@ -83,7 +83,7 @@ test('kind: 방송·재입고 알림 로그인 안내, 신청 응답과 해제�
 })
 
 
-test('kind: 실제 방송 시작 이벤트가 알림·배지에 반영되고 읽음 후 개수가 줄어든다', async ({ page, request }) => {
+test('kind: 실제 방송 시작 이벤트가 알림·배지에 반영되고 읽음 후 개수가 줄어든다', { tag: '@live' }, async ({ page, request }) => {
   test.setTimeout(150000)
   const f = await fixture(request); const user = await member(request)
   await expect.poll(async () => {
@@ -168,7 +168,7 @@ test('kind: 재입고 신청 후 실제 재고 복구 이벤트가 모바일 알
 })
 
 
-test('kind: 신청 상태를 재접속해 복원하고 본인 관리 화면에서 해제하며 타인의 신청은 숨긴다', async ({ page, request }) => {
+test('kind: 신청 상태를 재접속해 복원하고 본인 관리 화면에서 해제하며 타인의 신청은 숨긴다', { tag: '@live' }, async ({ page, request }) => {
   test.setTimeout(150000)
   const f = await fixture(request); const user = await member(request); const other = await member(request)
   for (const endpoint of ['broadcast-alerts', 'restock-alerts']) {

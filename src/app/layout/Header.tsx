@@ -1,3 +1,4 @@
+import { liveEnabled } from '../liveEnabled'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { NotificationBadge } from '../../features/notifications/NotificationBadge'
@@ -10,8 +11,7 @@ import styles from './Header.module.css'
 
 const categoryPath = (value: ProductCategory) => `/categories/${value.toLowerCase()}`
 const NAV = [
-  { to: '/today', label: '오특' },
-  { to: '/lives', label: '라이브' },
+  ...(liveEnabled ? [{ to: '/today', label: '오특' }, { to: '/lives', label: '라이브' }] : []),
   { to: '/exhibitions', label: '기획전' },
   ...PRODUCT_CATEGORIES.map(category => ({ to: categoryPath(category.value), label: category.label })),
 ]

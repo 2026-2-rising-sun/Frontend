@@ -23,7 +23,7 @@ async function fixture(page: Page) {
   return state
 }
 
-test('Today’s Brand 는 기획전 카드를 2개씩 보여 주고, 카드마다 대표 상품, 상품 두 줄, 더보기로 이어진다', async ({ page }) => {
+test('Today’s Brand 는 기획전 카드를 2개씩 보여 주고, 카드마다 대표 상품, 상품 두 줄, 더보기로 이어진다', { tag: '@live' }, async ({ page }) => {
   await fixture(page)
   await page.goto('/')
   const ads = page.getByRole('region', { name: /Today/ })

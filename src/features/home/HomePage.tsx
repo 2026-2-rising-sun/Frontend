@@ -1,3 +1,4 @@
+import { liveEnabled } from '../../app/liveEnabled'
 import { useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { PagedView } from '../../components/PagedView'
@@ -24,7 +25,7 @@ import { TrendingViews } from './TrendingViews'
 import styles from './HomePage.module.css'
 
 const PRODUCT_PAGE_SIZE = 12
-const PROMO_SLIDES = PROMOS.map(promo => ({ key: `promo-${promo.key}`, node: <PromoSlide promo={promo} /> }))
+const PROMO_SLIDES = PROMOS.filter(promo => liveEnabled || promo.to !== '/today').map(promo => ({ key: `promo-${promo.key}`, node: <PromoSlide promo={promo} /> }))
 const STATUS_OPTIONS: { value: ProductStatusFilter; label: string }[] = [
   { value: 'ALL', label: '전체' },
   { value: 'SELLING', label: '판매 중' },
@@ -46,10 +47,10 @@ export function HomePage() {
   return <div className={styles.surface}><PageContainer className={styles.page}>
     <SearchBox className={styles.mobileSearch} />
     {query ? <SearchResults query={query} /> : <>
-      <HomeHero />
-      <HomePicks />
+      {liveEnabled ? <HomeHero /> : <HeroCarousel slides={PROMO_SLIDES} />}
+      {liveEnabled && <HomePicks />}
       <BrandBanner ad={BRAND_BANNERS.beauty} />
-      <ExclusiveLives />
+      {liveEnabled && <ExclusiveLives />}
       <ExclusiveAds />
       <HourlyRanking />
       <BrandBanner ad={BRAND_BANNERS.living} />

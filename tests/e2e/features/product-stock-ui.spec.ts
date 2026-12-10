@@ -38,7 +38,7 @@ async function fixture(page: Page, options: { currentContract?: boolean; catalog
 }
 
 for (const width of [1440, 390]) {
-  test(`${width}px 메인 판매 인기 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, async ({ page }, testInfo) => {
+  test(`${width}px 메인 판매 인기 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, { tag: '@live' }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 })
     const api = await fixture(page)
     await page.goto('/')
@@ -70,7 +70,7 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('수량이 누락된 응답에서도 판매 상태를 유지하고 재고를 추정하지 않는다', async ({ page }) => {
+test('수량이 누락된 응답에서도 판매 상태를 유지하고 재고를 추정하지 않는다', { tag: '@live' }, async ({ page }) => {
   await fixture(page, { currentContract: true })
   await page.goto('/')
   {
@@ -80,7 +80,7 @@ test('수량이 누락된 응답에서도 판매 상태를 유지하고 재고�
   }
 })
 
-test('판매 인기 조회 실패를 품절·재고 0으로 대체하지 않고 재조회한다', async ({ page }) => {
+test('판매 인기 조회 실패를 품절·재고 0으로 대체하지 않고 재조회한다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page, { catalogFailure: true, linkedFailure: true })
   await page.goto('/')
   const catalog = page.getByRole('region', { name: RANKING })

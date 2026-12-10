@@ -76,13 +76,18 @@ test('내 계정에서 이름 변경 성공·실패를 구분하고 탈퇴 취�
   expect(api.withdrawals()).toBe(0)
 })
 
-test('판매자 내 계정에서 판매자 콘솔과 세션 관리를 제공한다', async ({ page }) => {
+test('판매자 내 계정에서 판매자 콘솔과 세션 관리를 제공한다', async ({ page }, testInfo) => {
   await setup(page, 'SELLER')
   await page.goto('/login'); await login(page)
   await expect(page).toHaveURL(/\/seller\/products$/)
   await page.goto('/seller')
   await expect(page).toHaveURL(/\/seller\/products$/)
-  for (const [name, path] of [['상품 관리', 'products'], ['방송 관리', 'lives'], ['쿠폰 관리', 'coupons'], ['환불 관리', 'refunds']]) {
+  const menu = [['상품 관리', 'products'], ['쿠폰 관리', 'coupons'], ['환불 관리', 'refunds']]
+  const liveEnabled = testInfo.project.metadata.liveEnabled
+  expect(typeof liveEnabled, 'Playwright 프로젝트의 기대 방송 모드').toBe('boolean')
+  if (liveEnabled) menu.push(['방송 관리', 'lives'])
+  else await expect(page.getByRole('link', { name: '방송 관리', exact: true })).toHaveCount(0)
+  for (const [name, path] of menu) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', `/seller/${path}`)
   }
   await page.goto('/account')
@@ -96,7 +101,7 @@ for (const [path, heading] of [
   ['/seller/coupons/new', '쿠폰 만들기'],
   ['/seller/refunds/42', '환불 상세'],
 ]) {
-  test(`판매자 로그인 후 요청한 ${path} 화면으로 복귀한다`, async ({ page }) => {
+  test(`판매자 로그인 후 요청한 ${path} 화면으로 복귀한다`, { tag: path.startsWith('/seller/lives') ? '@live' : [] }, async ({ page }) => {
     await setup(page, 'SELLER')
     await page.goto(path)
     await expect(page).toHaveURL(/\/login$/)
