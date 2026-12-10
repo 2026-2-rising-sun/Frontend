@@ -12,7 +12,7 @@ export function PromoSlide({ banner, position }: { banner: Banner; position: num
     <div className={styles.text}>
       {banner.eyebrow && <p className={styles.eyebrow}>{banner.eyebrow}</p>}
       <span className={styles.rule} aria-hidden="true" />
-      <h2 className={styles.title}>{banner.headline.map(line => <span key={line}>{line}</span>)}</h2>
+      <h2 className={styles.title}>{banner.headline.map((line, i) => <span key={`${i}-${line}`}>{line}</span>)}</h2>
       {banner.description && <p className={styles.description}>{banner.description}</p>}
       {banner.ctaLabel && <ButtonLink to={banner.linkUrl} variant="secondary" className={styles.cta}>{banner.ctaLabel} →</ButtonLink>}
     </div>
