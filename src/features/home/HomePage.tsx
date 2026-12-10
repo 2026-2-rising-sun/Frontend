@@ -64,10 +64,13 @@ export function HomePage() {
  * promoSlides 는 메인 배너 뒤에 붙는 기획전 슬라이드이고, 조회 중이면 undefined 다.
  * Live 가 꺼져 있으면 /today 화면이 없으므로 그곳으로 가는 배너는 뺀다.
  */
+/** /today, /today/, /today?x=1 모두 오늘의 라이브 화면이다. */
+const isTodayPath = (url: string) => url.split(/[?#]/)[0].replace(/\/+$/, '') === '/today'
+
 function useHomeBanners() {
   const api = useApi()
   const result = useAsync(() => api.banners.current(), [api])
-  const items = (result.data ?? []).filter(banner => liveEnabled || banner.linkUrl !== '/today')
+  const items = (result.data ?? []).filter(banner => liveEnabled || !isTodayPath(banner.linkUrl))
   const inSlot = (slot: BannerSlot): Banner[] => items.filter(banner => banner.slot === slot)
   const promoSlides: HeroSlide[] | undefined = !result.data && !result.error ? undefined
     : inSlot('HOME_HERO').map((banner, i) => ({ key: `banner-${banner.bannerId}`, node: <PromoSlide banner={banner} position={i + 1} /> }))
@@ -124,9 +127,11 @@ function HomeHero({ promoSlides }: { promoSlides: HeroSlide[] | undefined }) {
     return items.map(live => ({ live, imageUrl: live.thumbnailUrl ?? images.get(live.id) ?? null }))
   }, [api])
 
-  if ((!lives.data && !lives.error) || !promoSlides) return <Skeleton height={280} radius={20} />
+  // 방송 슬라이드는 배너 조회를 기다리지 않는다. 배너는 도착하면 뒤에 붙는다.
+  if (!lives.data && !lives.error) return <Skeleton height={280} radius={20} />
   const slides = (lives.data ?? []).map(({ live, imageUrl }) => ({ key: `live-${live.id}`, node: <FeaturedLive live={live} imageUrl={imageUrl} /> }))
-  return <HeroCarousel key={slides.map(slide => slide.key).join(':')} slides={[...slides, ...promoSlides]} />
+  if (slides.length === 0 && !promoSlides) return <Skeleton height={280} radius={20} />
+  return <HeroCarousel key={slides.map(slide => slide.key).join(':')} slides={[...slides, ...(promoSlides ?? [])]} />
 }
 
 function FeaturedLive({ live, imageUrl }: { live: LiveSummary; imageUrl: string | null }) {
