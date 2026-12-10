@@ -110,5 +110,5 @@ export function createHttpAuth(baseUrl: string, testAccounts = false, storage: R
       if (refreshToken) await request('/member/v1/auth/logout', { method: 'POST', body: { refreshToken }, anonymous: true })
     },
   }
-  return { auth, request }
+  return { auth, request, accessToken: () => pair?.accessToken }
 }
