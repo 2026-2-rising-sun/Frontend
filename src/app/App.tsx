@@ -2,7 +2,7 @@ import { liveEnabled } from './liveEnabled'
 import { PaymentReturnPage } from '../features/commerce/PaymentReturnPage'
 import { OrderSheetPage } from '../features/commerce/OrderSheetPage'
 import { PaymentAuthenticationContext } from '../features/commerce/PaymentAuthenticationContext'
-import type { PaymentAuthentication } from '../domain/orderSheets'
+import type { PaymentAuthentications } from '../domain/orderSheets'
 import { AlertSubscriptionsPage } from '../features/notifications/AlertSubscriptionsPage'
 import { BuyerRefundDetailPage } from '../features/refunds/BuyerRefundDetailPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
@@ -44,7 +44,7 @@ import { NotFoundPage } from './NotFoundPage'
 
 interface AppProps {
   api: Api
-  paymentAuthentication?: PaymentAuthentication
+  paymentAuthentication?: PaymentAuthentications
 }
 
 /** 화면 이동 시 항상 맨 위에서 시작한다. */
