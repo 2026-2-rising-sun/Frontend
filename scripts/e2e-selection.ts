@@ -10,6 +10,8 @@ export function e2eSelection(mode: string | undefined, liveEnabled: boolean) {
     testIgnore: ['**/features/*-ui.spec.ts', '**/features/notifications.spec.ts'],
     grepInvert: liveEnabled ? undefined : /@live/,
   }
+  // 실제 CommerceCore·Payment·로컬 가짜 PG를 거치는 결제 E2E. 방송은 끈 채로 실행한다.
+  if (mode === 'payment') return { testMatch: ['**/shopping/purchase.spec.ts', '**/payment/*.spec.ts'] }
   return { testMatch: liveEnabled
     ? ['**/kind-shopping.spec.ts', '**/live/kind.spec.ts', '**/likes/kind.spec.ts']
     : ['**/shopping/kind-home.spec.ts', '**/kind-shopping.spec.ts'] }
