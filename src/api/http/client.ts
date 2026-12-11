@@ -27,6 +27,7 @@ const KNOWN_CODES: ApiErrorCode[] = [
   'INVALID_STATE',
   'CONFLICT',
   'VALIDATION',
+  'PG_UNAVAILABLE',
 ]
 
 const toErrorCode = (status: number, code?: string): ApiErrorCode => {
