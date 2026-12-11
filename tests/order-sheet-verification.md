@@ -29,6 +29,7 @@ Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 
 - 인증 취소·실패는 승인/주문취소를 보내지 않는다. 인증 후에도 서버 상태·현재 창·금액을 확인하며 기한이 지난 주문에 새 승인을 보내지 않는다.
 - PAID/확정FAILED/EXPIRED/CANCELLED와 늦은 승인 환불 REQUESTED/SUCCEEDED/FAILED를 구별한다. 요청이나 Kafka 전달만으로 환불 완료라 표시하지 않는다.
 - 2026-12-11(#109, Backend dev `6c254cba` 계약): `CANCEL_PENDING`·`COMPENSATION_PENDING`, `refundStatus` `UNKNOWN`·`COMPLETED`, `pgProvider`, `compensation`, `items[].status`를 타입과 문구·조회 판단에 반영했다. 취소·보상 대기와 환불 `UNKNOWN`은 계속 조회하고 `COMPLETED`는 조회를 멈춘다. 승인 거절(PENDING·DECLINED)은 저장한 인증 결과·승인 요청키·위젯 콜백을 지우고 새 결제창·새 요청키로 다시 결제한다. 결제창 503 `PG_UNAVAILABLE`과 승인 409는 `ApiError.code`로 구분해 안내한다.
+- #109와 #110은 같이 머지한다. 옛 주문 상세(`OrderResultPage`)가 취소·보상 대기 주문을 자동 조회하는 변경은 같은 블록을 다시 쓰는 #110에 들어 있어, #109만 머지하면 그 화면은 이 상태에서 자동 조회하지 않는다.
 - 요청키와 인증 결과는 탭의 회원별 sessionStorage에 보존하고 종료 상태에서 정리한다. 최근 새 주문번호로 재진입할 수 있으며 기존 주문목록/진행 중 결제/환불 화면은 유지한다.
 
 ## 실제 SDK 연결 코드와 설정 공백
