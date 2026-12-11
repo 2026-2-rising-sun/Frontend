@@ -16,6 +16,7 @@ export type BadgeStatus =
   | 'paid'
   | 'failed'
   | 'canceled'
+  | 'canceling'
   | 'refunded'
 
 export const BADGE_LABEL: Record<BadgeStatus, string> = {
@@ -33,6 +34,7 @@ export const BADGE_LABEL: Record<BadgeStatus, string> = {
   paid: '결제 완료',
   failed: '결제 실패',
   canceled: '취소',
+  canceling: '취소 처리 중',
   refunded: '환불 완료',
 }
 
@@ -45,6 +47,8 @@ const ORDER: Record<OrderStatus, BadgeStatus> = {
   FAILED: 'failed',
   CANCELED: 'canceled',
   REFUNDED: 'refunded',
+  CANCEL_PENDING: 'canceling',
+  COMPENSATION_PENDING: 'canceling',
 }
 
 export const sellerProductBadge = (status: SellerProductStatus): BadgeStatus => (status === 'DRAFT' ? 'draft' : status === 'UNKNOWN' ? 'unknown' : PRODUCT[status])

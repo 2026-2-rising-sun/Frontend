@@ -40,6 +40,8 @@
 .failed .dot { background: var(--danger-default); }
 .canceled { background: var(--bg-muted); color: var(--text-secondary); }
 .canceled .dot { background: var(--text-tertiary); }
+.canceling { background: var(--warning-subtle-strong); color: var(--warning-text); }
+.canceling .dot { background: var(--warning-default); }
 
 .refunded { background: var(--bg-muted); color: var(--text-secondary); }
 
