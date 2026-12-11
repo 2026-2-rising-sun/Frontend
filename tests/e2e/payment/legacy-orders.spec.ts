@@ -49,7 +49,7 @@ test('옛 단건 주문과 결제 묶음 화면은 결제 버튼 없이 안내·
   expect(seen.notFound).toEqual([])
 })
 
-test('새 주문서로 만든 결제 전 주문은 내 주문 상세에서 주문서 결제로 안내한다', async ({ page, request }) => {
+test('새 주문서로 만든 결제 전 주문은 내 주문 목록·상세에서 주문서 결제로 안내한다', async ({ page, request }) => {
   const productId = process.env.SHOPPING_E2E_PRODUCT_ID
   if (!productId) throw new Error('격리 환경의 SHOPPING_E2E_PRODUCT_ID 값을 지정하세요.')
   const member = await buyer(request)
@@ -66,6 +66,16 @@ test('새 주문서로 만든 결제 전 주문은 내 주문 상세에서 주�
   const item = orders.items.find((row: { groupNumber: string }) => row.groupNumber === sheet)
   expect(item).toMatchObject({ status: 'PENDING_PAYMENT' })
   const seen = watch(page)
+
+  // 내 주문 목록: 진행 중 주문서 행은 결제 묶음(이 번호로는 404) 대신 주문서로 연결한다.
+  await page.goto('/orders/lookup')
+  await expect(page.getByRole('link', { name: '주문서에서 결제하기', exact: true })).toHaveAttribute('href', `/order-sheets/${sheet}`)
+  await expect(page.getByRole('link', { name: '통합 결제 결과 확인', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: '주문서에서 결제하기', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/order-sheets/${sheet}$`))
+  await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
+  await expect(page.getByText(/예전 결제 방식|예전 방식 주문/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '전체 주문 취소', exact: true })).toHaveCount(0)
 
   await page.goto(`/orders/${item.orderNumber}`)
   await expect(page.getByText('주문서에서 결제를 진행해 주세요.')).toBeVisible()

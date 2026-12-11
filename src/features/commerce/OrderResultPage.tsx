@@ -10,7 +10,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatRemaining, useCountdown } from '../../hooks/useCountdown'
 import { formatFullDateTime } from '../../lib/format'
 import { OrderSummary } from './components/OrderSummary'
-import { activeCheckout } from './activeCheckout'
+import { activeCheckout, sheetPathFor } from './activeCheckout'
 import styles from './OrderResultPage.module.css'
 
 /** 결과가 확정되지 않은 동안(결제 확인 중) 결과를 다시 확인하는 주기 */
@@ -21,7 +21,7 @@ export function OrderResultPage() {
   const api = useApi()
   const order = useAsync(() => api.orders.lookup(orderNumber), [api, orderNumber])
 
-  const confirming = order.data?.status === 'CONFIRMING' || order.data?.status === 'UNPAID'
+  const confirming = ['CONFIRMING', 'UNPAID', 'CANCEL_PENDING', 'COMPENSATION_PENDING'].includes(order.data?.status ?? '')
   const reload = order.reload
   useEffect(() => {
     if (!confirming) return
@@ -48,7 +48,9 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
 
   // 새 주문서로 만든 주문도 이 목록에 나온다. 진행 중 주문서가 이 주문의 묶음이면 주문서에서 결제하게 한다.
   const active = useAsync(() => order.status === 'UNPAID' && order.groupNumber ? activeCheckout(api) : Promise.resolve(null), [api, order.status, order.groupNumber])
-  const sheetPath = order.groupNumber && active.data === `/order-sheets/${encodeURIComponent(order.groupNumber)}` ? active.data : null
+  const sheetPath = sheetPathFor(active.data, order.groupNumber)
+  // 확인 전·실패 때는 예전 방식 안내를 섣불리 보여 주지 않는다.
+  const checking = order.status === 'UNPAID' && !!order.groupNumber && (active.loading || !!active.error)
 
   const cancel = async () => {
     if (busy) return
@@ -66,7 +68,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
 
   return (
     <>
-      <StatusAlert order={order} remaining={remaining} sheetPath={sheetPath} />
+      <StatusAlert order={order} remaining={remaining} sheetPath={sheetPath} checking={checking} onRetry={active.reload} />
       {order.status === 'CONFIRMING' && (
         <ResultState
           type="processing"
@@ -105,7 +107,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
 
       <div className={styles.actions}>
         {sheetPath ? <ButtonLink size="L" fullWidth to={sheetPath}>주문서에서 결제하기</ButtonLink>
-          : order.groupNumber && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 확인</ButtonLink>}
+          : order.groupNumber && !checking && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 확인</ButtonLink>}
         {order.status === 'UNPAID' && !order.groupNumber && (
           <Button size="L" variant="secondary" fullWidth onClick={cancel} disabled={busy}>
             {busy ? '취소 중…' : '주문 취소'}
@@ -134,7 +136,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
   )
 }
 
-function StatusAlert({ order, remaining, sheetPath }: { order: Order; remaining: number | null; sheetPath: string | null }) {
+function StatusAlert({ order, remaining, sheetPath, checking, onRetry }: { order: Order; remaining: number | null; sheetPath: string | null; checking: boolean; onRetry: () => void }) {
   switch (order.status) {
     case 'PAID':
       return (
@@ -167,6 +169,7 @@ function StatusAlert({ order, remaining, sheetPath }: { order: Order; remaining:
         </Alert>
       )
     default:
+      if (checking) return <Alert type="info" title="결제 방법을 확인하고 있어요">주문서로 결제할 주문인지 확인하고 있어요. <Button size="S" variant="secondary" onClick={onRetry}>다시 확인</Button></Alert>
       return (
         <Alert type="warning" title="아직 결제가 시작되지 않았어요">
           {sheetPath ? '주문서에서 결제를 진행해 주세요.' : order.groupNumber ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 통합 결제 확인에서 전체 주문을 취소하고 새로 주문해 주세요.' : '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문을 취소하고 새로 주문해 주세요.'}
