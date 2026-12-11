@@ -38,7 +38,14 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불요청과 환불완료를 구별하고 기존legacy주문조회·진행중결제·환불화면은유지합니다.
 
-공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 공개키와 회원별 customerKey는 `bootstrap({ paymentWidgetConfiguration })`의 인증된 설정 공급자가 주입하며, 현재 프로젝트에는 이 공급원이 없습니다. 회원ID를 고객키로 추정하거나 키를 발급하지 않고 미설정 앱은 인증을 시작하지 않습니다. 개발용 `VITE_PG_AUTH_DOUBLE_URL`을 명시한 로컬 환경에서만 테스트 인증 대역을 연결하며 화면에도 대역임을 표시합니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
+공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 결제 인증 방식은 환경 변수로 정합니다(#108).
+
+| 변수 | 용도 |
+|---|---|
+| `VITE_TOSS_WIDGET_CLIENT_KEY` | 토스 결제위젯 공개키(`test_gck_`/`live_gck_`). 있으면 `src/main.tsx`가 `bootstrap({ paymentWidgetConfiguration })`에 이 키와 SDK 비회원 고객키 `ANONYMOUS`(`"@@ANONYMOUS"`)를 넘깁니다. 저장 카드·브랜드페이를 쓰지 않아 회원별 고객키는 없습니다. 키 값은 저장소에 넣지 않고 `.env.development.local`이나 배포 환경 변수(Infra·Vercel)에 둡니다. 결제위젯은 서버의 같은 쌍 `test_gsk_`와 함께 써야 합니다. |
+| `VITE_PG_AUTH_DOUBLE_URL` | 개발 모드(`npm run dev`)에서만 읽는 로컬 테스트 인증 대역 주소(예: `http://127.0.0.1:57040`, localhost만 허용). 위젯 공개키가 없을 때만 쓰며 화면에 대역임을 표시합니다. 결제 E2E가 이 대역을 씁니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. |
+
+공개키가 있으면 대역보다 위젯이 우선합니다. 둘 다 없으면 주문서에서 인증을 시작하지 않고 "결제 인증 연결 준비 중"을 표시합니다. 형식이 맞지 않는 공개키(`test_ck_` 등)는 인증을 시작할 때 "위젯 공개키와 고객키 설정을 확인해 주세요."로 거부합니다. 실제 토스 테스트 결제(위젯 → 테스트 카드 → PAID)는 아직 실행하지 않았습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
 
 ### Live 없는 쇼핑 검증
 
