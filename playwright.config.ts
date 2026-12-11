@@ -16,7 +16,8 @@ export default defineConfig({
   use: { baseURL, ...devices['Desktop Chrome'], trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [{ metadata: { liveEnabled } }],
   webServer: process.env.E2E_EXTERNAL_SERVER === 'true' ? undefined : {
-    env: payment ? { VITE_LIVE_ENABLED: 'false', ...authDouble } : { VITE_LIVE_ENABLED: String(liveEnabled), ...(process.env.E2E_MODE === 'integration' ? authDouble : {}) },
+    env: payment ? { VITE_LIVE_ENABLED: 'false', VITE_TOSS_WIDGET_CLIENT_KEY: '', ...authDouble } : { VITE_LIVE_ENABLED: String(liveEnabled), ...(process.env.E2E_MODE === 'integration' ? authDouble : {}) },
+    // 셸·.env.*.local의 위젯 공개키가 인증 대역을 대신하지 않도록 결제 모드는 키를 비운다.
     // 결제 모드는 호스트에서 띄운 Backend(127.0.0.1:8081~8085)에 Vite 기본 proxy로 붙는다. kind 포트 전달을 쓰지 않는다.
     command: payment ? 'npx vite --host 127.0.0.1 --port 5174 --strictPort' : 'node scripts/local-frontend.mjs' + (prism ? ' --prism' : ''),
     url: baseURL + '/api/member/v1/members/me', reuseExistingServer: false, timeout: 300000,
