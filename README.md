@@ -40,6 +40,8 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 공개키와 회원별 customerKey는 `bootstrap({ paymentWidgetConfiguration })`의 인증된 설정 공급자가 주입하며, 현재 프로젝트에는 이 공급원이 없습니다. 회원ID를 고객키로 추정하거나 키를 발급하지 않고 미설정 앱은 인증을 시작하지 않습니다. 개발용 `VITE_PG_AUTH_DOUBLE_URL`을 명시한 로컬 환경에서만 테스트 인증 대역을 연결하며 화면에도 대역임을 표시합니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
 
+결제창은 `checkouts` 응답의 `pgProvider`로 고릅니다(#111). `TOSS`는 위 토스 위젯(또는 개발용 인증 대역), `MOCK_2`(토스 장애 때 Payment가 고르는 2차 가짜 PG)는 앱 안의 "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면을 엽니다. 확인 화면에서 결제하면 `mock2-<uuid>` 결제 키와 결제창의 pgOrderId·금액으로 토스와 같은 `/order-sheets/{번호}/payment-return` 콜백을 거쳐 승인합니다. 개발용 인증 대역이 켜져 있어도 MOCK_2는 이 확인 화면을 씁니다. `pgProvider`가 null이거나 모르는 값이면 결제를 시작하지 않고 "결제사를 확인하지 못했어요. 다시 시도해 주세요."를 보여 줍니다.
+
 ### Live 없는 쇼핑 검증
 
 | 명령 | 기본 방송 꺼짐에서 선택하는 검사 | 필요한 환경 |
