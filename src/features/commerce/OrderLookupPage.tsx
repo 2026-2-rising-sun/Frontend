@@ -22,7 +22,7 @@ export function OrderLookupPage() {
       {items => items.map(order => { const sheet = sheetPathFor(active.data, order.groupNumber); return <section key={order.orderNumber} className={styles.card}>
         <StatusBadge status={orderBadge(order.status)} /><Link to={`/orders/${encodeURIComponent(order.orderNumber)}`}>{order.productName}</Link>
         {sheet ? <Link to={sheet}>주문서에서 결제하기</Link>
-          : order.groupNumber && !(order.status === 'UNPAID' && (active.loading || active.error)) && <Link to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 결과 확인</Link>}
+          : order.groupNumber && !(order.status === 'UNPAID' && active.loading) && <Link to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 결과 확인</Link>}
         <p>{order.quantity}개 · {formatPrice(order.payableAmount)}</p><p className="t-caption">{formatFullDateTime(order.orderedAt)}</p>
       </section> })}
     </PagedView>
