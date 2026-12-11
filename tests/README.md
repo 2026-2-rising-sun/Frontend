@@ -42,7 +42,9 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
 
 `tests/e2e/shopping/purchase.spec.ts`와 `tests/e2e/payment/*.spec.ts`를 실제 CommerceCore·Payment·로컬 가짜 PG(토스 Mock)로 실행한다(#87, #107). kind 환경은 쓰지 않는다. kind의 Payment는 PG Mock에 닿지 않는다. `/api` 요청은 가로채지 않고, 브라우저 PG 인증 대역(`127.0.0.1:57040`)만 Playwright가 응답한다(`tests/e2e/support/paymentAuthentication.ts`).
 
-2026-12-11에 아래 순서로 실행해 2건 통과·실패 0·스킵 0을 확인했다(연속 3회, 외부 Vite 1회). 환경: Frontend `test/#107-payment-e2e-base`, Backend dev `6c254cba`, Infra `local` compose(가짜 토스는 Infra#122 브랜치 `d3d8e3d`).
+2026-12-11 확인 범위: 5단계(`npm run e2e:payment`)를 연속 5회, 외부 Vite 경로를 1회 실행해 매번 2건 통과·실패 0·스킵 0이었다. 1·3단계는 이미 떠 있던 compose와 미리 만든 인증 묶음·bootJar(Backend dev `6c254cba`에서 빌드한 것으로 추정, 이번에 다시 빌드하지 않음)를 재사용했고, 2·4단계(CDC, 상품 등록)는 실행하지 않았다(기존 상품 1 사용). 가짜 토스는 Infra#122 브랜치(`d3d8e3d`)였다.
+
+`payment/decline.spec.ts`는 Infra#122가 필요하다. 테스트는 Payment DB의 paymentKey 유일성 때문에 `pk-decline-<uuid>`를 보내는데, Infra main의 가짜 토스는 정확히 `pk-decline`만 거절로 매칭해 그 키를 일반 승인(PAID)으로 처리한다.
 
 1. **Infra** 저장소 루트: `docker compose --env-file local/.env -f local/docker-compose.yml up -d --wait`. 기본 `up`에 PostgreSQL·Redis·Kafka·Elasticsearch·가짜 토스(`127.0.0.1:59080`)·MOCK_2(`127.0.0.1:59081`)가 함께 뜬다.
 2. **CDC**(새 상품을 등록할 때만): Core 상품이 Catalog에 반영되려면 `cdc` 프로필 Connect와 connector 등록이 필요하다. 절차는 Infra `local/cdc/README.md`의 “Core DB와 connector 등록”. 이번 확인은 이미 Catalog에 있는 상품을 써서 CDC 없이 실행했다(CDC 단계는 이번에 실행하지 않음).
