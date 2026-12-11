@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createHttpApi } from '../src/api/http'
-import { needsSheetRefresh, sheetMessage, type SheetPayment } from '../src/domain/orderSheets'
+import { authenticationFor, needsSheetRefresh, sheetMessage, type PaymentAuthentication, type SheetPayment } from '../src/domain/orderSheets'
 import { activeCheckout } from '../src/features/commerce/activeCheckout'
 import { approveAuthenticatedPayment } from '../src/features/commerce/sheetApproval'
 import { savedApproval } from '../src/features/commerce/sheetRecovery'
@@ -109,4 +109,16 @@ test('옛 주문 목록도 취소·보상 대기 상태를 읽고 취소 처리 
     const mapped = order({ orderNumber: 'O-1', productName: 'p', unitPrice: 1, quantity: 1, totalAmount: 1, buyerName: 'b', createdAt: '', expiresAt: null, status })
     assert.equal(orderBadge(mapped.status), 'canceling')
   }
+})
+
+test('결제창 pgProvider로 인증을 고르고, null·모르는 PG·설정 없는 PG면 시작하지 않는다', () => {
+  const toss: PaymentAuthentication = { authenticate: async () => null }
+  const mock2: PaymentAuthentication = { authenticate: async () => null }
+  const map = { TOSS: toss, MOCK_2: mock2 }
+  assert.equal(authenticationFor(map, 'TOSS'), toss)
+  assert.equal(authenticationFor(map, 'MOCK_2'), mock2)
+  assert.equal(authenticationFor(map, null), null)
+  assert.equal(authenticationFor(map, 'KCP'), null)
+  assert.equal(authenticationFor({ MOCK_2: mock2 }, 'TOSS'), null)
+  assert.equal(authenticationFor(null, 'MOCK_2'), null)
 })
