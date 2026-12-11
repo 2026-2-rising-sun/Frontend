@@ -63,9 +63,9 @@ function SheetScope({ number }: { number: string }) {
       if (action === 'authenticate') {
         if (!authentication) throw new Error('결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.')
         const ready = await api.orderSheets.checkout(number)
-        if (ready.orderStatus !== 'PENDING' || !ready.pgOrderId || ready.amount !== view.order.payableAmount) throw new Error('최신 결제 준비 상태를 다시 확인해 주세요.')
         // 결제창마다 PG가 바뀔 수 있다. 이번 결제창의 PG로만 인증하고 이전 PG의 인증 결과는 pgOrderId가 달라 쓰지 않는다.
-        if (!isPgProvider(ready.pgProvider)) throw new Error('결제사를 확인하지 못했어요. 다시 시도해 주세요.')
+        if (ready.orderStatus === 'PENDING' && !isPgProvider(ready.pgProvider)) throw new Error('결제사를 확인하지 못했어요. 다시 시도해 주세요.')
+        if (ready.orderStatus !== 'PENDING' || !ready.pgOrderId || !isPgProvider(ready.pgProvider) || ready.amount !== view.order.payableAmount) throw new Error('최신 결제 준비 상태를 다시 확인해 주세요.')
         const selected = authenticationFor(authentications, ready.pgProvider)
         if (!selected) throw new Error('결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.')
         authenticationRequest.current = new AbortController()
