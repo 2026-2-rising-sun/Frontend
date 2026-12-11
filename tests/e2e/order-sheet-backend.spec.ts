@@ -51,11 +51,11 @@ test('실제 늦은 승인 Kafka 결과는 주문을 복원하지 않고 환불�
 
 test('실제 legacy 주문 재진입은 기존 번호와 기한을 보존하고 신규 주문을 만들지 않는다',async({page},info)=>{
   const headers=await login(page);const number=required('ORDER_SHEET_E2E_LEGACY_GROUP');let creates=0;let approvals=0
-  page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path.endsWith('/order-sheets'))creates++;if(r.method()==='POST'&&path.endsWith('/payments'))approvals++})
+  page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path.endsWith('/order-sheets'))creates++;if(r.method()==='POST'&&path.endsWith('/payment/approval'))approvals++})
   const before=await(await page.request.get(`${api}/payment-groups/${number}`,{headers})).json();expect((await page.request.get(`${api}/order-sheets/active`,{headers})).status()).toBe(204)
   await page.goto(`/checkout?productId=${required('ORDER_SHEET_E2E_PRODUCT_ID')}&quantity=1`);await expect(page.getByRole('heading',{name:'주문서',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'진행 중인 결제 확인'})).toHaveAttribute('href',`/payment-groups/${number}`)
   await page.getByLabel('연락처').fill('01012345678');await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check();await page.getByRole('button',{name:'결제하기',exact:true}).click();await expect(page).toHaveURL(new RegExp(`/payment-groups/${number}`))
-  await expect(page.getByText('결제를 진행해 주세요',{exact:true})).toBeVisible();const after=await(await page.request.get(`${api}/payment-groups/${number}`,{headers})).json();expect(after.expiresAt).toBe(before.expiresAt);expect(after.status).toBe(before.status);expect(creates).toBe(0);expect(approvals).toBe(0)
+  await expect(page.getByText('예전 방식 주문이라 결제할 수 없어요',{exact:true})).toBeVisible();const after=await(await page.request.get(`${api}/payment-groups/${number}`,{headers})).json();expect(after.expiresAt).toBe(before.expiresAt);expect(after.status).toBe(before.status);expect(creates).toBe(0);expect(approvals).toBe(0)
   await writeFile(info.outputPath('legacy-reentry-evidence.json'),JSON.stringify({backendSha:required('ORDER_SHEET_E2E_BACKEND_SHA'),frontendSha:required('ORDER_SHEET_E2E_FRONTEND_SHA'),number,before,after,newOrderCreates:creates,paymentExecutions:approvals},null,2))
 })
 
