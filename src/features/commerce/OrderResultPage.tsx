@@ -22,7 +22,7 @@ export function OrderResultPage() {
   const payment = useAsync(() => paymentId ? api.payments.get(orderNumber, paymentId) : Promise.resolve(null), [api, orderNumber, paymentId])
   const order = useAsync(() => api.orders.lookup(orderNumber), [api, orderNumber])
 
-  const confirming = ['CONFIRMING', 'UNPAID', 'CANCEL_PENDING', 'COMPENSATION_PENDING'].includes(order.data?.status ?? '')
+  const confirming = order.data?.status === 'CONFIRMING' || order.data?.status === 'UNPAID'
   const reloadOrder = order.reload; const reloadPayment = payment.reload
   const reload = () => { reloadOrder(); if (paymentId) reloadPayment() }
   useEffect(() => {
