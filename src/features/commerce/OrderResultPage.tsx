@@ -50,7 +50,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
   const active = useAsync(() => order.status === 'UNPAID' && order.groupNumber ? activeCheckout(api) : Promise.resolve(null), [api, order.status, order.groupNumber])
   const sheetPath = sheetPathFor(active.data, order.groupNumber)
   // 확인 전·실패 때는 예전 방식 안내를 섣불리 보여 주지 않는다.
-  const checking = order.status === 'UNPAID' && !!order.groupNumber && (active.loading || !!active.error)
+  const checking = order.status === 'UNPAID' && !!order.groupNumber && active.loading
 
   const cancel = async () => {
     if (busy) return
@@ -68,7 +68,8 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
 
   return (
     <>
-      <StatusAlert order={order} remaining={remaining} sheetPath={sheetPath} checking={checking} onRetry={active.reload} />
+      <StatusAlert order={order} remaining={remaining} sheetPath={sheetPath} checking={checking} />
+      {order.status === 'UNPAID' && order.groupNumber && active.error && <Alert type="warning" title="진행 중 주문서를 확인하지 못했어요">새 주문서로 만든 주문이라면 다시 확인한 뒤 주문서에서 결제해 주세요. <Button size="S" variant="secondary" onClick={active.reload}>다시 확인</Button></Alert>}
       {order.status === 'CONFIRMING' && (
         <ResultState
           type="processing"
@@ -136,7 +137,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
   )
 }
 
-function StatusAlert({ order, remaining, sheetPath, checking, onRetry }: { order: Order; remaining: number | null; sheetPath: string | null; checking: boolean; onRetry: () => void }) {
+function StatusAlert({ order, remaining, sheetPath, checking }: { order: Order; remaining: number | null; sheetPath: string | null; checking: boolean }) {
   switch (order.status) {
     case 'PAID':
       return (
@@ -169,7 +170,7 @@ function StatusAlert({ order, remaining, sheetPath, checking, onRetry }: { order
         </Alert>
       )
     default:
-      if (checking) return <Alert type="info" title="결제 방법을 확인하고 있어요">주문서로 결제할 주문인지 확인하고 있어요. <Button size="S" variant="secondary" onClick={onRetry}>다시 확인</Button></Alert>
+      if (checking) return <Alert type="info" title="결제 방법을 확인하고 있어요">주문서로 결제할 주문인지 확인하고 있어요.</Alert>
       return (
         <Alert type="warning" title="아직 결제가 시작되지 않았어요">
           {sheetPath ? '주문서에서 결제를 진행해 주세요.' : order.groupNumber ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 통합 결제 확인에서 전체 주문을 취소하고 새로 주문해 주세요.' : '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문을 취소하고 새로 주문해 주세요.'}
