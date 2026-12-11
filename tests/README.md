@@ -37,3 +37,35 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
 `npm run e2e:order-sheet-backend`는 이미 준비된 격리 환경을 사용합니다. `--grep`으로 실단건/legacy재진입/사용자취소/late/SDK인터페이스콜백을각각선택합니다. 신원·상품·쿠폰·정확SHA는 ORDER_SHEET_E2E_*로주입하며late는소유자와사전협의한LATE_SIGNAL_FILE을사용합니다. SDK인터페이스대역과실Core/Payment/Kafka,실SDK미실행은 [검증 기록](order-sheet-verification.md)에서구분합니다. 재시도0이며실패실행도보존합니다.
 
 `npm run e2e:product-registration-backend`는 별도로 준비한 격리 Member/Core/Catalog·PostgreSQL·Redis·Kafka·로컬 이미지 저장소와 실제 등록 화면을 연결한다. `E2E_BASE_URL`, `PRODUCT_REGISTRATION_E2E_NAMESPACE`(`shoppinglive-fe86-` 접두사의 검증 공간), `PRODUCT_REGISTRATION_E2E_EMAIL`/`PRODUCT_REGISTRATION_E2E_PASSWORD`, 정확한 `PRODUCT_REGISTRATION_E2E_BACKEND_SHA`/`PRODUCT_REGISTRATION_E2E_FRONTEND_SHA`가 필요하다. 정상 등록·재고 0·Catalog 반영, 서버 커밋 후 첫 응답만 유실시킨 동일 키 재시도, 변경 입력 409, 실제 다중 SKU와 기존 조회 제한을 확인한다. PostgreSQL에서 상품·SKU·이미지·멱등 기록을 직접 읽어 증거 JSON에 남긴다. 실제 생성 요청과 테스트 상품을 만들며 삭제하지 않으므로 기존 데이터와 분리한 검증 공간을 사용한다. 서버 응답을 합성하지 않고 JWT·인증 헤더·비밀번호를 증거에 기록하지 않는다.
+
+## 실제 Backend 결제 E2E (`npm run e2e:payment`)
+
+`tests/e2e/shopping/purchase.spec.ts`와 `tests/e2e/payment/*.spec.ts`를 실제 CommerceCore·Payment·로컬 가짜 PG(토스 Mock)로 실행한다(#87, #107). kind 환경은 쓰지 않는다. kind의 Payment는 PG Mock에 닿지 않는다. `/api` 요청은 가로채지 않고, 브라우저 PG 인증 대역(`127.0.0.1:57040`)만 Playwright가 응답한다(`tests/e2e/support/paymentAuthentication.ts`).
+
+2026-12-11에 아래 순서로 실행해 2건 통과·실패 0·스킵 0을 확인했다(연속 3회, 외부 Vite 1회). 환경: Frontend `test/#107-payment-e2e-base`, Backend dev `6c254cba`, Infra `local` compose(가짜 토스는 Infra#122 브랜치 `d3d8e3d`).
+
+1. **Infra** 저장소 루트: `docker compose --env-file local/.env -f local/docker-compose.yml up -d --wait`. 기본 `up`에 PostgreSQL·Redis·Kafka·Elasticsearch·가짜 토스(`127.0.0.1:59080`)·MOCK_2(`127.0.0.1:59081`)가 함께 뜬다.
+2. **CDC**(새 상품을 등록할 때만): Core 상품이 Catalog에 반영되려면 `cdc` 프로필 Connect와 connector 등록이 필요하다. 절차는 Infra `local/cdc/README.md`의 “Core DB와 connector 등록”. 이번 확인은 이미 Catalog에 있는 상품을 써서 CDC 없이 실행했다(CDC 단계는 이번에 실행하지 않음).
+3. **Backend** 저장소 루트(`scripts/local/README.md`): `node scripts/local/auth-env.cjs create ...`, 5개 bootJar 빌드, Infra `local/.env`의 포트·계정 값을 셸에 넣은 뒤 `auth-env.cjs exec <service> ... --spring.profiles.active=local`로 Member·Catalog·CommerceCore·Payment·Notification(8081·8082·8083·8086·8085)을 띄운다. 각 포트의 `/actuator/health`가 401/403으로 응답하면 기동된 것이다.
+   - MOCK_2 시나리오(#111)는 Payment 기동 셸에 `PAYMENT_PG_MOCK2_BASE_URL=http://localhost:59081`, `PAYMENT_PG_MOCK2_SECRET_KEY=local-mock-secret`를 함께 넣는다(Infra `local/README.md`). 이번 확인에서는 넣지 않았다.
+4. **상품**: 재고가 있고 홈 상품 목록에 보이는 상품 ID를 고른다. `purchase.spec`은 홈에서 그 상품 링크를 누른다.
+   ```sh
+   curl -s 'http://127.0.0.1:8082/v1/products?size=20'   # purchasable=true, available>0 인 productId
+   ```
+   없으면 판매자(`seller@local.test`, Member `local` 프로필 기본 계정)로 상품을 등록하고(CDC 필요) `GET http://127.0.0.1:8082/v1/products/<id>`가 200인지 확인한다.
+5. **실행**: Frontend 저장소 루트에서
+   ```sh
+   SHOPPING_E2E_PRODUCT_ID=<상품 ID> npm run e2e:payment
+   ```
+   Playwright가 `npx vite --host 127.0.0.1 --port 5174 --strictPort`를 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`, `VITE_LIVE_ENABLED=false`로 띄운다. Vite proxy 기본값이 `127.0.0.1:8081~8085`라 URL 변수는 필요 없다. 결과는 `test-artifacts/payment-results.json`.
+
+- 이미 띄운 Vite를 쓸 때는 Vite에도 두 값을 직접 준다.
+  ```sh
+  VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040 VITE_LIVE_ENABLED=false npx vite --host 127.0.0.1 --port 5174 --strictPort
+  E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 SHOPPING_E2E_PRODUCT_ID=<상품 ID> npm run e2e:payment
+  ```
+- 구매자는 테스트마다 Member 가입 API(`POST /api/member/v1/auth/signup`)로 새 `e2e-<uuid>@local.test` 회원을 만든다(`tests/e2e/support/buyer.ts`). 구매자당 진행 중 주문이 1건뿐이라 같은 계정을 다시 쓰면 두 번째 주문서 생성이 409다. 그래서 `SHOPPING_E2E_EMAIL`·`SHOPPING_E2E_PASSWORD`는 더 이상 쓰지 않는다. 실행할 때마다 로컬 회원과 주문이 쌓인다.
+- 가짜 토스 시나리오는 결제 키 접두사로 고른다: `installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })`. 키는 `<접두사>-<uuid>`, 기본 접두사는 `shopping`(일반 승인). `outcome`은 `authenticated`(기본)·`cancelled`·`failed`.
+- 판정은 화면 문구와 화면이 부른 `GET /api/commercecore/v1/order-sheets/{n}`의 `orderStatus`·`paymentStatus`로 한다. `payment/decline.spec.ts`는 `pk-decline` 승인 뒤 PENDING·DECLINED와 “결제 인증을 진행해 주세요”를 확인한다.
+- #108 병합 뒤에는 `.env.local`에 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 앱이 인증 대역 대신 토스 위젯을 쓴다. E2E 전에는 그 값을 비운다.
+- Playwright 브라우저가 없으면 `npx playwright install chromium`. 이번 확인은 번들 chromium 없이 설치된 Chrome으로 실행했다(설정을 감싼 로컬 config에서 `use.channel: 'chrome'`, 커밋하지 않음).
