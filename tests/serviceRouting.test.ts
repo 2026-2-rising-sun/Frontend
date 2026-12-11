@@ -27,26 +27,10 @@ test('공개 상품과 판매자 상품의 Core 이미지 URL을 변경 없이 �
   assert.equal(sellerProduct(dto).imageUrl, dto.mainImageUrl)
 })
 
-test('단건·묶음 결제 생성과 조회는 Payment 내부 API 대신 Core facade로 보낸다', async () => {
-  const previous = globalThis.fetch
-  const paths: string[] = []
-  globalThis.fetch = async url => {
-    paths.push(new URL(String(url)).pathname)
-    return Response.json({ paymentId: 9, status: 'SUCCESS' })
-  }
-  try {
-    const api = createHttpApi('http://localhost/api')
-    await api.payments.start('OD/1')
-    await api.payments.get('OD/1', '9')
-    await api.paymentGroups.start('PG/1', 'same-request')
-    await api.paymentGroups.payment('PG/1', '9')
-    assert.deepEqual(paths, [
-      '/api/commercecore/v1/orders/OD%2F1/payments',
-      '/api/commercecore/v1/orders/OD%2F1/payments/9',
-      '/api/commercecore/v1/payment-groups/PG%2F1/payments',
-      '/api/commercecore/v1/payment-groups/PG%2F1/payments/9',
-    ])
-  } finally { globalThis.fetch = previous }
+test('Backend에서 삭제된 옛 결제 API(/orders·/payment-groups의 /payments)는 클라이언트에 없다', () => {
+  const api = createHttpApi('http://localhost/api')
+  assert.equal('payments' in api, false)
+  assert.deepEqual(Object.keys(api.paymentGroups).sort(), ['active', 'cancel', 'get'])
 })
 
 test('로컬은 다섯 앱으로 실행하고 명시적으로 선택할 때만 Live를 포함한다', () => {

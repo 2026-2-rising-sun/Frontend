@@ -248,7 +248,7 @@ export interface CartCheckoutItem extends CartSelection {
 export interface CartCheckout { items: CartCheckoutItem[]; totalAmount: number; discountAmount?: number; payableAmount?: number; couponId?: string | null }
 export interface PaymentGroup {
   groupNumber: string
-  status: 'PENDING_PAYMENT' | 'PAYMENT_CONFIRMING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED'
+  status: 'PENDING_PAYMENT' | 'PAYMENT_CONFIRMING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'CANCEL_PENDING' | 'COMPENSATION_PENDING'
   discountAmount: number; payableAmount: number; couponId: string | null
   totalAmount: number; expiresAt: string | null; orders: Order[]; paymentId: string | null
 }

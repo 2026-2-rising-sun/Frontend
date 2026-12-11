@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
 import { PageContainer } from '../../components/PageContainer'
@@ -10,6 +10,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { formatRemaining, useCountdown } from '../../hooks/useCountdown'
 import { formatFullDateTime } from '../../lib/format'
 import { OrderSummary } from './components/OrderSummary'
+import { activeCheckout, sheetPathFor } from './activeCheckout'
 import styles from './OrderResultPage.module.css'
 
 /** 결과가 확정되지 않은 동안(결제 확인 중) 결과를 다시 확인하는 주기 */
@@ -17,24 +18,20 @@ const POLL_INTERVAL_MS = 2000
 
 export function OrderResultPage() {
   const { orderNumber = '' } = useParams()
-  const api = useApi(); const location = useLocation()
-  const paymentId = (location.state as { paymentId?: string } | null)?.paymentId
-  const payment = useAsync(() => paymentId ? api.payments.get(orderNumber, paymentId) : Promise.resolve(null), [api, orderNumber, paymentId])
+  const api = useApi()
   const order = useAsync(() => api.orders.lookup(orderNumber), [api, orderNumber])
 
-  const confirming = order.data?.status === 'CONFIRMING' || order.data?.status === 'UNPAID'
-  const reloadOrder = order.reload; const reloadPayment = payment.reload
-  const reload = () => { reloadOrder(); if (paymentId) reloadPayment() }
+  const confirming = ['CONFIRMING', 'UNPAID', 'CANCEL_PENDING', 'COMPENSATION_PENDING'].includes(order.data?.status ?? '')
+  const reload = order.reload
   useEffect(() => {
     if (!confirming) return
-    const timer = setInterval(() => { reloadOrder(); if (paymentId) reloadPayment() }, POLL_INTERVAL_MS)
+    const timer = setInterval(reload, POLL_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [confirming, reloadOrder, reloadPayment, paymentId])
+  }, [confirming, reload])
 
   return (
     <PageContainer narrow>
       <h1 className="t-h1">주문 결과</h1>
-      {payment.error && <Alert type="warning" title="결제 시도 조회가 지연되고 있어요">주문 상태를 다시 확인하고 있어요.</Alert>}
       <AsyncView state={order} skeleton={<Skeleton height={320} radius={14} />}>
         {(o) => <OrderResult order={o} onChanged={reload} />}
       </AsyncView>
@@ -44,29 +41,35 @@ export function OrderResultPage() {
 
 function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void }) {
   const api = useApi()
-  const [busy, setBusy] = useState<'pay' | 'cancel' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   // 결제 전 주문에 기한이 있으면 남은 시간을 보여주고, 0 이 되면 서버 결과(만료 취소)를 다시 확인한다.
   const remaining = useCountdown(order.status === 'UNPAID' ? order.expiresAt : null, onChanged)
 
-  const run = async (kind: 'pay' | 'cancel') => {
+  // 새 주문서로 만든 주문도 이 목록에 나온다. 진행 중 주문서가 이 주문의 묶음이면 주문서에서 결제하게 한다.
+  const active = useAsync(() => order.status === 'UNPAID' && order.groupNumber ? activeCheckout(api) : Promise.resolve(null), [api, order.status, order.groupNumber])
+  const sheetPath = sheetPathFor(active.data, order.groupNumber)
+  // 확인 전·실패 때는 예전 방식 안내를 섣불리 보여 주지 않는다.
+  const checking = order.status === 'UNPAID' && !!order.groupNumber && active.loading
+
+  const cancel = async () => {
     if (busy) return
-    setBusy(kind)
+    setBusy(true)
     setActionError(null)
     try {
-      if (kind === 'pay') await api.payments.start(order.orderNumber)
-      else await api.orders.cancel(order.orderNumber)
+      await api.orders.cancel(order.orderNumber)
       onChanged()
     } catch (e) {
       setActionError(e instanceof ApiError ? e.message : '요청을 처리하지 못했어요.')
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
   return (
     <>
-      <StatusAlert order={order} remaining={remaining} />
+      <StatusAlert order={order} remaining={remaining} sheetPath={sheetPath} checking={checking} />
+      {order.status === 'UNPAID' && order.groupNumber && active.error && <Alert type="warning" title="진행 중 주문서를 확인하지 못했어요">새 주문서로 만든 주문이라면 다시 확인한 뒤 주문서에서 결제해 주세요. <Button size="S" variant="secondary" onClick={active.reload}>다시 확인</Button></Alert>}
       {order.status === 'CONFIRMING' && (
         <ResultState
           type="processing"
@@ -104,16 +107,12 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
       </dl>
 
       <div className={styles.actions}>
-        {order.groupNumber && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 확인</ButtonLink>}
+        {sheetPath ? <ButtonLink size="L" fullWidth to={sheetPath}>주문서에서 결제하기</ButtonLink>
+          : order.groupNumber && !checking && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>통합 결제 확인</ButtonLink>}
         {order.status === 'UNPAID' && !order.groupNumber && (
-          <>
-            <Button size="L" fullWidth onClick={() => run('pay')} disabled={busy !== null}>
-              {busy === 'pay' ? '처리 중…' : '결제하기'}
-            </Button>
-            <Button size="L" variant="secondary" fullWidth onClick={() => run('cancel')} disabled={busy !== null}>
-              {busy === 'cancel' ? '취소 중…' : '주문 취소'}
-            </Button>
-          </>
+          <Button size="L" variant="secondary" fullWidth onClick={cancel} disabled={busy}>
+            {busy ? '취소 중…' : '주문 취소'}
+          </Button>
         )}
         {(order.status === 'FAILED' || order.status === 'CANCELED') && (
           <ButtonLink size="L" fullWidth to="/">
@@ -138,7 +137,7 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
   )
 }
 
-function StatusAlert({ order, remaining }: { order: Order; remaining: number | null }) {
+function StatusAlert({ order, remaining, sheetPath, checking }: { order: Order; remaining: number | null; sheetPath: string | null; checking: boolean }) {
   switch (order.status) {
     case 'CANCEL_PENDING':
     case 'COMPENSATION_PENDING':
@@ -176,9 +175,10 @@ function StatusAlert({ order, remaining }: { order: Order; remaining: number | n
         </Alert>
       )
     default:
+      if (checking) return <Alert type="info" title="결제 방법을 확인하고 있어요">주문서로 결제할 주문인지 확인하고 있어요.</Alert>
       return (
         <Alert type="warning" title="아직 결제가 시작되지 않았어요">
-          {order.groupNumber ? '통합 결제 확인에서 결제를 요청하거나 전체 주문을 취소할 수 있어요.' : '결제하기를 누르면 결제를 요청해요. 결제 전 주문은 취소할 수 있어요.'}
+          {sheetPath ? '주문서에서 결제를 진행해 주세요.' : order.groupNumber ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 통합 결제 확인에서 전체 주문을 취소하고 새로 주문해 주세요.' : '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문을 취소하고 새로 주문해 주세요.'}
           {order.expiresAt && remaining !== null && (
             <>
               <br />
