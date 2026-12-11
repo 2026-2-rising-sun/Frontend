@@ -140,6 +140,11 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
 
 function StatusAlert({ order, remaining }: { order: Order; remaining: number | null }) {
   switch (order.status) {
+    case 'CANCEL_PENDING':
+    case 'COMPENSATION_PENDING':
+      return <Alert type="info" title={order.status === 'CANCEL_PENDING' ? '주문 취소를 처리하고 있어요' : '결제 확인이 늦어 자동 취소하고 있어요'}>취소 결과가 확정되면 주문 상태에 반영돼요.</Alert>
+    case 'PARTIALLY_REFUNDED':
+      return <Alert type="info" title="일부 금액이 환불되었어요">환불된 상품과 금액은 결제 묶음의 환불 내역에서 확인할 수 있어요.</Alert>
     case 'PAID':
       return (
         <Alert type="success" title="결제가 완료되었어요">

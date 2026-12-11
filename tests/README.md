@@ -69,5 +69,17 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
 - 구매자는 테스트마다 Member 가입 API(`POST /api/member/v1/auth/signup`)로 새 `e2e-<uuid>@local.test` 회원을 만든다(`tests/e2e/support/buyer.ts`). 구매자당 진행 중 주문이 1건뿐이라 같은 계정을 다시 쓰면 두 번째 주문서 생성이 409다. 그래서 `SHOPPING_E2E_EMAIL`·`SHOPPING_E2E_PASSWORD`는 더 이상 쓰지 않는다. 실행할 때마다 로컬 회원과 주문이 쌓인다.
 - 가짜 토스 시나리오는 결제 키 접두사로 고른다: `installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })`. 키는 `<접두사>-<uuid>`, 기본 접두사는 `shopping`(일반 승인). `outcome`은 `authenticated`(기본)·`cancelled`·`failed`.
 - 판정은 화면 문구와 화면이 부른 `GET /api/commercecore/v1/order-sheets/{n}`의 `orderStatus`·`paymentStatus`로 한다. `payment/decline.spec.ts`는 `pk-decline` 승인 뒤 PENDING·DECLINED와 “결제 인증을 진행해 주세요”를 확인한다.
+- `payment/order-sheet-payment.spec.ts`(#109)는 시나리오마다 새 구매자로 바로 구매 주문서를 만든다.
+  | 시나리오 | 확인 |
+  |---|---|
+  | 상품 상세 → 바로 구매 | "결제가 완료되었어요", 서버 PAID·APPROVED·`pgProvider` TOSS, 승인 1회 |
+  | 쿠폰 | `seller@local.test`(비밀번호 `seller`, Member `local` 기본 계정)가 상품에 1000원 쿠폰을 만들고 구매자가 API로 받는다. 결제창·승인 금액 = 할인 후 금액, 서버 PAID |
+  | `pk-decline` → 다시 결제 | "카드 승인이 거절됐어요. 다시 결제해 주세요.", "같은 인증 결과로 승인 다시 확인" 없음, sessionStorage의 인증 결과·승인 키 삭제(새로고침 뒤도), 서버 PENDING·DECLINED → 기본 키로 다시 결제 → PAID. 결제창 2회, 승인 2회, 승인 키와 pgOrderId가 서로 다름 |
+  | 인증 취소(`outcome: 'cancelled'`) | 승인 요청 0회, 서버 PENDING |
+  | 결제 전 주문 취소 | 서버 CANCELLED, "주문이 취소되었어요" |
+  | `pk-slow`, `pk-5xx` | 승인 202·PROCESSING → "결제 결과를 확인하고 있어요" → PAID |
+  | `pk-mismatch` | 서버가 최종 상태(2026-12-11 실행에서 FAILED·CANCELED)에 닿을 때까지 조회한 뒤 화면 제목이 `sheetMessage(서버 상태)`("결제 실패가 확정되었어요")와 같은지 확인 |
+  - 만료(PENDING TTL 10분)는 E2E에서 하지 않고 `tests/orderSheets.test.ts`에서 문구와 조회 중지만 확인한다.
+  - `pk-slow`·`pk-5xx`·`pk-mismatch`는 Infra#122 가짜 토스가 필요하다.
 - #108 병합 뒤에는 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 앱이 인증 대역 대신 토스 위젯을 쓴다. `e2e:payment`가 띄우는 Vite는 이 값을 빈 값으로 덮어쓴다.
 - Playwright 브라우저가 없으면 `npx playwright install chromium`. 이번 확인은 번들 chromium 없이 설치된 Chrome으로 실행했다(설정을 감싼 로컬 config에서 `use.channel: 'chrome'`, 커밋하지 않음).
