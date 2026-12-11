@@ -86,6 +86,7 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
   - 흐름: 화면 구매자의 주문서를 먼저 만든 뒤, 토스 Mock WireMock admin(`127.0.0.1:59080/__admin`, `E2E_TOSS_MOCK_ADMIN_URL`로 변경 가능)에 우선순위 1 503 stub(`metadata.e2e = frontend-111-mock2`)을 넣는다. 새 구매자들로 API 승인을 보내 결제창이 MOCK_2가 될 때까지 실패시킨다(Payment `pgToss` 서킷 CLOSED→OPEN). 화면 구매자가 결제하면 결제창 `pgProvider` MOCK_2 → "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면 → 결제(`mock2-<uuid>` 키) → payment-return 콜백 → 승인 → "결제가 완료되었어요", 서버 PAID·APPROVED·MOCK_2. stub을 지운 뒤 새 결제창이 TOSS로 돌아오고 그 결제창 승인이 PAID·TOSS인지 확인한다.
   - 정리: 시작 전과 `afterAll`에서 같은 metadata의 stub을 모두 지우고 0건인지 확인한다. 테스트가 중간에 멈췄다면 `curl -s 127.0.0.1:59080/__admin/mappings`에서 priority 1 stub이 남았는지 보고 `curl -X DELETE 127.0.0.1:59080/__admin/mappings/<id>`로 지운다.
   - 서킷은 OPEN 30초 뒤 HALF_OPEN이 된다(Backend `payment-service` `application.yml`의 `resilience4j` `pg` 설정). 2026-12-11 실행에서는 실패 승인 4건 뒤 OPEN, stub 삭제 34초 뒤 TOSS로 돌아왔다. 서킷을 열려고 만든 구매자 주문은 이 테스트가 정리하지 않는다(로컬 회원·주문이 쌓인다).
+  - MOCK_2 확인 화면은 개발 모드(`e2e:payment`의 Vite) 또는 `VITE_ENABLE_MOCK2_PG=true`일 때만 켜진다. 2026-12-11 확인: 기본 `npm run build`의 `dist/assets/*.js`에 `mock2-`·"실제 결제 아님" 0건(`MOCK_2:void 0`), `VITE_ENABLE_MOCK2_PG=true` 빌드에는 각각 포함.
   - `pgProvider`가 null이거나 모르는 값일 때 결제를 시작하지 않는 동작은 실제 Backend로 만들 수 없어 단위 테스트(`tests/orderSheets.test.ts`)로만 확인한다.
 - #108 병합 뒤에는 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 앱이 인증 대역 대신 토스 위젯을 쓴다. `e2e:payment`가 띄우는 Vite는 이 값을 빈 값으로 덮어쓴다.
 - Playwright 브라우저가 없으면 `npx playwright install chromium`. 이번 확인은 번들 chromium 없이 설치된 Chrome으로 실행했다(설정을 감싼 로컬 config에서 `use.channel: 'chrome'`, 커밋하지 않음).

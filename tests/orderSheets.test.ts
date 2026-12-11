@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createHttpApi } from '../src/api/http'
-import { authenticationFor, needsSheetRefresh, sheetMessage, type PaymentAuthentication, type SheetPayment } from '../src/domain/orderSheets'
+import { authenticationFor, checkoutAuthentication, needsSheetRefresh, sheetMessage, type PaymentAuthentication, type SheetPayment } from '../src/domain/orderSheets'
 import { activeCheckout } from '../src/features/commerce/activeCheckout'
 import { approveAuthenticatedPayment } from '../src/features/commerce/sheetApproval'
 import { savedApproval } from '../src/features/commerce/sheetRecovery'
@@ -123,4 +123,14 @@ test('결제창 pgProvider로 인증을 고르고, null·모르는 PG·설정 �
   assert.equal(authenticationFor(map, 'KCP'), null)
   assert.equal(authenticationFor({ MOCK_2: mock2 }, 'TOSS'), null)
   assert.equal(authenticationFor(null, 'MOCK_2'), null)
+})
+
+test('결제창 응답 검사: pgProvider null·모르는 값은 결제사 확인 안내, 설정 없는 PG는 설정 안내, 정상은 그 PG 인증', () => {
+  const toss: PaymentAuthentication = { authenticate: async () => null }
+  const ready = { ...pending, pgOrderId: 'pg-B', amount: 6000 }
+  assert.deepEqual(checkoutAuthentication({ ...ready, pgOrderId: null, pgProvider: null }, 6000, { TOSS: toss }), { error: '결제사를 확인하지 못했어요. 다시 시도해 주세요.' })
+  assert.deepEqual(checkoutAuthentication({ ...ready, pgProvider: 'KCP' as never }, 6000, { TOSS: toss }), { error: '결제사를 확인하지 못했어요. 다시 시도해 주세요.' })
+  assert.deepEqual(checkoutAuthentication({ ...ready, pgProvider: 'MOCK_2' }, 6000, { TOSS: toss }), { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' })
+  assert.deepEqual(checkoutAuthentication({ ...ready, amount: 5000 }, 6000, { TOSS: toss }), { error: '최신 결제 준비 상태를 다시 확인해 주세요.' })
+  assert.deepEqual(checkoutAuthentication(ready, 6000, { TOSS: toss }), { authentication: toss, pgOrderId: 'pg-B', pgProvider: 'TOSS' })
 })

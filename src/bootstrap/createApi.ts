@@ -12,5 +12,8 @@ export async function bootstrap(options: { paymentWidgetConfiguration?: WidgetCo
   const memberId = () => api.auth.getSession()?.memberId
   const toss = options.paymentWidgetConfiguration ? tossWidgetAuthentication({ memberId, configuration: options.paymentWidgetConfiguration }) : doubleUrl ? authenticationDouble(doubleUrl) : undefined
   // MOCK_2는 SDK 없는 가짜 PG라 대역 여부와 상관없이 앱 안 확인 화면을 쓴다(E2E도 이 화면을 거친다).
-  return { api, paymentAuthentication: { TOSS: toss, MOCK_2: mock2Authentication(memberId) } }
+  // 실제 청구 없이 승인되므로 운영 빌드에서는 넣지 않는다. 없으면 MOCK_2 결제창은 "결제 인증 설정이 준비되지 않았어요"로 막힌다.
+  // 조건은 빌드 때 상수로 접혀 운영 번들에서 확인 화면 코드가 빠진다(함수로 감싸면 빠지지 않는다).
+  const mock2 = import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCK2_PG === 'true' ? mock2Authentication(memberId) : undefined
+  return { api, paymentAuthentication: { TOSS: toss, MOCK_2: mock2 } }
 }
