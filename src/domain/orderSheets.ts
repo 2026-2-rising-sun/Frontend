@@ -42,8 +42,14 @@ export interface OrderSheetsPort {
 /** 실제 SDK 구현은 팀원 인증 계약을 받은 뒤 연결한다. 준비 응답을 인증 결과로 만들지 않는다. */
 export interface PaymentAuthentication {
   label?: string
-  authenticate(input: { orderNumber: string; pgOrderId: string; amount: number; signal?: AbortSignal }): Promise<AuthenticatedPayment | null>
+  authenticate(input: { orderNumber: string; pgOrderId: string; amount: number; pgProvider: PgProvider; signal?: AbortSignal }): Promise<AuthenticatedPayment | null>
 }
+/** PG별 결제창. Payment가 결제창마다 PG를 고르므로(TOSS 장애 시 MOCK_2) 결제창 응답의 pgProvider로 고른다. */
+export type PaymentAuthentications = Partial<Record<PgProvider, PaymentAuthentication>>
+const PG_PROVIDERS: readonly string[] = ['TOSS', 'MOCK_2'] satisfies PgProvider[]
+export const isPgProvider = (value: unknown): value is PgProvider => typeof value === 'string' && PG_PROVIDERS.includes(value)
+/** null·모르는 pgProvider거나 그 PG의 결제창 설정이 없으면 null(결제를 시작하지 않는다). */
+export const authenticationFor = (authentications: PaymentAuthentications | null, pgProvider: unknown) => isPgProvider(pgProvider) ? authentications?.[pgProvider] ?? null : null
 const SHEET_MESSAGE: Record<SheetStatus, string> = { PENDING: '결제 인증을 진행해 주세요', PROCESSING: '결제 결과를 확인하고 있어요', PAID: '결제가 완료되었어요', FAILED: '결제 실패가 확정되었어요', EXPIRED: '주문 기한이 지났어요', CANCELLED: '주문이 취소되었어요', REFUNDED: '환불이 완료되었어요', PARTIALLY_REFUNDED: '일부 금액이 환불되었어요', CANCEL_PENDING: '주문 취소를 처리하고 있어요', COMPENSATION_PENDING: '결제 확인이 늦어 자동 취소하고 있어요' }
 const SETTLING: SheetStatus[] = ['CANCEL_PENDING', 'COMPENSATION_PENDING']
 export function sheetMessage(payment: SheetPayment): string {
