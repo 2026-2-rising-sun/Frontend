@@ -1,5 +1,5 @@
-import { approveAuthenticatedPayment } from './sheetApproval'
-import { clearWidgetReturn } from './widgetReturn'
+import { approveAuthenticatedPayment, forgetApproval } from './sheetApproval'
+import { isApiError } from '../../domain/errors'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -7,10 +7,9 @@ import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, ButtonLink } from '../../components/ui'
 import { formatRemaining, useCountdown } from '../../hooks/useCountdown'
 import { formatPrice } from '../../lib/format'
-import { needsSheetRefresh, sheetMessage, type SheetView } from '../../domain/orderSheets'
+import { isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetView } from '../../domain/orderSheets'
 import { useSession } from '../auth/useSession'
 import { PaymentAuthenticationContext } from './PaymentAuthenticationContext'
-import { requestIdentity } from './checkoutRecovery'
 import { rememberSheet, savedApproval, saveApproval } from './sheetRecovery'
 import { OrderSummary } from './components/OrderSummary'
 export function OrderSheetPage() {
@@ -34,12 +33,8 @@ function SheetScope({ number }: { number: string }) {
         setView(next); setLoadError('')
         if (session) {
           rememberSheet(session.memberId, number)
-          if (!['PENDING', 'PROCESSING'].includes(next.payment.orderStatus)) {
-            const saved = savedApproval(session.memberId, number)
-            if (saved) requestIdentity(session.memberId, `sheet-approval:${number}`, saved).clear()
-            saveApproval(session.memberId, number, null)
-            clearWidgetReturn(session.memberId, number)
-          }
+          // 진행 중인 결제 요청이 있으면 그 응답이 판단한다(요청 전 조회 응답으로 새 인증을 지우지 않는다).
+          if (!inFlight.current && (!['PENDING', 'PROCESSING'].includes(next.payment.orderStatus) || isDeclinedSheet(next.payment))) forgetApproval(session.memberId, number)
         }
         if (!needsSheetRefresh(next.payment)) return
       } catch (cause) {
@@ -59,9 +54,7 @@ function SheetScope({ number }: { number: string }) {
     try {
       if (action === 'cancel') {
         await api.orderSheets.cancel(number)
-        const saved = savedApproval(session.memberId, number)
-        if (saved) requestIdentity(session.memberId, `sheet-approval:${number}`, saved).clear()
-        saveApproval(session.memberId, number, null); return
+        forgetApproval(session.memberId, number); return
       }
       if (action === 'prepare') { await api.orderSheets.prepare(number); return }
       let result = savedApproval(session.memberId, number)
@@ -79,7 +72,7 @@ function SheetScope({ number }: { number: string }) {
       if (!mounted.current) return
       await approveAuthenticatedPayment(api.orderSheets, session.memberId, number, result, authenticationRequest.current?.signal)
       // 200/202/UNKNOWN은 화면 성공 판정이 아니다. 아래 조회가 주문·환불의 확정 상태를 보여 준다.
-    } catch (cause) { setError(cause instanceof Error ? cause.message : '요청 결과가 확정되지 않았어요. 같은 주문을 다시 조회해 주세요.') }
+    } catch (cause) { setError(isApiError(cause) && cause.code === 'PG_UNAVAILABLE' ? '결제사 연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.' : cause instanceof Error ? cause.message : '요청 결과가 확정되지 않았어요. 같은 주문을 다시 조회해 주세요.') }
     finally { inFlight.current = false; setBusy(false); reload() }
   }
   const payment = view?.payment; const saved = session ? savedApproval(session.memberId, number) : null
@@ -96,13 +89,14 @@ function SheetScope({ number }: { number: string }) {
       <p>주문 {number}</p>{authentication?.label && <Alert type="warning" title={authentication.label}>테스트 인증 응답으로만 결제 전달 흐름을 확인합니다.</Alert>}<p>상품 금액 {formatPrice(view.order.totalAmount)} · 쿠폰 할인 {formatPrice(view.order.discountAmount)}</p><strong className="t-price-lg">결제 금액 {formatPrice(view.order.payableAmount)}</strong>
       {view.order.items.map(item => <OrderSummary key={item.orderItemId} productName={item.productName} unitPrice={item.unitPrice} quantity={item.quantity} imageUrl={item.mainImageUrl} discountAmount={item.discountAmount} payableAmount={item.payableAmount} />)}
       {payment.orderStatus === 'PENDING' && <>
+        {isDeclinedSheet(payment) && <Alert type="warning" title="카드 승인이 거절됐어요. 다시 결제해 주세요.">새 결제창을 열어 다시 인증해요. 거절된 인증 결과는 다시 쓰지 않아요.</Alert>}
         {!authentication && <Alert type="warning" title="결제 인증 연결 준비 중">현재 결제창 연결 설정을 확인할 수 없어 인증을 시작할 수 없어요.</Alert>}
         {['PREPARING', 'PREPARATION_FAILED'].includes(payment.paymentStatus) && <Button onClick={() => { void run('prepare') }} disabled={busy || remaining === 0}>결제 준비 다시 확인</Button>}
-        {pendingApproval ? <Button onClick={() => { void run('retry') }} disabled={busy || remaining === 0}>같은 인증 결과로 승인 다시 확인</Button> : <Button onClick={() => { void run('authenticate') }} disabled={busy || remaining === 0 || !authentication || !payment.pgOrderId}>결제 인증하기</Button>}
+        {pendingApproval ? <Button onClick={() => { void run('retry') }} disabled={busy || remaining === 0}>같은 인증 결과로 승인 다시 확인</Button> : <Button onClick={() => { void run('authenticate') }} disabled={busy || remaining === 0 || !authentication}>결제 인증하기</Button>}
         <Button variant="secondary" onClick={() => { void run('cancel') }} disabled={busy}>주문 취소</Button>
       </>}
     </>}
-    {paused && <p>자동 조회를 잠시 멈췄어요. 같은 주문에서 다시 확인해 주세요.</p>}
+    {paused && <p>자동 조회를 잠시 멈췄어요. 같은 주문에서 다시 확인해 주세요. <Button onClick={reload} disabled={busy}>결과 다시 확인</Button></p>}
     <Button variant="secondary" disabled={busy} onClick={reload}>주문 상태 다시 확인</Button>
     <ButtonLink to="/cart">장바구니</ButtonLink><ButtonLink to="/orders/lookup">기존 주문 목록</ButtonLink>
   </PageContainer>
