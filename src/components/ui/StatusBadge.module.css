@@ -44,5 +44,6 @@
 .canceling .dot { background: var(--warning-default); }
 
 .refunded { background: var(--bg-muted); color: var(--text-secondary); }
+.partiallyRefunded { background: var(--bg-muted); color: var(--text-secondary); }
 
 .unknown { background: var(--warning-subtle-strong); color: var(--warning-text); }
