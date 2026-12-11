@@ -1,3 +1,4 @@
+import { signUpBuyer } from '../support/buyer'
 import { installAuthenticationDouble } from '../support/paymentAuthentication'
 import { expect, login, test } from './fixture'
 
@@ -7,10 +8,9 @@ function required(key: string) {
   return value
 }
 
-test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치고 내 주문에서 확인한다', async ({ page }, info) => {
+test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치고 내 주문에서 확인한다', async ({ page, request }, info) => {
   const productId = required('SHOPPING_E2E_PRODUCT_ID')
-  const email = required('SHOPPING_E2E_EMAIL')
-  const password = required('SHOPPING_E2E_PASSWORD')
+  const { email, password } = await signUpBuyer(request)
   const core = '/api/commercecore/v1'
   const response = (method: string, path: string) => page.waitForResponse(r =>
     r.request().method() === method && new URL(r.url()).pathname === path)
