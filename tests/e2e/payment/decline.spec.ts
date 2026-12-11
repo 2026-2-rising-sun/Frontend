@@ -36,7 +36,10 @@ test('카드 거절이면 주문서가 결제 대기로 돌아오고 서버도 P
   expect(await approvalResult.json()).toMatchObject({ orderStatus: 'PENDING', paymentStatus: 'DECLINED' })
   expect((await (await declined).json()).payment).toMatchObject({ orderStatus: 'PENDING', paymentStatus: 'DECLINED' })
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
+  // 문구만으로는 승인 전 PENDING과 구분되지 않으므로 새로고침 뒤 서버 상태를 다시 확인한다.
+  const reloaded = response('GET', sheet)
   await page.reload()
+  expect((await (await reloaded).json()).payment).toMatchObject({ orderStatus: 'PENDING', paymentStatus: 'DECLINED' })
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
   expect(approvalCount).toBe(1)
 })
