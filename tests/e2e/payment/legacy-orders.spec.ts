@@ -75,6 +75,8 @@ test('새 주문서로 만든 결제 전 주문은 내 주문 상세에서 주�
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '주문 취소', exact: true }).click()
   await expect(page.getByText('주문이 취소되었어요', { exact: true })).toBeVisible()
+  const server = await (await request.get(`${core}/order-sheets/${sheet}`, { headers: member.headers })).json()
+  expect(server.payment.orderStatus).toBe('CANCELLED')
   expect(seen.legacyPayments).toEqual([])
   expect(seen.notFound).toEqual([])
 })
