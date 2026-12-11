@@ -46,6 +46,8 @@ Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 
 
 개발용 `VITE_PG_AUTH_DOUBLE_URL`은 로컬 인증 대역만 연결하고 화면에도 대역임을 표시한다. SDK provider 검사는 별도의 SDK 인터페이스 대역을 주입한다. 실제 provider 소스의 호출 순서와 콜백 처리를 검사하되 공식 SDK 원격 구현을 실행한 것으로 세지 않는다.
 
+2026-12-11(#111): 결제창은 `checkouts` 응답의 `pgProvider`로 고른다. `bootstrap`은 `{ TOSS, MOCK_2 }`를 돌려주며 TOSS는 위젯(공개키가 있을 때) 또는 개발용 인증 대역, MOCK_2는 앱 안 확인 화면(`mock2Authentication`, 대역이 켜져 있어도 같음)이다. MOCK_2 확인 화면은 `mock2-<uuid>` 키로 토스와 같은 payment-return 콜백을 거친다. 토스 Mock 503 주입 → MOCK_2 결제 PAID → 장애 해제 뒤 TOSS 복귀를 실제 Core·Payment·pg-mock2로 확인했다(`tests/README.md`의 `payment/mock2.spec.ts`). null·모르는 `pgProvider`면 결제를 시작하지 않는 동작은 단위 테스트(`checkoutAuthentication`)로만 확인했다. MOCK_2 확인 화면은 개발 모드나 `VITE_ENABLE_MOCK2_PG=true` 빌드에만 들어가며, 기본 운영 빌드에서는 번들에서 빠지고 MOCK_2 결제창은 "결제 인증 설정이 준비되지 않았어요."로 막힌다.
+
 ## 독립 검사
 
 `npm test`, `npm run e2e:checkout-ui`, `npm run lint`, `npm run build`를 사용한다. SDK 추가 후 단위·소비자계약98건, fixture 브라우저15건이 실패/오류/스킵0으로 통과했다. 기존 legacy/0원 확정 반영·환불 회귀를 유지하고 새 Cart 버전/단건 SKU·쿠폰/응답 유실/인증 취소·실패/기한 후 인증/환불 표시/SDK 인터페이스·URL 콜백을 검사했다. 이 결과는 실 Core/Payment/Kafka 증거가 아니다. 기존 Vite500KB 번들 안내는 빌드 실패가 아니다.
