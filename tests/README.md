@@ -59,15 +59,15 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
    ```sh
    SHOPPING_E2E_PRODUCT_ID=<상품 ID> npm run e2e:payment
    ```
-   Playwright가 `npx vite --host 127.0.0.1 --port 5174 --strictPort`를 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`, `VITE_LIVE_ENABLED=false`로 띄운다. Vite proxy 기본값이 `127.0.0.1:8081~8085`라 URL 변수는 필요 없다. 결과는 `test-artifacts/payment-results.json`.
+   Playwright가 `npx vite --host 127.0.0.1 --port 5174 --strictPort`를 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`, `VITE_LIVE_ENABLED=false`, 빈 `VITE_TOSS_WIDGET_CLIENT_KEY`로 띄운다. Vite proxy 기본값이 `127.0.0.1:8081~8085`라 URL 변수는 필요 없다. 결과는 `test-artifacts/payment-results.json`.
 
-- 이미 띄운 Vite를 쓸 때는 Vite에도 두 값을 직접 준다.
+- 이미 띄운 Vite를 쓸 때는 Vite에도 같은 값을 직접 주고 위젯 공개키는 비운다(셸·`.env.*.local`에 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 인증 대역 대신 실제 위젯이 뜬다).
   ```sh
-  VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040 VITE_LIVE_ENABLED=false npx vite --host 127.0.0.1 --port 5174 --strictPort
+  VITE_TOSS_WIDGET_CLIENT_KEY= VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040 VITE_LIVE_ENABLED=false npx vite --host 127.0.0.1 --port 5174 --strictPort
   E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 SHOPPING_E2E_PRODUCT_ID=<상품 ID> npm run e2e:payment
   ```
 - 구매자는 테스트마다 Member 가입 API(`POST /api/member/v1/auth/signup`)로 새 `e2e-<uuid>@local.test` 회원을 만든다(`tests/e2e/support/buyer.ts`). 구매자당 진행 중 주문이 1건뿐이라 같은 계정을 다시 쓰면 두 번째 주문서 생성이 409다. 그래서 `SHOPPING_E2E_EMAIL`·`SHOPPING_E2E_PASSWORD`는 더 이상 쓰지 않는다. 실행할 때마다 로컬 회원과 주문이 쌓인다.
 - 가짜 토스 시나리오는 결제 키 접두사로 고른다: `installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })`. 키는 `<접두사>-<uuid>`, 기본 접두사는 `shopping`(일반 승인). `outcome`은 `authenticated`(기본)·`cancelled`·`failed`.
 - 판정은 화면 문구와 화면이 부른 `GET /api/commercecore/v1/order-sheets/{n}`의 `orderStatus`·`paymentStatus`로 한다. `payment/decline.spec.ts`는 `pk-decline` 승인 뒤 PENDING·DECLINED와 “결제 인증을 진행해 주세요”를 확인한다.
-- #108 병합 뒤에는 `.env.local`에 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 앱이 인증 대역 대신 토스 위젯을 쓴다. E2E 전에는 그 값을 비운다.
+- #108 병합 뒤에는 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 앱이 인증 대역 대신 토스 위젯을 쓴다. `e2e:payment`가 띄우는 Vite는 이 값을 빈 값으로 덮어쓴다.
 - Playwright 브라우저가 없으면 `npx playwright install chromium`. 이번 확인은 번들 chromium 없이 설치된 Chrome으로 실행했다(설정을 감싼 로컬 config에서 `use.channel: 'chrome'`, 커밋하지 않음).

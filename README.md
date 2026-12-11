@@ -50,15 +50,16 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 `VITE_LIVE_ENABLED=true npm run e2e:kind`는 공통 쇼핑 검사와 기존 방송 운영·좋아요 3건을 선택합니다. 방송 무호출을 전제로 하는 홈 검사는 선택하지 않습니다. features·integration·Prism도 같은 플래그가 켜졌을 때만 `@live` 방송 시나리오를 추가합니다. `--list --reporter=list`로 실제 선택 목록을 확인할 수 있습니다. 방송 검사는 별도 방송 검증이 필요한 경우에만 실행합니다.
 
-일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행합니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다.
+일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행하고 `VITE_TOSS_WIDGET_CLIENT_KEY`는 비웁니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다.
 
 `npx playwright test --config playwright.shopping.config.ts --project 데스크톱 --project 모바일`은 화면 대역으로 과거 방송 알림 조회·신청 해제, 방송 메뉴와 직접 주소, 시청자 수 갱신 주기 후 연결 여부를 검사합니다.
 
-실제 장바구니 주문은 분리된 로컬 DB와 판매 중인 단일 SKU 상품, 빈 장바구니를 가진 일반 회원을 준비한 뒤 실행합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `NOTIFICATION_URL`은 해당 로컬 스택을 가리켜야 합니다. Payment는 로컬 Toss 대역에 연결합니다.
+실제 장바구니 주문(`tests/e2e/shopping/purchase.spec.ts`)은 판매 중인 재고 있는 상품과 실제 Backend(Member·Catalog·CommerceCore·Payment·Notification, Payment는 로컬 가짜 토스 연결)를 준비한 뒤 실행합니다. 구매자는 테스트마다 Member 가입 API로 새 회원(`e2e-<uuid>@local.test`)을 만들므로 계정을 따로 준비하지 않습니다. 기본 실행은 `npm run e2e:payment`이며 준비 순서와 환경 변수는 [tests/README.md의 “실제 Backend 결제 E2E”](tests/README.md#실제-backend-결제-e2e-npm-run-e2epayment)에 있습니다.
 
 ```sh
-SHOPPING_E2E_EMAIL=user@local.test SHOPPING_E2E_PASSWORD=user SHOPPING_E2E_PRODUCT_ID=1 \
-  npx playwright test --config playwright.shopping.config.ts --project '실제 거래'
+SHOPPING_E2E_PRODUCT_ID=1 npm run e2e:payment
+# 같은 스펙을 쇼핑 설정(Vite 5389)으로 실행할 때
+SHOPPING_E2E_PRODUCT_ID=1 npx playwright test --config playwright.shopping.config.ts --project '실제 거래'
 ```
 
 이 검사는 상품 목록·상세부터 장바구니, 견적, 주문서, 승인, 주문 목록·상세까지 실제 API를 호출해 주문 1건을 생성합니다. 브라우저의 PG 인증 응답은 Playwright가 제공합니다.
