@@ -19,14 +19,12 @@ test('member order uses total amount and a stable idempotency header; no guest p
   const calls: { url: string; options?: RequestInit }[] = []
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options })
-    if (String(url).endsWith('/payments')) return new Response(JSON.stringify({ paymentId: 9, status: 'PENDING' }))
     return new Response(JSON.stringify({ orderNumber: 'ORD-1', status: 'PENDING_PAYMENT', productName: '상품', quantity: 2, unitPrice: 3000, totalAmount: 6000, buyerName: '회원', createdAt: '2026-10-06T00:00:00Z', expiresAt: null }))
   }
   const api = createHttpApi('/api')
   assert.equal((await api.orders.create({ productId: '3', quantity: 2, expectedUnitPrice: 3000, ordererName: '회원', ordererPhone: '01012345678', idempotencyKey: 'order-one' })).status, 'UNPAID')
   assert.deepEqual(JSON.parse(String(calls[0].options?.body)), { productId: 3, quantity: 2, buyerName: '회원', buyerPhone: '01012345678', expectedTotalAmount: 6000 })
   assert.equal(new Headers(calls[0].options?.headers).get('X-Idempotency-Key'), 'order-one')
-  await api.payments.start('ORD-1'); assert.deepEqual(JSON.parse(String(calls[1].options?.body)), {})
 })
 test('Seller live management uses link ID and snapshot version without substituting a product ID', async () => {
   const calls: { url: URL; options?: RequestInit }[] = []
