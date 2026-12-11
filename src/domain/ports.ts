@@ -51,15 +51,9 @@ export interface OrdersPort {
   lookup(number: string): Promise<Order>
   cancel(number: string): Promise<Order>
 }
-export interface PaymentsPort {
-  start(number: string): Promise<{ paymentId: string; status: string }>
-  get(number: string, paymentId: string): Promise<{ paymentId: string; status: string }>
-}
 export interface PaymentGroupsPort {
   active(): Promise<PaymentGroup | null>
   get(number: string): Promise<PaymentGroup>
-  start(number: string, key: string): Promise<{ paymentId: string; status: string }>
-  payment(number: string, paymentId: string): Promise<{ paymentId: string; status: string }>
   cancel(number: string): Promise<void>
 }
 export interface CartPort {
@@ -100,6 +94,6 @@ export interface Api {
   exhibitions: ExhibitionsPort
   banners: BannersPort
   experiments: ExperimentsPort
-  notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; payments: PaymentsPort; cart: CartPort; paymentGroups: PaymentGroupsPort
+  notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; cart: CartPort; paymentGroups: PaymentGroupsPort
   seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
 }
