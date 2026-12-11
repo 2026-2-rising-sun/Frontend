@@ -7,7 +7,7 @@ import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, ButtonLink } from '../../components/ui'
 import { formatRemaining, useCountdown } from '../../hooks/useCountdown'
 import { formatPrice } from '../../lib/format'
-import { isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetView } from '../../domain/orderSheets'
+import { checkoutAuthentication, isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetView } from '../../domain/orderSheets'
 import { useSession } from '../auth/useSession'
 import { PaymentAuthenticationContext } from './PaymentAuthenticationContext'
 import { rememberSheet, savedApproval, saveApproval } from './sheetRecovery'
@@ -17,7 +17,9 @@ export function OrderSheetPage() {
   return <SheetScope key={`${session?.memberId}:${orderNumber}`} number={orderNumber} />
 }
 function SheetScope({ number }: { number: string }) {
-  const api = useApi(); const session = useSession(); const authentication = useContext(PaymentAuthenticationContext)
+  const api = useApi(); const session = useSession(); const authentications = useContext(PaymentAuthenticationContext)
+  // 결제창을 열기 전에는 PG를 모른다. 기본 PG(TOSS)의 설정 여부로 시작 가능 여부와 대역 안내를 정한다.
+  const authentication = authentications?.TOSS ?? null
   const [view, setView] = useState<SheetView | null>(null); const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false); const [round, setRound] = useState(0); const [paused, setPaused] = useState(false)
@@ -61,9 +63,11 @@ function SheetScope({ number }: { number: string }) {
       if (action === 'authenticate') {
         if (!authentication) throw new Error('결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.')
         const ready = await api.orderSheets.checkout(number)
-        if (ready.orderStatus !== 'PENDING' || !ready.pgOrderId || ready.amount !== view.order.payableAmount) throw new Error('최신 결제 준비 상태를 다시 확인해 주세요.')
+        // 결제창마다 PG가 바뀔 수 있다. 이번 결제창의 PG로만 인증하고 이전 PG의 인증 결과는 pgOrderId가 달라 쓰지 않는다.
+        const selected = checkoutAuthentication(ready, view.order.payableAmount, authentications)
+        if ('error' in selected) throw new Error(selected.error)
         authenticationRequest.current = new AbortController()
-        result = await authentication.authenticate({ signal: authenticationRequest.current.signal, orderNumber: number, pgOrderId: ready.pgOrderId, amount: ready.amount })
+        result = await selected.authentication.authenticate({ signal: authenticationRequest.current.signal, orderNumber: number, pgOrderId: selected.pgOrderId, amount: ready.amount, pgProvider: selected.pgProvider })
         if (!result) { setError('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.'); return }
         if (result.pgOrderId !== ready.pgOrderId || result.amount !== ready.amount || !result.paymentKey) throw new Error('인증 결과와 주문 금액이 일치하지 않아요.')
         saveApproval(session.memberId, number, result)
