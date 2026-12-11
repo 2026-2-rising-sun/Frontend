@@ -1,5 +1,7 @@
 # 새 주문서 호출자 전환 검증
 
+> 2026-11-16 기준 기록이다. 아래 포트(Vite5379·Core57038 등)·불변 jar·공유 환경은 당시 것이며 지금 실행 절차가 아니다. 현재 실제 Backend 결제 E2E는 Infra local compose + 호스트 Backend 5개 서비스(8081~8086) + Vite(5174)로 `npm run e2e:payment`를 실행한다. 절차는 [tests/README.md의 “실제 Backend 결제 E2E”](README.md#실제-backend-결제-e2e-npm-run-e2epayment)에 있다(#107). 과거 결과는 아래에 그대로 둔다.
+
 ## 변경과 계약
 
 작업 브랜치는 `fix/cart-product-group-compat`, 시작 SHA는 `2d30c7ec50f5253bfaaf20ebe701fc0245ddd095`다. 기존 Draft PR81에서 Cart 그룹 응답 호환과 새 주문서 전환을 함께 검토한다. Backend Cart/Order와 Payment 원본은 수정하지 않았다.
@@ -47,6 +49,8 @@ Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 
 npm install 뒤 audit는 개발 도구 계열13건을 보고했다. lock 변경은 SDK1개 추가이며 기존 패키지 버전은 바뀌지 않았다. SDK 항목의 취약점 보고는 없고 무관한 강제 업그레이드는 수행하지 않았다.
 
 ## 실제 공유 환경
+
+2026-11-16 실행 환경이다. 지금은 이 포트·jar·대역 구성을 쓰지 않는다(위 안내 참고).
 
 | 구분 | 기준 |
 |---|---|

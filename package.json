@@ -17,6 +17,7 @@
     "e2e:notifications-ui": "playwright test --config playwright.notifications.config.ts",
     "e2e:kind": "playwright test",
     "e2e:features": "E2E_MODE=features playwright test",
+    "e2e:payment": "E2E_MODE=payment playwright test",
     "local:kind": "node scripts/kind-local.mjs",
     "local:frontend": "node scripts/local-frontend.mjs",
     "local:down": "node scripts/kind-local.mjs down",

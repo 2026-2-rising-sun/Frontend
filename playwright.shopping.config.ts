@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 5389 --strictPort',
-    env: { VITE_LIVE_ENABLED: 'false', VITE_PG_AUTH_DOUBLE_URL: 'http://127.0.0.1:57040' },
+    env: { VITE_LIVE_ENABLED: 'false', VITE_TOSS_WIDGET_CLIENT_KEY: '', VITE_PG_AUTH_DOUBLE_URL: 'http://127.0.0.1:57040' },
     url: baseURL,
     reuseExistingServer: false,
   },
