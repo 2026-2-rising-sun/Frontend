@@ -104,11 +104,13 @@ test('승인 409는 이미 처리된 요청 안내로 바꾸고 결과는 재조
   globalThis.fetch = async (_url, options) => options?.method === 'POST' ? Response.json({ code: 'STALE_CHECKOUT', message: 'x' }, { status: 409 }) : Response.json({ order: {}, payment: pending })
   await assert.rejects(approveAuthenticatedPayment(createHttpApi('/api').orderSheets, 'conflict-member', 'OS-A', { paymentKey: 'k', pgOrderId: 'pg-A', amount: 6000 }), /이미 처리된 결제 요청이에요/)
 })
-test('옛 주문 목록도 취소·보상 대기 상태를 읽고 취소 처리 중 배지로 보여 준다', () => {
+test('옛 주문 목록도 취소·보상 대기와 부분 환불 상태를 읽고 배지로 보여 준다', () => {
   for (const status of ['CANCEL_PENDING', 'COMPENSATION_PENDING']) {
     const mapped = order({ orderNumber: 'O-1', productName: 'p', unitPrice: 1, quantity: 1, totalAmount: 1, buyerName: 'b', createdAt: '', expiresAt: null, status })
     assert.equal(orderBadge(mapped.status), 'canceling')
   }
+  const partial = order({ orderNumber: 'O-2', productName: 'p', unitPrice: 1, quantity: 1, totalAmount: 1, buyerName: 'b', createdAt: '', expiresAt: null, status: 'PARTIALLY_REFUNDED' })
+  assert.equal(partial.status, 'PARTIALLY_REFUNDED'); assert.equal(orderBadge(partial.status), 'partiallyRefunded')
 })
 
 test('결제창 pgProvider로 인증을 고르고, null·모르는 PG·설정 없는 PG면 시작하지 않는다', () => {
