@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createHttpApi } from '../src/api/http'
 import { requestIdentity } from '../src/features/commerce/checkoutRecovery'
+import { sheetPathFor } from '../src/features/commerce/activeCheckout'
 Object.assign(globalThis, { window: { location: { origin: 'http://localhost:5173' } } })
 const savedOrder = { orderNumber: 'OD-A', groupNumber: 'PG-1', status: 'PENDING_PAYMENT', productName: '상품 A', quantity: 2, unitPrice: 10000, totalAmount: 20000, buyerName: '회원', createdAt: '2026-10-08T00:00:00Z', expiresAt: '2026-10-08T00:15:00Z' }
 const group = { groupNumber: 'PG-1', status: 'PENDING_PAYMENT', totalAmount: 25000, expiresAt: savedOrder.expiresAt, orders: [savedOrder, { ...savedOrder, orderNumber: 'OD-B', productName: '상품 B', quantity: 1, unitPrice: 5000, totalAmount: 5000 }], paymentId: null }
@@ -96,4 +97,12 @@ test('그룹에서 읽은 Cart ID와 새 버전으로 수정·견적·주문·�
   assert.deepEqual(JSON.parse(String(calls[2].options?.body)), { items: [{ itemId: 11, version: 8 }] })
   assert.equal(JSON.parse(String(calls[3].options?.body)).expectedTotalAmount, 3600)
   assert.equal(calls[4].path, '/api/commercecore/v1/cart/items/11')
+})
+
+test('옛 주문·묶음 번호가 진행 중인 새 주문서면 주문서 경로로, 아니면 예전 방식으로 본다', () => {
+  assert.equal(sheetPathFor('/order-sheets/PG-1', 'PG-1'), '/order-sheets/PG-1')
+  assert.equal(sheetPathFor('/payment-groups/PG-1', 'PG-1'), null)
+  assert.equal(sheetPathFor('/order-sheets/PG-2', 'PG-1'), null)
+  assert.equal(sheetPathFor(null, 'PG-1'), null)
+  assert.equal(sheetPathFor(undefined, null), null)
 })
