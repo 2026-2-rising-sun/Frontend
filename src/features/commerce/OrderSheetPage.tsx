@@ -1,17 +1,21 @@
 import { approveAuthenticatedPayment, forgetApproval } from './sheetApproval'
 import { isApiError } from '../../domain/errors'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
-import { Alert, Button, ButtonLink } from '../../components/ui'
+import { Alert, Button, ButtonLink, Skeleton, Thumbnail } from '../../components/ui'
 import { formatRemaining, useCountdown } from '../../hooks/useCountdown'
 import { formatPrice } from '../../lib/format'
-import { checkoutAuthentication, isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetView } from '../../domain/orderSheets'
+import { autoCancelNote, checkoutAuthentication, isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetStatus, type SheetView } from '../../domain/orderSheets'
 import { useSession } from '../auth/useSession'
 import { PaymentAuthenticationContext } from './PaymentAuthenticationContext'
 import { rememberSheet, savedApproval, saveApproval } from './sheetRecovery'
-import { OrderSummary } from './components/OrderSummary'
+import { OrderNumber } from './components/OrderNumber'
+import { SettledSheet } from './OrderDetail'
+import styles from './OrderSheetPage.module.css'
+/** 결제가 끝난 주문서. 결제 진행 화면 대신 완료·상세 화면으로 보여 준다. */
+const SETTLED: SheetStatus[] = ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED']
 export function OrderSheetPage() {
   const { orderNumber = '' } = useParams(); const session = useSession()
   return <SheetScope key={`${session?.memberId}:${orderNumber}`} number={orderNumber} />
@@ -26,6 +30,15 @@ function SheetScope({ number }: { number: string }) {
   const inFlight = useRef(false); const mounted = useRef(true); const authenticationRequest = useRef<AbortController | null>(null)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; authenticationRequest.current?.abort() } }, [])
   const reload = useCallback(() => { setPaused(false); setRound(n => n + 1) }, [])
+  // 결제 직후(이 화면에서 결제 전 상태를 본 뒤 결제 완료가 되었거나, 결제창 복귀에서 ?completed=1로 들어옴)에만 완료 화면을 보인다.
+  // 주소에 남겨야 새로고침해도 같은 화면이고, "주문 상세 보기"(쿼리 없는 같은 주소)로 상세 화면이 된다.
+  const [params, setParams] = useSearchParams(); const completed = params.get('completed') === '1'
+  const sawUnpaid = useRef(false)
+  useEffect(() => {
+    if (!view) return
+    if (view.payment.orderStatus !== 'PAID') sawUnpaid.current = true
+    else if (sawUnpaid.current) { sawUnpaid.current = false; setParams(old => { old.set('completed', '1'); return old }, { replace: true }) }
+  }, [view, setParams])
   useEffect(() => {
     let disposed = false; let timer: ReturnType<typeof setTimeout> | undefined; let attempts = 0
     async function load() {
@@ -81,17 +94,20 @@ function SheetScope({ number }: { number: string }) {
   }
   const payment = view?.payment; const saved = session ? savedApproval(session.memberId, number) : null
   const pendingApproval = saved?.pgOrderId === payment?.pgOrderId && saved?.amount === payment?.amount ? saved : null
-  return <PageContainer narrow><h1 className="t-h1">주문 결제</h1>
+  // 결제가 끝난 주문서는 완료·상세 화면. 늦은 승인 환불(refundStatus) 안내는 기존 화면이 맡는다.
+  if (view && payment && SETTLED.includes(payment.orderStatus) && !payment.refundStatus) return <SettledSheet view={view} completed={completed} warning={error || loadError} />
+  const paying = !payment || payment.orderStatus === 'PENDING' || payment.orderStatus === 'PROCESSING'
+  return <PageContainer narrow><h1 className="t-h1">{paying ? '주문 결제' : '주문 상세'}</h1>
     {(error || loadError) && <Alert type="warning" title="요청 결과를 확인해 주세요">{error || loadError}</Alert>}
-    {!view && !error && <p>주문을 조회하고 있어요.</p>}
+    {!view && !error && <Skeleton height={320} radius={14} />}
     {payment && view && <>
-      <Alert type={payment.orderStatus === 'PAID' ? 'success' : 'info'} title={sheetMessage(payment)}>
-        {payment.refundStatus === 'REQUESTED' ? '종료된 주문은 복원하지 않으며 실제 환불 결과를 기다립니다.' : payment.orderStatus === 'PROCESSING' || payment.paymentStatus === 'UNKNOWN' ? '결과가 확정되기 전에는 새 주문이나 새 결제를 만들지 않습니다.' : payment.orderStatus === 'PENDING' ? '결제 준비와 인증만으로 승인 완료가 되지 않습니다.' : payment.orderStatus === 'PAID' ? '서버가 주문의 결제 완료를 확인했어요.' : '서버가 확인한 주문과 환불 상태를 표시합니다.'}
-        {remaining !== null && <p>{payment.orderStatus === 'PENDING' ? '인증 가능 시간' : '승인 처리 기한'} {formatRemaining(remaining)}</p>}
-        {remaining === 0 && <p>서버에서 종료와 늦은 승인 결과를 확인하고 있어요.</p>}
+      <Alert type="info" title={sheetMessage(payment)}>
+        {payment.refundStatus === 'REQUESTED' ? '종료된 주문은 복원하지 않으며 실제 환불 결과를 기다립니다.' : payment.orderStatus === 'PROCESSING' || payment.paymentStatus === 'UNKNOWN' ? '결과가 확정되기 전에는 새 주문이나 새 결제를 만들지 않습니다.' : payment.orderStatus === 'PENDING' ? '결제를 마쳐야 주문이 완료돼요.' : autoCancelNote(payment) ?? '주문과 환불 상태를 보여 드려요.'}
+        {remaining === 0 && <p>주문 기한이 지나 결과를 확인하고 있어요.</p>}
       </Alert>
-      <p>주문 {number}</p>{authentication?.label && <Alert type="warning" title={authentication.label}>테스트 인증 응답으로만 결제 전달 흐름을 확인합니다.</Alert>}<p>상품 금액 {formatPrice(view.order.totalAmount)} · 쿠폰 할인 {formatPrice(view.order.discountAmount)}</p><strong className="t-price-lg">결제 금액 {formatPrice(view.order.payableAmount)}</strong>
-      {view.order.items.map(item => <OrderSummary key={item.orderItemId} productName={item.productName} unitPrice={item.unitPrice} quantity={item.quantity} imageUrl={item.mainImageUrl} discountAmount={item.discountAmount} payableAmount={item.payableAmount} />)}
+      {/* 매초 바뀌는 남은 시간은 role="status"(Alert) 밖에 둔다. 화면 낭독기가 매초 읽지 않게. */}
+      {remaining !== null && remaining > 0 && <p className={styles.countdown}>{payment.orderStatus === 'PENDING' ? '결제 가능 시간' : '결제 확인 기한'} {formatRemaining(remaining)}</p>}
+      <SheetReceipt view={view} />
       {payment.orderStatus === 'PENDING' && <>
         {isDeclinedSheet(payment) && <Alert type="warning" title="카드 승인이 거절됐어요. 다시 결제해 주세요.">새 결제창을 열어 다시 인증해요. 거절된 인증 결과는 다시 쓰지 않아요.</Alert>}
         {!authentication && <Alert type="warning" title="결제 인증 연결 준비 중">현재 결제창 연결 설정을 확인할 수 없어 인증을 시작할 수 없어요.</Alert>}
@@ -101,7 +117,28 @@ function SheetScope({ number }: { number: string }) {
       </>}
     </>}
     {paused && <p>자동 조회를 잠시 멈췄어요. 같은 주문에서 다시 확인해 주세요. <Button onClick={reload} disabled={busy}>결과 다시 확인</Button></p>}
-    <Button variant="secondary" disabled={busy} onClick={reload}>주문 상태 다시 확인</Button>
-    <ButtonLink to="/cart">장바구니</ButtonLink><ButtonLink to="/orders/lookup">기존 주문 목록</ButtonLink>
+    {/* 처리 중이거나 결과 확인에 실패했을 때만 수동으로 다시 확인한다. */}
+    {(!payment || error || loadError || needsSheetRefresh(payment) || payment.orderStatus === 'PROCESSING' || payment.refundStatus === 'FAILED') && <Button variant="secondary" disabled={busy} onClick={reload}>주문 상태 다시 확인</Button>}
+    <ButtonLink to="/cart">장바구니</ButtonLink><ButtonLink to="/orders/lookup">내 주문 목록</ButtonLink>
   </PageContainer>
+}
+/** 상태 → 금액 → 상품 순서의 주문 요약. 합계는 한 번만, 할인이 없으면 할인 줄을 숨긴다. */
+function SheetReceipt({ view }: { view: SheetView }) {
+  const { order } = view
+  return <section className={styles.receipt} aria-label="주문 내용">
+    <div className={styles.amount}><span>결제 금액</span><strong className="t-price-lg">{formatPrice(order.payableAmount)}</strong></div>
+    {order.discountAmount > 0 && <dl className={styles.breakdown}>
+      <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
+      <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>
+    </dl>}
+    <ul className={styles.items}>{order.items.map(item => <li key={item.orderItemId} className={styles.item}>
+      <Thumbnail src={item.mainImageUrl} alt={item.productName} className={styles.thumb} />
+      <div className={styles.itemText}>
+        <p className={styles.itemName}>{item.productName}</p>
+        <p className={styles.itemMeta}>{item.selectedOptions && `${item.selectedOptions} · `}수량 {item.quantity}개</p>
+      </div>
+      <strong className={styles.itemPrice}>{formatPrice(item.payableAmount)}</strong>
+    </li>)}</ul>
+    <OrderNumber value={order.orderNumber} />
+  </section>
 }
