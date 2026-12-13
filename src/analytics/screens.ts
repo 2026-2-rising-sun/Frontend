@@ -14,6 +14,7 @@ const PATTERNS: [string, Screen][] = [
   ['/order-sheets/:orderNumber', 'CHECKOUT'],
   ['/order-sheets/:orderNumber/payment-return', 'CHECKOUT'],
   ['/orders/lookup', 'OTHER'],
+  ['/orders/claims', 'OTHER'],
   ['/orders/:orderNumber', 'ORDER_RESULT'],
   ['/payment-groups/:groupNumber', 'ORDER_RESULT'],
   ['/coupons', 'COUPONS'],

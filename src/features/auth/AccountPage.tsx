@@ -5,10 +5,12 @@ import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, ButtonLink, Input } from '../../components/ui'
 import { useSession } from './useSession'
+import { ActiveOrderSummary } from '../commerce/ActivePaymentGroup'
 import styles from './AccountPage.module.css'
 
 const SHORTCUTS = [
-  { to: '/orders/lookup', title: '내 주문', description: '주문 내역과 결제 상태 확인' },
+  { to: '/orders/lookup', title: '주문 내역', description: '내 주문의 결제·진행 상태 확인' },
+  { to: '/orders/claims', title: '취소·환불 내역', description: '취소하거나 환불한 주문 확인' },
   { to: '/cart', title: '장바구니', description: '담아 둔 상품 모아보기' },
   { to: '/coupons', title: '쿠폰함', description: '사용 가능한 할인 쿠폰 확인' },
   { to: '/notifications/subscriptions', title: '내 알림 신청', description: '방송 시작·재입고 알림 관리' },
@@ -54,6 +56,10 @@ export function AccountPage() {
     {session.role === 'SELLER' && <section className={styles.seller} aria-labelledby="seller-title">
       <div><h2 id="seller-title" className="t-h4">판매자 센터</h2><p>{liveEnabled ? '상품·방송·쿠폰·환불을 관리하세요.' : '상품·쿠폰·환불을 관리하세요.'}</p></div><ButtonLink to="/seller/products">판매자 콘솔 →</ButtonLink>
     </section>}
+    <section className={styles.card} aria-labelledby="active-order-title">
+      <h2 id="active-order-title" className="t-h4">진행 중 주문</h2>
+      <ActiveOrderSummary />
+    </section>
     <section className={styles.section} aria-labelledby="shopping-title">
       <h2 id="shopping-title" className="t-h4">나의 쇼핑</h2>
       <div className={styles.shortcuts}>{SHORTCUTS.map(item => <Link key={item.to} to={item.to} className={styles.shortcut}><div><h3>{item.title}</h3><p>{item.description}</p></div><span aria-hidden="true">→</span></Link>)}</div>

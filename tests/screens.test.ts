@@ -18,6 +18,7 @@ test('경로 패턴으로 화면 이름을 정한다', () => {
 
 test('주문 조회와 환불 상세 같은 나머지 화면은 OTHER', () => {
   assert.equal(screenOf('/orders/lookup'), 'OTHER')
+  assert.equal(screenOf('/orders/claims'), 'OTHER')
   assert.equal(screenOf('/payment-groups/G1/refunds/9'), 'OTHER')
   assert.equal(screenOf('/login'), 'OTHER')
   assert.equal(screenOf('/notifications'), 'OTHER')
