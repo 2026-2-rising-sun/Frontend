@@ -5,7 +5,7 @@ import { AsyncView } from '../../components/AsyncView'
 import { CheckCircleIcon } from '../../components/icons'
 import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, ButtonLink, ResultState, Skeleton } from '../../components/ui'
-import { autoCancelNote, sheetMessage, type SheetView } from '../../domain/orderSheets'
+import { sheetMessage, type SheetView } from '../../domain/orderSheets'
 import { refundPending } from '../../domain/refunds'
 import { useAsync } from '../../hooks/useAsync'
 import { formatOrderDate, formatPrice } from '../../lib/format'
@@ -46,7 +46,6 @@ export function SettledSheet({ view, completed, warning, reload }: { view: Sheet
   const refreshAll = () => { reload(); reloadHistory() }
   const couponUsed = !!order.couponId && order.discountAmount > 0
   const coupon = useOrderCoupon(couponUsed ? order.couponId : null)
-  const autoCancel = autoCancelNote(payment)
 
   return <PageContainer narrow>
     {completed ? <div className={styles.hero}>
@@ -61,7 +60,6 @@ export function SettledSheet({ view, completed, warning, reload }: { view: Sheet
     {warning && <Alert type="warning" title="최신 상태를 확인하지 못했어요">{warning}</Alert>}
     {/* 완료 화면은 큰 제목이 같은 말을 하므로 상태 줄을 생략한다. */}
     {!completed && <p className={styles.sheetStatus}>{sheetMessage(payment)}</p>}
-    {autoCancel && <Alert type="info" title="결제가 확인되지 않아 자동 취소되었어요">{autoCancel}</Alert>}
 
     <section className={styles.block} aria-labelledby="items-heading">
       <h2 id="items-heading" className="t-h4">주문 상품 {order.items.length}개</h2>

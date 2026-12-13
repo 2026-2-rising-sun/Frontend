@@ -1,4 +1,5 @@
-import type { SheetItem } from '../../domain/orderSheets'
+import { isApiError } from '../../domain/errors'
+import type { SheetItem, SheetView } from '../../domain/orderSheets'
 import type { MemberCoupon } from '../../domain/coupons'
 import { refundPending, type Refund, type RefundableTarget } from '../../domain/refunds'
 import type { Order, OrderStatus } from '../../domain/types'
@@ -34,6 +35,14 @@ export function groupOrders(orders: Order[]): OrderGroup[] {
       path: groupNumber ? `/order-sheets/${encodeURIComponent(groupNumber)}` : `/orders/${encodeURIComponent(key)}`,
     }
   })
+}
+
+/** 카드의 주문서 조회. 404(예전 결제 묶음은 주문서가 없다)만 null로 확정하고, 그 밖의 오류는 다시 던져 재시도할 수 있게 한다. */
+export async function sheetOrLegacy(get: () => Promise<SheetView>): Promise<SheetView | null> {
+  try { return await get() } catch (cause) {
+    if (isApiError(cause) && cause.code === 'NOT_FOUND') return null
+    throw cause
+  }
 }
 
 export const ITEM_STATUS_LABEL: Record<SheetItem['status'], string> = {

@@ -10,7 +10,7 @@ import { formatPrice } from '../../lib/format'
 import { autoCancelNote, checkoutAuthentication, isDeclinedSheet, needsSheetRefresh, sheetMessage, type SheetStatus, type SheetView } from '../../domain/orderSheets'
 import { useSession } from '../auth/useSession'
 import { PaymentAuthenticationContext } from './PaymentAuthenticationContext'
-import { rememberSheet, savedApproval, saveApproval } from './sheetRecovery'
+import { savedApproval, saveApproval } from './sheetRecovery'
 import { OrderNumber } from './components/OrderNumber'
 import { SettledSheet } from './OrderDetail'
 import styles from './OrderSheetPage.module.css'
@@ -37,7 +37,7 @@ function SheetScope({ number }: { number: string }) {
   useEffect(() => {
     if (!view) return
     if (view.payment.orderStatus !== 'PAID') sawUnpaid.current = true
-    else if (sawUnpaid.current) { sawUnpaid.current = false; setParams(old => { old.set('completed', '1'); return old }, { replace: true }) }
+    else if (sawUnpaid.current) { sawUnpaid.current = false; setParams(old => { const next = new URLSearchParams(old); next.set('completed', '1'); return next }, { replace: true }) }
   }, [view, setParams])
   useEffect(() => {
     let disposed = false; let timer: ReturnType<typeof setTimeout> | undefined; let attempts = 0
@@ -47,7 +47,6 @@ function SheetScope({ number }: { number: string }) {
         if (disposed) return
         setView(next); setLoadError('')
         if (session) {
-          rememberSheet(session.memberId, number)
           // 진행 중인 결제 요청이 있으면 그 응답이 판단한다(요청 전 조회 응답으로 새 인증을 지우지 않는다).
           if (!inFlight.current && (!['PENDING', 'PROCESSING'].includes(next.payment.orderStatus) || isDeclinedSheet(next.payment))) forgetApproval(session.memberId, number)
         }

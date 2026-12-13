@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ActivePaymentNotice } from './ActivePaymentGroup'
 import { activeCheckout } from './activeCheckout'
-import { groupOrders, itemActions, ITEM_STATUS_LABEL, type OrderGroup } from './orderGroups'
+import { groupOrders, itemActions, ITEM_STATUS_LABEL, sheetOrLegacy, type OrderGroup } from './orderGroups'
 import { OrderItemBlock, OrderItemRow, PendingActions } from './components/OrderItem'
 import { useAsync } from '../../hooks/useAsync'
 import { useApi } from '../../app/apiContext'
@@ -23,10 +23,10 @@ const CLAIM_ITEM: SheetItem['status'][] = ['CANCELLED', 'REFUNDED', 'PARTIALLY_R
 const ATTEMPT: SheetItem['status'][] = ['FAILED', 'EXPIRED']
 const SETTLED = ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED']
 
-/** 카드 한 장을 그리는 데 필요한 주문서 정보. 주문서가 없으면(예전 결제 묶음) null. */
+/** 카드 한 장을 그리는 데 필요한 주문서 정보. 주문서가 없으면(예전 결제 묶음 404) null, 그 밖의 실패는 던진다. */
 interface GroupDetail { sheet: SheetView; targets: RefundableTarget[] | null }
 async function loadGroup(api: Api, groupNumber: string): Promise<GroupDetail | null> {
-  const sheet = await api.orderSheets.get(groupNumber).catch(() => null)
+  const sheet = await sheetOrLegacy(() => api.orderSheets.get(groupNumber))
   if (!sheet) return null
   // 환불 버튼 판단은 결제가 끝난 주문서만 필요하다.
   const targets = SETTLED.includes(sheet.payment.orderStatus) ? await api.refunds.targets(groupNumber).catch(() => null) : null
@@ -54,7 +54,12 @@ function OrderListView({ claims }: { claims?: { tab: ClaimTab; setTab: (tab: Cla
   const cache = useRef(new Map<string, Promise<GroupDetail | null>>())
   const detailOf = useCallback((groupNumber: string) => {
     let detail = cache.current.get(groupNumber)
-    if (!detail) { detail = loadGroup(api, groupNumber); cache.current.set(groupNumber, detail) }
+    if (!detail) {
+      const loading = loadGroup(api, groupNumber)
+      // 404가 아닌 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
+      loading.catch(() => { if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber) })
+      cache.current.set(groupNumber, detail = loading)
+    }
     return detail
   }, [api])
   const reload = orders.reload; const reloadActive = active.reload
@@ -90,7 +95,7 @@ function OrderGroupSection({ group, detailOf, onCancel, claims }: {
   const detail = useAsync(() => group.groupNumber ? detailOf(group.groupNumber) : Promise.resolve(null), [detailOf, group.groupNumber])
   const sheet = detail.data?.sheet
   const targets = detail.data?.targets
-  // 주문서를 못 읽으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다.
+  // 주문서가 없으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다. 그 밖의 조회 실패는 기본 링크를 둔다.
   const path = detail.data === null && group.groupNumber ? `/orders/${encodeURIComponent(first.orderNumber)}` : group.path
   // 결제 시도 실패·기한 만료는 주문이 아니라 보이지 않는다. 돈이 오간 흔적(자동 취소·늦은 승인 환불)이 있으면 "주문 취소"로 남긴다.
   const moneyMoved = !!sheet && (!!sheet.payment.compensation || !!sheet.payment.refundStatus)
