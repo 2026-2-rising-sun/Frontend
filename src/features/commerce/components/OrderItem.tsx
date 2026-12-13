@@ -12,7 +12,8 @@ export function OrderItemRow({ name, image, options, quantity, amount, to, note 
   note?: string
 }) {
   return <div className={styles.row}>
-    <Thumbnail src={image} alt={name} className={styles.thumb} />
+    {/* 상품명이 바로 옆에 글자(또는 링크)로 있어 썸네일은 장식이다. */}
+    <Thumbnail src={image} alt="" className={styles.thumb} />
     <div className={styles.text}>
       <p className={styles.name}>{to ? <Link to={to}>{name}</Link> : name}</p>
       <p className={styles.meta}>{options ? `${options} / ` : ''}{quantity}개</p>

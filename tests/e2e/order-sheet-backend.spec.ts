@@ -27,8 +27,9 @@ test('실제 단건 SKU·쿠폰·인증 취소와 실패·새 결제창·202 재
     }
     await page.goto(`/order-sheets/${number}?authDoubleScenario=pending`)
     const approved=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/approval'));await page.getByRole('button',{name:'결제 인증하기',exact:true}).click();const response=await approved;expect(response.status()).toBe(202);const processing=await response.json();expect(processing.orderStatus).toBe('PROCESSING');expect(processing.processingExpiresAt).not.toBeNull();expect(processing.expiresAt).toBe(view.payment.expiresAt)
-    // 새로고침 뒤 처음 읽은 상태가 PAID면 주문 상세, 확인 중을 본 뒤 PAID가 되면 완료 화면이다.
-    await page.reload();await expect(page.getByText(/^(주문이|결제가) 완료되었어요$/)).toBeVisible({timeout:45000});expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(new Set(checkoutIds).size).toBe(3)
+    // 서버가 PAID가 된 뒤 쿼리 없는 주소로 다시 열면 처음부터 PAID라 주문 상세(상태 줄)다.
+    await expect.poll(async()=>(await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json()).payment.orderStatus,{timeout:45000}).toBe('PAID')
+    await page.goto(`/order-sheets/${number}`);await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(new Set(checkoutIds).size).toBe(3)
     const final=await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json();expect(final.payment.orderStatus).toBe('PAID');expect(final.payment.processingExpiresAt).toBe(processing.processingExpiresAt);expect(final.order.payableAmount).toBe(view.order.payableAmount)
     await page.screenshot({path:info.outputPath('direct-paid.png'),fullPage:true})
     const cancelled=await create(page);numbers.push(cancelled.order.orderNumber);const cancelResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith(`/order-sheets/${cancelled.order.orderNumber}/cancel`)&&r.request().method()==='POST');await page.getByRole('button',{name:'주문 취소',exact:true}).click();expect((await cancelResponse).status()).toBe(204);await expect(page.getByText('주문이 취소되었어요',{exact:true})).toBeVisible();expect((await page.request.get(`${api}/order-sheets/active`,{headers})).status()).toBe(204)

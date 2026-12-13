@@ -14,7 +14,6 @@ import { ActivePaymentGroup } from './ActivePaymentGroup'
 import { CouponPicker } from '../coupons/CouponPicker'
 import { requestIdentity } from './checkoutRecovery'
 import { activeCheckout } from './activeCheckout'
-import { rememberSheet } from './sheetRecovery'
 import type { CartItem } from '../../domain/ports'
 import styles from './CheckoutPage.module.css'
 export function CartCheckoutPage() {
@@ -76,7 +75,6 @@ function CartCheckoutForm({ quote, cart, couponId, onCouponChange, refresh, bloc
       const active = await activeCheckout(api)
       if (active) { pending.current.clear(); navigate(active, { replace: true }); return }
       const view = await api.orderSheets.create(input, pending.current.key)
-      rememberSheet(session.memberId, view.order.orderNumber)
       pending.current.clear()
       navigate(`/order-sheets/${encodeURIComponent(view.order.orderNumber)}`, { replace: true })
     } catch (cause) {

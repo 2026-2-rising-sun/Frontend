@@ -48,10 +48,13 @@ test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·C
     const approvalResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/payment/approval'))
     await page.getByRole('button',{name:'결제 인증하기',exact:true}).click()
     const approval=await approvalResponse
-    if(scenario==='pending'){expect(approval.status()).toBe(202);const state=await approval.json();expect(state.orderStatus).toBe('PROCESSING');expect(state.processingExpiresAt).not.toBeNull();await page.reload()}
-    // 확인 중을 본 뒤 PAID가 되면 완료 화면, 새로고침 뒤 처음부터 PAID면 주문 상세다.
-    await expect(page.getByText(/^(주문이|결제가) 완료되었어요$/)).toBeVisible({timeout:45000})
-    await page.reload();await expect(page.getByText(/^(주문이|결제가) 완료되었어요$/)).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
+    if(scenario==='pending'){expect(approval.status()).toBe(202);const state=await approval.json();expect(state.orderStatus).toBe('PROCESSING');expect(state.processingExpiresAt).not.toBeNull()
+      // 서버가 PAID가 된 뒤 쿼리 없는 주소로 다시 열면 처음부터 PAID라 주문 상세(상태 줄)다.
+      await expect.poll(async()=>(await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json()).payment.orderStatus,{timeout:45000}).toBe('PAID');await page.goto(`/order-sheets/${number}`)}
+    // 즉시 승인은 이 화면이 결제 전 상태를 본 뒤 PAID가 되어 완료 화면(?completed=1)이다.
+    const done=scenario==='pending'?'결제가 완료되었어요':'주문이 완료되었어요'
+    await expect(page.getByText(done,{exact:true})).toBeVisible({timeout:45000})
+    await page.reload();await expect(page.getByText(done,{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
     const final=await page.request.get(`${api}/order-sheets/${number}`,{headers});expect(final.status()).toBe(200);const finalView=await final.json();expect(finalView.payment.orderStatus).toBe('PAID');expect(finalView.order.payableAmount).toBe(view.order.payableAmount)
     const rows:CartProductGroupDto[]=await(await page.request.get(`${api}/cart/items`,{headers})).json();const all=rows.flatMap(g=>g.items)
     expect(all.find(i=>String(i.id)===String(first.id))).toMatchObject({quantity:4,version:first.version+2});expect(all.find(i=>String(i.id)===String(second.id))).toBeUndefined()
