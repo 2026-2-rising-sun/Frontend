@@ -26,6 +26,11 @@ export function createRefunds(request: HttpClient): RefundsPort {
       if (!cartItemIds.length || cartItemIds.length > 100 || new Set(cartItemIds).size !== cartItemIds.length || cartItemIds.some(id => !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))) throw new ApiError('VALIDATION', '환불할 상품을 선택해 주세요.')
       return mapRefund(await request<RefundDto>(path(number), { method: 'POST', headers: { 'Idempotency-Key': key }, body: { cartItemIds: cartItemIds.map(Number) } }))
     },
+    async requestItems(number, items, key) {
+      const valid = (value: string) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
+      if (!items.length || items.length > 100 || new Set(items.map(item => item.orderId)).size !== items.length || items.some(item => !valid(item.orderId) || !Number.isSafeInteger(item.quantity) || item.quantity < 1)) throw new ApiError('VALIDATION', '환불할 상품과 수량을 선택해 주세요.')
+      return mapRefund(await request<RefundDto>(path(number), { method: 'POST', headers: { 'Idempotency-Key': key }, body: { items: items.map(item => ({ orderId: Number(item.orderId), quantity: item.quantity })) } }))
+    },
     get: async (number, id) => mapRefund(await request<RefundDto>(`${path(number)}/${encodeURIComponent(id)}`)),
     async requestFull(number, key) {
       const before = await list(number)
