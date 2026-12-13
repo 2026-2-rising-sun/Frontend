@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createHttpApi } from '../src/api/http'
-import { authenticationFor, checkoutAuthentication, needsSheetRefresh, sheetMessage, type PaymentAuthentication, type SheetPayment } from '../src/domain/orderSheets'
+import { authenticationFor, checkoutAuthentication, autoCancelNote, needsSheetRefresh, sheetMessage, type PaymentAuthentication, type SheetPayment } from '../src/domain/orderSheets'
 import { activeCheckout } from '../src/features/commerce/activeCheckout'
 import { approveAuthenticatedPayment } from '../src/features/commerce/sheetApproval'
 import { savedApproval } from '../src/features/commerce/sheetRecovery'
@@ -45,7 +45,7 @@ test('UNKNOWN·환불요청은성공이나실패로확정하지않고실제환�
   assert.match(sheetMessage({...pending,orderStatus:'EXPIRED',refundStatus:'REQUESTED'}),/기다리고/)
   assert.doesNotMatch(sheetMessage({...pending,orderStatus:'EXPIRED',refundStatus:'REQUESTED'}),/완료/)
   assert.match(sheetMessage({...pending,orderStatus:'EXPIRED',refundStatus:'SUCCEEDED'}),/완료/)
-  assert.match(sheetMessage({...pending,orderStatus:'FAILED'}),/확정/)
+  assert.match(sheetMessage({...pending,orderStatus:'FAILED'}),/취소되었어요/)
 })
 
 test('네트워크 시간초과는 승인 실패로 만들거나 자동 재전송하지 않고 같은 요청 식별자를 남긴다',async()=>{
@@ -133,4 +133,21 @@ test('결제창 응답 검사: pgProvider null·모르는 값은 결제사 확�
   assert.deepEqual(checkoutAuthentication({ ...ready, pgProvider: 'MOCK_2' }, 6000, { TOSS: toss }), { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' })
   assert.deepEqual(checkoutAuthentication({ ...ready, amount: 5000 }, 6000, { TOSS: toss }), { error: '최신 결제 준비 상태를 다시 확인해 주세요.' })
   assert.deepEqual(checkoutAuthentication(ready, 6000, { TOSS: toss }), { authentication: toss, pgOrderId: 'pg-B', pgProvider: 'TOSS' })
+})
+
+test('결제 확인이 늦어 자동 취소된 주문만 따로 안내하고, 결제 시도 실패는 실패라고 말하지 않는다', () => {
+  const base = { orderNumber: 'PG-1', paymentId: 1, paymentStatus: 'UNKNOWN', pgOrderId: 'pg', pgProvider: 'TOSS', amount: 1000, expiresAt: '', processingExpiresAt: null, refundStatus: null } as const
+  const compensation = (outcome: 'SUCCEEDED' | 'NO_CHARGE' | null) => ({ requestId: 'c', status: 'COMPLETED' as const, outcome, completedAt: null })
+  assert.equal(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: null }), null)
+  assert.equal(autoCancelNote({ ...base, orderStatus: 'PAID', compensation: compensation('SUCCEEDED') }), null)
+  assert.match(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') })!, /취소했어요/)
+  assert.match(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('NO_CHARGE') })!, /없어요/)
+  assert.match(autoCancelNote({ ...base, orderStatus: 'COMPENSATION_PENDING', compensation: compensation(null) })!, /자동으로 취소해요/)
+  assert.equal(sheetMessage({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') }), '결제가 확인되지 않아 자동 취소되었어요')
+  // 늦은 승인 보상은 주문 상태가 EXPIRED·FAILED로 남는다.
+  assert.match(autoCancelNote({ ...base, orderStatus: 'EXPIRED', compensation: compensation('SUCCEEDED') })!, /취소했어요/)
+  assert.equal(sheetMessage({ ...base, orderStatus: 'EXPIRED', compensation: compensation('NO_CHARGE') }), '결제가 확인되지 않아 자동 취소되었어요')
+  assert.equal(sheetMessage({ ...base, orderStatus: 'FAILED', compensation: compensation(null) }), '결제가 확인되지 않아 자동 취소되었어요')
+  assert.equal(autoCancelNote({ ...base, orderStatus: 'EXPIRED', compensation: null }), null)
+  assert.doesNotMatch(sheetMessage({ ...base, orderStatus: 'FAILED' }), /실패/)
 })

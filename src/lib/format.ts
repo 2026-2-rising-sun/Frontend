@@ -66,3 +66,11 @@ export const formatDealTime = (iso: string) => {
   const [, month, day] = date.split('-').map(Number)
   return `${month}/${day} ${time}`
 }
+
+const orderDateFormatter = new Intl.DateTimeFormat('ko-KR', { timeZone: KST, year: '2-digit', month: '2-digit', day: '2-digit', weekday: 'short' })
+
+/** 주문 목록 날짜(한국 시간). 예: 26.12.07(월) */
+export const formatOrderDate = (iso: string) => {
+  const p = Object.fromEntries(orderDateFormatter.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
+  return `${p.year}.${p.month}.${p.day}(${p.weekday})`
+}
