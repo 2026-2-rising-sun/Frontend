@@ -60,9 +60,11 @@ function OrderListView({ claims }: { claims?: { tab: ClaimTab; setTab: (tab: Cla
     <PagedView state={orders} skeleton={<div className={styles.list}><Skeleton height={180} /><Skeleton height={180} /></div>} emptyTitle={empty}>
       {items => {
         const groups = groupOrders(items).filter(show)
+        const none = <ResultState type="empty" title={empty} message={orders.hasNext ? '이전 주문은 더 보기로 확인할 수 있어요.' : undefined} />
+        // 결제 시도 카드는 주문서를 읽은 뒤에야 숨겨진다. 카드가 모두 숨으면 목록이 비어 CSS(:empty)로 빈 화면을 보인다.
         return groups.length
-          ? <ul className={styles.list}>{groups.map(group => <OrderGroupSection key={group.key} group={group} sheetOf={sheetOf} onCancel={cancel} claims={!!claims} />)}</ul>
-          : <ResultState type="empty" title={empty} message={orders.hasNext ? '이전 주문은 더 보기로 확인할 수 있어요.' : undefined} />
+          ? <><ul className={styles.list}>{groups.map(group => <OrderGroupSection key={group.key} group={group} sheetOf={sheetOf} onCancel={cancel} claims={!!claims} />)}</ul><div className={styles.whenEmpty}>{none}</div></>
+          : none
       }}
     </PagedView>
   </PageContainer>
