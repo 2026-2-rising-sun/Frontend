@@ -95,7 +95,7 @@ function SheetScope({ number }: { number: string }) {
   const payment = view?.payment; const saved = session ? savedApproval(session.memberId, number) : null
   const pendingApproval = saved?.pgOrderId === payment?.pgOrderId && saved?.amount === payment?.amount ? saved : null
   // 결제가 끝난 주문서는 완료·상세 화면. 늦은 승인 환불(refundStatus) 안내는 기존 화면이 맡는다.
-  if (view && payment && SETTLED.includes(payment.orderStatus) && !payment.refundStatus) return <SettledSheet view={view} completed={completed} warning={error || loadError} />
+  if (view && payment && SETTLED.includes(payment.orderStatus) && !payment.refundStatus) return <SettledSheet view={view} completed={completed} warning={error || loadError} reload={reload} />
   const paying = !payment || payment.orderStatus === 'PENDING' || payment.orderStatus === 'PROCESSING'
   return <PageContainer narrow><h1 className="t-h1">{paying ? '주문 결제' : '주문 상세'}</h1>
     {(error || loadError) && <Alert type="warning" title="요청 결과를 확인해 주세요">{error || loadError}</Alert>}

@@ -61,5 +61,7 @@
 .payment dd { margin: 0; }
 .paymentTotal { padding-top: var(--space-3); border-top: 1px solid var(--border-default); font: 700 18px/26px var(--font-sans); }
 .paymentTotal dt { color: var(--text-primary); }
+.blockHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.refund { display: flex; flex-direction: column; gap: var(--space-2); }
 .couponName { font-size: 12px; }
 .orderNumber { padding-top: var(--space-6); border-top: 1px solid var(--border-default); }
