@@ -82,6 +82,8 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
   - 만료(PENDING TTL 10분)는 E2E에서 하지 않고 `tests/orderSheets.test.ts`에서 문구와 조회 중지만 확인한다.
   - `pk-slow`·`pk-5xx`·`pk-mismatch`는 Infra#122 가짜 토스가 필요하다.
 - `payment/order-screens.spec.ts`(#117): 결제 대기 주문의 마이페이지 "진행 중 주문"·나의 쇼핑 메뉴 → 주문 내역 맨 위 안내·카드의 "이어서 결제 / 주문 취소" → 취소 확인 → 주문 내역에서 사라지고 취소·환불 내역 "취소" 탭에 "주문 취소". `pk-mismatch`로 FAILED(보상·환불 흔적 없음)가 된 주문서는 주문 내역·취소·환불 내역에 카드가 없다.
+- `payment/item-refunds.spec.ts`(#89): `seller@local.test`가 3,000원 쿠폰을 만들고 새 구매자가 2개를 쿠폰과 함께 결제 → 주문 상세 "환불 요청" 펼침에서 1개(예상 29,990원·"이번 환불로는 쿠폰이 돌아오지 않아요.") → 환불 내역 "환불 완료"·상태 줄 "일부 금액이 환불되었어요"·"2개 (1개 환불)"·서버 `PARTIALLY_REFUNDED` → 취소·환불 내역 "환불" 탭 부분 환불 카드 → 남은 1개(26,990원·"이번 환불이 완료되면 쿠폰이 돌아와요.") → "사용한 쿠폰이 쿠폰함으로 돌아왔어요."·`GET /v1/me/coupons` AVAILABLE → 환불 상세 → "환불" 탭 환불 완료 카드.
+  - 7일 지난 주문: 이 테스트가 만든 주문서의 `order_payment_relay.approved_at`만 8일 앞으로 옮긴다(`tests/e2e/support/localDb.ts`, `docker exec <E2E_POSTGRES_CONTAINER, 기본 shoppinglive-postgres> psql -U "$POSTGRES_USER" -d commercecore`). 비밀번호를 쓰지 않고 다른 행은 바꾸지 않는다.
 - `payment/mock2.spec.ts`(#111)는 토스 장애 → MOCK_2 결제 → 장애 해제 → TOSS 복귀를 확인한다.
   - 준비: Payment를 `PAYMENT_PG_MOCK2_BASE_URL=http://localhost:59081`, `PAYMENT_PG_MOCK2_SECRET_KEY=local-mock-secret`와 함께 띄운다(3단계). 없으면 서킷이 열려도 결제창이 MOCK_2가 되지 않아 실패한다.
   - 흐름: 화면 구매자의 주문서를 먼저 만든 뒤, 토스 Mock WireMock admin(`127.0.0.1:59080/__admin`, `E2E_TOSS_MOCK_ADMIN_URL`로 변경 가능)에 우선순위 1 503 stub(`metadata.e2e = frontend-111-mock2`)을 넣는다. 새 구매자들로 API 승인을 보내 결제창이 MOCK_2가 될 때까지 실패시킨다(Payment `pgToss` 서킷 CLOSED→OPEN). 화면 구매자가 결제하면 결제창 `pgProvider` MOCK_2 → "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면 → 결제(`mock2-<uuid>` 키) → payment-return 콜백 → 승인 → "결제가 완료되었어요", 서버 PAID·APPROVED·MOCK_2. stub을 지운 뒤 새 결제창이 TOSS로 돌아오고 그 결제창 승인이 PAID·TOSS인지 확인한다.
