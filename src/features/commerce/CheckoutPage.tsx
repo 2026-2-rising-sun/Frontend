@@ -5,7 +5,6 @@ import { AsyncView } from '../../components/AsyncView'
 import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, Checkbox, Input, QuantityStepper, Skeleton } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
-import { rememberSheet } from './sheetRecovery'
 import { activeCheckout } from './activeCheckout'
 import { requestIdentity } from './checkoutRecovery'
 import { ActivePaymentGroup } from './ActivePaymentGroup'
@@ -60,7 +59,6 @@ function CheckoutForm({ product, initialQuantity, cartItemId }: { product: Pick<
       const active = await activeCheckout(api)
       if (active) { identity.clear(); navigate(active, { replace: true }); return }
       const view = await api.orderSheets.create(input, identity.key)
-      rememberSheet(session.memberId, view.order.orderNumber)
       identity.clear()
       navigate(`/order-sheets/${encodeURIComponent(view.order.orderNumber)}`, { replace: true })
     } catch (cause) {
