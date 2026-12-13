@@ -88,8 +88,8 @@ test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제�
   const body = (await approval).postDataJSON()
   expect(body).toMatchObject({ pgOrderId: opening.pgOrderId, amount: opening.amount })
   expect(body.paymentKey).toMatch(/^mock2-/)
-  await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
-  await expect(page).toHaveURL(new RegExp(`/order-sheets/${sheet}$`))
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page).toHaveURL(new RegExp(`/order-sheets/${sheet}\\?completed=1$`))
   const token = (await (await request.post('/api/member/v1/auth/login', { data: { email, password } })).json()).data.accessToken
   const server = (await (await request.get(`${core}/order-sheets/${sheet}`, { headers: { Authorization: `Bearer ${token}` } })).json()).payment
   expect(server).toMatchObject({ orderStatus: 'PAID', paymentStatus: 'APPROVED', pgProvider: 'MOCK_2' })

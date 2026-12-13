@@ -72,15 +72,16 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
 - `payment/order-sheet-payment.spec.ts`(#109)는 시나리오마다 새 구매자로 바로 구매 주문서를 만든다.
   | 시나리오 | 확인 |
   |---|---|
-  | 상품 상세 → 바로 구매 | "결제가 완료되었어요", 서버 PAID·APPROVED·`pgProvider` TOSS, 승인 1회 |
+  | 상품 상세 → 바로 구매 | 완료 화면 "주문이 완료되었어요"(`?completed=1`, 상태 줄 없음) → "주문 상세 보기" → 주문 상세 상태 줄 "결제가 완료되었어요"·맨 아래 주문번호(복사 버튼 없음), 서버 PAID·APPROVED·`pgProvider` TOSS, 승인 1회 |
   | 쿠폰 | `seller@local.test`(비밀번호 `seller`, Member `local` 기본 계정)가 상품에 1000원 쿠폰을 만들고 구매자가 API로 받는다. 결제창·승인 금액 = 할인 후 금액, 서버 PAID |
   | `pk-decline` → 다시 결제 | "카드 승인이 거절됐어요. 다시 결제해 주세요.", "같은 인증 결과로 승인 다시 확인" 없음, sessionStorage의 인증 결과·승인 키 삭제(새로고침 뒤도), 서버 PENDING·DECLINED → 기본 키로 다시 결제 → PAID. 결제창 2회, 승인 2회, 승인 키와 pgOrderId가 서로 다름 |
   | 인증 취소(`outcome: 'cancelled'`) | 승인 요청 0회, 서버 PENDING |
   | 결제 전 주문 취소 | 서버 CANCELLED, "주문이 취소되었어요" |
   | `pk-slow`, `pk-5xx` | 승인 202·PROCESSING → "결제 결과를 확인하고 있어요" → PAID |
-  | `pk-mismatch` | 서버가 최종 상태(2026-12-11 실행에서 FAILED·CANCELED)에 닿을 때까지 조회한 뒤 화면 제목이 `sheetMessage(서버 상태)`("결제 실패가 확정되었어요")와 같은지 확인 |
+  | `pk-mismatch` | 서버가 최종 상태(2026-12-11 실행에서 FAILED·CANCELED)에 닿을 때까지 조회한 뒤 화면 제목이 `sheetMessage(서버 상태)`("결제가 완료되지 않아 주문이 취소되었어요")와 같은지 확인 |
   - 만료(PENDING TTL 10분)는 E2E에서 하지 않고 `tests/orderSheets.test.ts`에서 문구와 조회 중지만 확인한다.
   - `pk-slow`·`pk-5xx`·`pk-mismatch`는 Infra#122 가짜 토스가 필요하다.
+- `payment/order-screens.spec.ts`(#117): 결제 대기 주문의 마이페이지 "진행 중 주문"·나의 쇼핑 메뉴 → 주문 내역 맨 위 안내·카드의 "이어서 결제 / 주문 취소" → 취소 확인 → 주문 내역에서 사라지고 취소·환불 내역 "취소" 탭에 "주문 취소". `pk-mismatch`로 FAILED(보상·환불 흔적 없음)가 된 주문서는 주문 내역·취소·환불 내역에 카드가 없다.
 - `payment/mock2.spec.ts`(#111)는 토스 장애 → MOCK_2 결제 → 장애 해제 → TOSS 복귀를 확인한다.
   - 준비: Payment를 `PAYMENT_PG_MOCK2_BASE_URL=http://localhost:59081`, `PAYMENT_PG_MOCK2_SECRET_KEY=local-mock-secret`와 함께 띄운다(3단계). 없으면 서킷이 열려도 결제창이 MOCK_2가 되지 않아 실패한다.
   - 흐름: 화면 구매자의 주문서를 먼저 만든 뒤, 토스 Mock WireMock admin(`127.0.0.1:59080/__admin`, `E2E_TOSS_MOCK_ADMIN_URL`로 변경 가능)에 우선순위 1 503 stub(`metadata.e2e = frontend-111-mock2`)을 넣는다. 새 구매자들로 API 승인을 보내 결제창이 MOCK_2가 될 때까지 실패시킨다(Payment `pgToss` 서킷 CLOSED→OPEN). 화면 구매자가 결제하면 결제창 `pgProvider` MOCK_2 → "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면 → 결제(`mock2-<uuid>` 키) → payment-return 콜백 → 승인 → "결제가 완료되었어요", 서버 PAID·APPROVED·MOCK_2. stub을 지운 뒤 새 결제창이 TOSS로 돌아오고 그 결제창 승인이 PAID·TOSS인지 확인한다.

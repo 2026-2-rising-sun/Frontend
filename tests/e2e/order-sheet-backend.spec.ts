@@ -27,7 +27,8 @@ test('실제 단건 SKU·쿠폰·인증 취소와 실패·새 결제창·202 재
     }
     await page.goto(`/order-sheets/${number}?authDoubleScenario=pending`)
     const approved=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/approval'));await page.getByRole('button',{name:'결제 인증하기',exact:true}).click();const response=await approved;expect(response.status()).toBe(202);const processing=await response.json();expect(processing.orderStatus).toBe('PROCESSING');expect(processing.processingExpiresAt).not.toBeNull();expect(processing.expiresAt).toBe(view.payment.expiresAt)
-    await page.reload();await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible({timeout:45000});expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(new Set(checkoutIds).size).toBe(3)
+    // 새로고침 뒤 처음 읽은 상태가 PAID면 주문 상세, 확인 중을 본 뒤 PAID가 되면 완료 화면이다.
+    await page.reload();await expect(page.getByText(/^(주문이|결제가) 완료되었어요$/)).toBeVisible({timeout:45000});expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(new Set(checkoutIds).size).toBe(3)
     const final=await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json();expect(final.payment.orderStatus).toBe('PAID');expect(final.payment.processingExpiresAt).toBe(processing.processingExpiresAt);expect(final.order.payableAmount).toBe(view.order.payableAmount)
     await page.screenshot({path:info.outputPath('direct-paid.png'),fullPage:true})
     const cancelled=await create(page);numbers.push(cancelled.order.orderNumber);const cancelResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith(`/order-sheets/${cancelled.order.orderNumber}/cancel`)&&r.request().method()==='POST');await page.getByRole('button',{name:'주문 취소',exact:true}).click();expect((await cancelResponse).status()).toBe(204);await expect(page.getByText('주문이 취소되었어요',{exact:true})).toBeVisible();expect((await page.request.get(`${api}/order-sheets/active`,{headers})).status()).toBe(204)
@@ -101,11 +102,11 @@ test('실 위젯 provider 소스와 SDK인터페이스 대역의 콜백을 실�
     },{memberId:member.data.memberId,number,pgOrderId:ready.pgOrderId,amount:ready.amount})
     await expect(page.getByRole('dialog',{name:'결제 수단 선택'})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(0)
     const approved=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/approval'));await page.getByRole('button',{name:'선택한 수단으로 인증',exact:true}).click();const response=await approved;expect(response.status()).toBe(202);const processing=await response.json();expect(processing.orderStatus).toBe('PROCESSING')
-    await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible({timeout:45000});expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(externalSdkRequests).toBe(0);expect(calls.every(c=>!c.referer.includes('paymentKey'))).toBe(true)
+    await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible({timeout:45000});expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1);expect(externalSdkRequests).toBe(0);expect(calls.every(c=>!c.referer.includes('paymentKey'))).toBe(true)
     const final=await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json();expect(final.payment.orderStatus).toBe('PAID');expect(final.payment.processingExpiresAt).toBe(processing.processingExpiresAt);expect(page.url()).not.toContain('paymentKey')
     const sdkCalls=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('SDK_INTERFACE_DOUBLE:real-calls')??'[]'));expect(sdkCalls).toEqual(['setAmount','renderPaymentMethods','renderAgreement','requestPayment'])
     await page.screenshot({path:info.outputPath('widget-callback-paid.png'),fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:info.outputPath('widget-callback-paid-mobile.png'),fullPage:true})
-    await page.reload();await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
+    await page.reload();await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
     await writeFile(info.outputPath('widget-callback-real-evidence.json'),JSON.stringify({backendSha,frontendSha,created,ready,processing,final,calls,sdkCalls,sdkBinaryExecuted:false,sdkInterfaceDouble:true,authentication:'PG_AUTH_DOUBLE',realPg:false},null,2))
   }finally{const v=await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json();if(v.payment.orderStatus==='PENDING')expect((await page.request.post(`${api}/order-sheets/${number}/cancel`,{headers})).status()).toBe(204)}
 })
