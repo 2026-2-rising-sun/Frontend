@@ -29,7 +29,7 @@ import { SellerProductCreatePage } from '../features/seller/SellerProductCreateP
 import { SellerProductEditPage } from '../features/seller/SellerProductEditPage'
 import { SellerProductListPage } from '../features/seller/SellerProductListPage'
 import { CheckoutPage } from '../features/commerce/CheckoutPage'
-import { OrderLookupPage } from '../features/commerce/OrderLookupPage'
+import { OrderClaimsPage, OrderLookupPage } from '../features/commerce/OrderLookupPage'
 import { OrderResultPage } from '../features/commerce/OrderResultPage'
 import { HomePage } from '../features/home/HomePage'
 import { LiveListPage } from '../features/live/LiveListPage'
@@ -87,6 +87,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="payment-groups/:groupNumber" element={<RequireSession><PaymentGroupPage /></RequireSession>} />
             <Route path="checkout" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="orders/lookup" element={<RequireSession><OrderLookupPage /></RequireSession>} />
+            <Route path="orders/claims" element={<RequireSession><OrderClaimsPage /></RequireSession>} />
             <Route path="orders/:orderNumber" element={<RequireSession><OrderResultPage /></RequireSession>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
