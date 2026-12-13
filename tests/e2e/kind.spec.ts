@@ -139,7 +139,7 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
   await page.getByRole('button', { name: '통합 주문 만들기', exact: true }).click()
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
-  await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
   const groupNumber = decodeURIComponent(new URL(page.url()).pathname.split('/').pop()!)
   const token = await bearer(request, 'user')
   const groupResponse = await request.get(`/api/commercecore/v1/order-sheets/${encodeURIComponent(groupNumber)}`, { headers: token }); expect(groupResponse.ok()).toBeTruthy()
@@ -150,7 +150,7 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
   const order = await saved.json(); expect(order.quantity).toBe(2); expect(order.totalAmount).toBe(20000); expect(order.status).toBe('PAID')
   const cart = await request.get('/api/commercecore/v1/cart/items', { headers: token }); expect((await cart.json()).some((item: { productId: number }) => item.productId === Number(productId))).toBeFalsy()
   await page.getByRole('link', { name: '마이페이지', exact: true }).filter({ visible: true }).first().click()
-  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /내 주문/ }).click(); await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
+  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click(); await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
 })
 
 
@@ -159,9 +159,9 @@ test('통합: 기존 직접 주문의 소유권과 결제 전 취소를 확인�
   const response = await request.post('/api/commercecore/v1/orders', { headers: { ...headers, 'X-Idempotency-Key': randomUUID() }, data: { productId: Number(f.productId), quantity: 1, buyerName: '유저', buyerPhone: '01012345678', expectedTotalAmount: 10000 } }); expect(response.ok()).toBeTruthy()
   const pending = await response.json()
   const unauthorized = await request.get(`/api/commercecore/v1/orders/${pending.orderNumber}`, { headers: f.headers }); expect(unauthorized.status()).toBe(404)
-  await login(page); await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /내 주문/ }).click()
+  await login(page); await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
   await page.getByRole('link', { name: f.name, exact: true }).click()
-  await page.getByRole('link', { name: '통합 결제 확인', exact: true }).click()
+  await page.getByRole('link', { name: '주문 상세 보기', exact: true }).click()
   await page.getByRole('button', { name: '전체 주문 취소', exact: true }).click(); await expect(page.getByText('주문이 취소되었어요', { exact: true })).toBeVisible()
   const saved = await request.get(`/api/commercecore/v1/orders/${pending.orderNumber}`, { headers }); expect((await saved.json()).status).toBe('CANCELLED')
 })
@@ -179,7 +179,7 @@ test('통합: 직접 구매는 견적대로 주문서를 생성하고 인증 후
   await page.getByRole('button', { name: '결제하기', exact: true }).click()
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
-  await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
   const number = new URL(page.url()).pathname.split('/').pop()!
   const saved = await request.get(`/api/commercecore/v1/order-sheets/${number}`, { headers: await bearer(request, 'user') })
   const group = await saved.json(); expect(group.order.items).toHaveLength(1)
@@ -222,10 +222,10 @@ test('실제 API: 두 상품을 한 번 결제하고 새로고침 후 주문·�
   let paymentStarts = 0
   page.on('request', req => { if (req.method() === 'POST' && /\/order-sheets\/[^/]+\/payment\/approval$/.test(req.url())) paymentStarts++ })
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
-  await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
   const number = new URL(page.url()).pathname.split('/').pop()!
   await page.reload()
-  await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
   const response = await request.get(`/api/commercecore/v1/order-sheets/${number}`, { headers })
   expect(response.ok()).toBeTruthy()
   const group = await response.json()
