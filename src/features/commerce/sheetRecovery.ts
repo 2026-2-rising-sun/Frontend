@@ -5,8 +5,6 @@ function write(key: string, value: string | null) {
   if (value === null) memory.delete(key); else memory.set(key, value)
   try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value) } catch { /* 회원별 메모리로 복구한다 */ }
 }
-export const recentSheet = (member: string) => read(`sheet:${member}:recent`)
-export const rememberSheet = (member: string, number: string) => write(`sheet:${member}:recent`, number)
 export function savedApproval(member: string, number: string): AuthenticatedPayment | null {
   try { return JSON.parse(read(`sheet:${member}:${number}:approval`) ?? 'null') } catch { return null }
 }

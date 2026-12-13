@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ActivePaymentNotice } from './ActivePaymentGroup'
 import { activeCheckout } from './activeCheckout'
-import { groupOrders, itemActions, ITEM_STATUS_LABEL, type OrderGroup } from './orderGroups'
+import { groupOrders, itemActions, ITEM_STATUS_LABEL, sheetOrLegacy, type OrderGroup } from './orderGroups'
 import { OrderItemBlock, OrderItemRow, PendingActions } from './components/OrderItem'
 import { useAsync } from '../../hooks/useAsync'
 import { useApi } from '../../app/apiContext'
@@ -41,7 +41,12 @@ function OrderListView({ claims }: { claims?: { tab: ClaimTab; setTab: (tab: Cla
   const cache = useRef(new Map<string, Promise<SheetView | null>>())
   const sheetOf = useCallback((groupNumber: string) => {
     let sheet = cache.current.get(groupNumber)
-    if (!sheet) { sheet = api.orderSheets.get(groupNumber).catch(() => null); cache.current.set(groupNumber, sheet) }
+    if (!sheet) {
+      const loading = sheetOrLegacy(() => api.orderSheets.get(groupNumber))
+      // 404가 아닌 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
+      loading.catch(() => { if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber) })
+      cache.current.set(groupNumber, sheet = loading)
+    }
     return sheet
   }, [api])
   const reload = orders.reload; const reloadActive = active.reload
@@ -76,7 +81,7 @@ function OrderGroupSection({ group, sheetOf, onCancel, claims }: {
   const [first] = group.orders
   const detail = useAsync(() => group.groupNumber ? sheetOf(group.groupNumber) : Promise.resolve(null), [sheetOf, group.groupNumber])
   const sheet = detail.data
-  // 주문서를 못 읽으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다.
+  // 주문서가 없으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다. 그 밖의 조회 실패는 기본 링크를 둔다.
   const path = detail.data === null && group.groupNumber ? `/orders/${encodeURIComponent(first.orderNumber)}` : group.path
   // 결제 시도 실패·기한 만료는 주문이 아니라 보이지 않는다. 돈이 오간 흔적(자동 취소·늦은 승인 환불)이 있으면 "주문 취소"로 남긴다.
   const moneyMoved = !!sheet && (!!sheet.payment.compensation || !!sheet.payment.refundStatus)
