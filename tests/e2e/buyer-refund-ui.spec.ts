@@ -24,7 +24,7 @@ async function fixtures(page: Page, get: (path: string) => Promise<unknown>) {
   })
 }
 
-test('직접 링크는 로그인 후 복귀하고 내역 링크와 모바일 상세를 제공한다', async ({ page }) => {
+test('직접 링크는 로그인 후 복귀하고 주문 상세 링크와 모바일 상세를 제공한다', async ({ page }) => {
   await fixtures(page, async () => refund())
   await page.goto('/payment-groups/PG-R/refunds/42')
   await expect(page).toHaveURL(/\/login$/)
@@ -32,12 +32,18 @@ test('직접 링크는 로그인 후 복귀하고 내역 링크와 모바일 상
   await expect(page).toHaveURL(/PG-R\/refunds\/42$/)
   await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByText('검증 상품 · 1개')).toBeVisible()
+  // 신청일·주문번호·환불 상품·금액, 내부 번호(결제 묶음·환불 번호)는 보이지 않는다.
+  await expect(page.getByText('26.10.17(토) 신청', { exact: true })).toBeVisible()
+  await expect(page.getByText('PG-R', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '환불 상품 1개' })).toBeVisible()
+  await expect(page.getByText('검증 상품', { exact: true })).toBeVisible()
+  await expect(page.getByText('1개', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '재구매', exact: true })).toHaveAttribute('href', '/products/4')
+  await expect(page.getByText(/결제 묶음|환불 번호/)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '← 결제·환불 내역' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: 'test-artifacts/buyer-refund-detail-mobile.png', fullPage: true })
-  await page.getByRole('link', { name: '← 결제·환불 내역' }).click()
-  await page.getByRole('link', { name: '환불 42 상세 보기' }).click()
-  await expect(page).toHaveURL(/PG-R\/refunds\/42$/)
+  await expect(page.getByRole('link', { name: '주문 상세', exact: true })).toHaveAttribute('href', '/order-sheets/PG-R')
 })
 
 test('느린 자동 갱신을 중복하지 않고 실패 후 복구하며 완료되면 갱신을 멈춘다', async ({ page }) => {
@@ -69,7 +75,7 @@ for (const code of [403, 404]) {
     await expect(page.getByRole('heading', { name: '환불 완료', exact: true })).toBeVisible()
     await page.goto('/payment-groups/PG-R/refunds/99')
     await expect(page.getByText(code === 404 ? '찾을 수 없어요' : '불러오지 못했어요', { exact: true })).toBeVisible()
-    await expect(page.getByText('검증 상품 · 1개')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: '← 결제·환불 내역' })).toBeVisible()
+    await expect(page.getByText('검증 상품', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
   })
 }
