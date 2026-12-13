@@ -98,6 +98,13 @@ test('주문 전 수량을 고른 경우만 전체 환불로 본다(이미 환�
   assert.equal(isFullRefund([a, done], { 1: 2 }), true)
   assert.equal(isFullRefund([a, expired], { 1: 2 }), false)
   assert.equal(isFullRefund([a], {}), false)
+  // 처리 중(보류) 수량은 남은 수량에서 빠지지만 아직 환불 완료가 아니라 전체가 아니다.
+  const held = target({ orderId: '5', quantity: 2, refundableQuantity: 1, succeededQuantity: 0 })
+  assert.equal(isFullRefund([held], { 5: 1 }), false)
+  // 완료 1 + 이번 1 = 주문 2면 전체
+  const half = target({ orderId: '6', quantity: 2, refundableQuantity: 1, succeededQuantity: 1 })
+  assert.equal(isFullRefund([half], { 6: 1 }), true)
+  assert.equal(isFullRefund([half, target({ orderId: '7', quantity: 1, refundableQuantity: 0, succeededQuantity: 1, refundable: false })], { 6: 1 }), true)
 })
 
 test('쿠폰 안내 문구는 쿠폰 사용 여부·선택·쿠폰 상태에 맞춰 고른다', () => {

@@ -73,7 +73,7 @@ export function itemActions(item: Pick<SheetItem, 'status'>, target?: Refundable
 /** 이 항목의 환불: 처리 중인 것이 있으면 그것, 없으면 가장 최근 것. 옛 완료 건이 새 처리 중 건을 가리지 않게 한다. */
 export function itemRefund(history: Refund[] | undefined, orderItemId: number): Refund | undefined {
   const mine = (history ?? []).filter(refund => refund.targets.some(target => target.orderId === String(orderItemId)))
-  const latest = (list: Refund[]) => list.reduce<Refund | undefined>((last, refund) => !last || refund.requestedAt > last.requestedAt ? refund : last, undefined)
+  const latest = (list: Refund[]) => list.reduce<Refund | undefined>((last, refund) => !last || Date.parse(refund.requestedAt) > Date.parse(last.requestedAt) ? refund : last, undefined)
   return latest(mine.filter(refundPending)) ?? latest(mine)
 }
 
@@ -85,12 +85,17 @@ export function refundEstimate(target: RefundableTarget, quantity: number) {
 }
 
 /**
- * 이번 선택이 주문 전체의 남은 수량을 모두 환불하는지. 쿠폰은 주문 전 수량 환불이 성공했을 때만 돌아온다.
- * 이미 환불돼 남은 수량이 0인 항목은 채운 것으로 본다. 환불할 수 없는데 남은 수량이 있으면(기간 지남 등) 전체가 아니다.
+ * 이번 선택이 끝나면 주문 전 수량이 환불 완료되는지. 쿠폰은 주문 전 수량 환불이 성공했을 때만 돌아온다.
+ * 항목마다 환불 완료 수량(succeededQuantity) + 이번 선택 수량 ≥ 주문 수량이어야 한다. refundableQuantity는 처리 중(보류) 수량도 빠진 값이라 쓰지 않는다.
+ * succeededQuantity가 없는 예전 응답은 남은 수량을 모두 골랐는지로 판단한다.
  */
 export function isFullRefund(targets: RefundableTarget[], selected: Record<string, number>) {
-  const remaining = (target: RefundableTarget) => target.refundableQuantity ?? (target.refundable ? target.quantity : 0)
-  return Object.values(selected).some(quantity => quantity > 0) && targets.every(target => (selected[target.orderId] ?? 0) >= remaining(target))
+  const done = (target: RefundableTarget) => {
+    const picked = selected[target.orderId] ?? 0
+    if (target.succeededQuantity !== undefined) return target.succeededQuantity + picked >= target.quantity
+    return picked >= (target.refundableQuantity ?? (target.refundable ? target.quantity : 0))
+  }
+  return Object.values(selected).some(quantity => quantity > 0) && targets.every(done)
 }
 
 /** 환불 요청 펼침에서 예상 환불 금액 아래 한 줄. 쿠폰을 안 쓴 주문이면 null. */

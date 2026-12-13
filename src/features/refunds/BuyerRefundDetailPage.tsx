@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
@@ -11,6 +11,7 @@ import { useSession } from '../auth/useSession'
 import { ActionRow, OrderItemRow } from '../commerce/components/OrderItem'
 import { OrderNumber } from '../commerce/components/OrderNumber'
 import { CouponReturnNotice } from '../commerce/components/CouponReturnNotice'
+import { useOrderCoupon } from '../commerce/useOrderCoupon'
 import styles from './refunds.module.css'
 
 export function BuyerRefundDetailPage() {
@@ -24,8 +25,11 @@ function BuyerRefundDetail({ groupNumber, refundId }: { groupNumber: string; ref
   const refund = useAsync(() => api.refunds.get(groupNumber, refundId), [api, groupNumber, refundId])
   // 환불 응답에는 이미지·옵션이 없어 주문서 항목(orderItemId = 환불 대상 orderId)에서 가져온다. 못 읽으면 기본 이미지.
   const sheet = useAsync(() => api.orderSheets.get(groupNumber).catch(() => null), [api, groupNumber])
+  const { coupon, reload: reloadCoupon } = useOrderCoupon(sheet.data?.order.couponId ?? null)
   const pending = refund.data ? refundPending(refund.data) : false
-  const reload = refund.reload
+  const reloadRefund = refund.reload; const reloadSheet = sheet.reload
+  // 환불을 다시 읽을 때 주문서·쿠폰도 다시 읽는다(환불 완료 뒤 주문서 상태·쿠폰 복원이 늦게 반영된다).
+  const reload = useCallback(() => { reloadRefund(); reloadSheet(); reloadCoupon() }, [reloadRefund, reloadSheet, reloadCoupon])
   useEffect(() => {
     if (!pending || refund.loading) return
     const timer = setTimeout(reload, 3000)
@@ -34,7 +38,7 @@ function BuyerRefundDetail({ groupNumber, refundId }: { groupNumber: string; ref
   return <PageContainer narrow>
     <h1 className="t-h1">환불 상세</h1>
     {refund.error && refund.data && <Alert type="warning" title="최신 환불 상태를 확인하지 못했어요">마지막으로 확인한 결과입니다. 다시 조회해 주세요.</Alert>}
-    <AsyncView state={refund} skeleton={<Skeleton height={240} />}>{value => <article className={styles.detail} aria-label={`환불 ${value.id}`}>
+    <AsyncView state={refund} skeleton={<Skeleton height={240} />}>{value => <article className={styles.detail}>
       <div className={styles.detailHeader}>
         <div className={styles.detailMeta}>
           <p className={styles.detailDate}>{formatOrderDate(value.requestedAt)} 신청</p>
@@ -43,7 +47,7 @@ function BuyerRefundDetail({ groupNumber, refundId }: { groupNumber: string; ref
         <Link to={`/order-sheets/${encodeURIComponent(groupNumber)}`} className={styles.detailLink}>주문 상세</Link>
       </div>
       <h2 className="t-h3">{REFUND_STATUS_LABEL[value.status]}</h2>
-      {sheet.data && <CouponReturnNotice sheetStatus={sheet.data.payment.orderStatus} couponId={sheet.data.order.couponId} />}
+      {sheet.data && <CouponReturnNotice sheetStatus={sheet.data.payment.orderStatus} couponId={sheet.data.order.couponId} coupon={coupon} />}
       {value.status === 'FAILED' && <Alert type="warning" title="환불이 완료되지 않았어요">주문 상세에서 환불 가능 여부를 다시 확인해 주세요.</Alert>}
 
       <section className={styles.detailBlock} aria-labelledby="refund-items-heading">

@@ -69,7 +69,8 @@ test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크�
   await page.getByRole('link', { name: `환불 ${refund.id} 상세 보기`, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/refunds/${refund.id}$`))
   await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
-  const card = page.getByRole('article', { name: `환불 ${refund.id}`, exact: true })
+  // 환불 상세는 내부 환불 id를 접근성 이름에도 쓰지 않는다.
+  const card = page.getByRole('main').getByRole('article')
   await expect(card).toContainText(f.name)
   await expect(card).toContainText('1,200원')
   await page.reload()
