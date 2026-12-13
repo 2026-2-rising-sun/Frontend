@@ -33,7 +33,7 @@ export function ItemRefundRequest({ groupNumber, targets, history, initial, disa
   const [failure, setFailure] = useState('')
   const inFlight = useRef(false)
   const chosen = options.filter(target => selected[target.orderId])
-  const couponNote = couponRefundNote(hasCoupon, isFullRefund(targets, selected))
+  const couponNote = chosen.length ? couponRefundNote(hasCoupon, isFullRefund(targets, selected)) : null
   const amount = chosen.reduce((sum, target) => sum + refundEstimate(target, selected[target.orderId]), 0)
   const select = (target: RefundableTarget, quantity: number | null) => {
     setConfirming(false)
