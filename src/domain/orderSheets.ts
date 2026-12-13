@@ -24,6 +24,8 @@ export interface OrderSheet {
   orderNumber: string; status: SheetStatus; failureReason: string | null; totalAmount: number
   discountAmount: number; payableAmount: number; expiresAt: string; processingExpiresAt: string | null
   paymentId: number | null; couponId: string | null; couponOrderItemId: number | null; items: SheetItem[]
+  /** 주문 일시. Backend#508 머지 전 응답에는 없다. */
+  createdAt?: string
 }
 export interface SheetView { order: OrderSheet; payment: SheetPayment }
 export type SheetInput = ({ items: { skuId: string; quantity: number }[]; cartItems?: never } | { cartItems: CartSelection[]; items?: never }) & {
@@ -59,15 +61,27 @@ export function checkoutAuthentication(ready: SheetPayment, payableAmount: numbe
   if (!authentication) return { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' }
   return { authentication, pgOrderId: ready.pgOrderId, pgProvider: ready.pgProvider }
 }
-const SHEET_MESSAGE: Record<SheetStatus, string> = { PENDING: '결제 인증을 진행해 주세요', PROCESSING: '결제 결과를 확인하고 있어요', PAID: '결제가 완료되었어요', FAILED: '결제 실패가 확정되었어요', EXPIRED: '주문 기한이 지났어요', CANCELLED: '주문이 취소되었어요', REFUNDED: '환불이 완료되었어요', PARTIALLY_REFUNDED: '일부 금액이 환불되었어요', CANCEL_PENDING: '주문 취소를 처리하고 있어요', COMPENSATION_PENDING: '결제 확인이 늦어 자동 취소하고 있어요' }
+const SHEET_MESSAGE: Record<SheetStatus, string> = { PENDING: '결제 인증을 진행해 주세요', PROCESSING: '결제 결과를 확인하고 있어요', PAID: '결제가 완료되었어요', FAILED: '결제가 완료되지 않아 주문이 취소되었어요', EXPIRED: '주문 기한이 지났어요', CANCELLED: '주문이 취소되었어요', REFUNDED: '환불이 완료되었어요', PARTIALLY_REFUNDED: '일부 금액이 환불되었어요', CANCEL_PENDING: '주문 취소를 처리하고 있어요', COMPENSATION_PENDING: '결제 확인이 늦어 자동 취소하고 있어요' }
 const SETTLING: SheetStatus[] = ['CANCEL_PENDING', 'COMPENSATION_PENDING']
 export function sheetMessage(payment: SheetPayment): string {
   if (SETTLING.includes(payment.orderStatus)) return SHEET_MESSAGE[payment.orderStatus]
+  // 늦은 승인 보상은 주문 상태가 EXPIRED·FAILED로 남는다(계약 compensation 설명).
+  if (['CANCELLED', 'EXPIRED', 'FAILED'].includes(payment.orderStatus) && payment.compensation) return '결제가 확인되지 않아 자동 취소되었어요'
   if (payment.refundStatus === 'REQUESTED') return '늦은 승인 환불을 기다리고 있어요'
   if (payment.refundStatus === 'UNKNOWN') return '환불 결과를 확인하고 있어요'
   if (payment.refundStatus === 'FAILED') return '늦은 승인 환불 결과를 확인해 주세요'
   if (payment.refundStatus === 'SUCCEEDED' || payment.refundStatus === 'COMPLETED') return '늦은 승인 환불이 완료되었어요'
   return SHEET_MESSAGE[payment.orderStatus]
+}
+/**
+ * 결제 확인이 늦어 자동 취소된 주문의 안내. 결제 시도 실패·기한 만료는 주문 목록에 보이지 않으므로, 돈이 오갔을 수 있는 이 경우만 따로 알린다.
+ * 자동 취소가 아니면 null.
+ */
+export function autoCancelNote(p: SheetPayment): string | null {
+  if (!p.compensation || !['CANCELLED', 'COMPENSATION_PENDING', 'EXPIRED', 'FAILED'].includes(p.orderStatus)) return null
+  if (p.compensation.outcome === 'NO_CHARGE') return '결제된 금액은 없어요. 다시 주문하려면 새로 결제해 주세요.'
+  if (p.compensation.outcome === 'SUCCEEDED') return '결제된 금액은 취소했어요. 카드사에 따라 반영까지 3~5영업일 걸릴 수 있어요.'
+  return '결제된 금액이 있으면 자동으로 취소해요. 카드사에 따라 반영까지 3~5영업일 걸릴 수 있어요.'
 }
 /** 승인 거절(또는 PG 장애)로 결제 대기에 돌아온 상태. 저장한 인증 결과는 더 쓸 수 없고 새 결제창이 필요하다. */
 export const isDeclinedSheet = (p: SheetPayment) => p.orderStatus === 'PENDING' && p.paymentStatus === 'DECLINED'

@@ -1,0 +1,17 @@
+.block { display: flex; flex-direction: column; gap: var(--space-3); }
+.status { font: 700 16px/24px var(--font-sans); }
+
+.row { display: flex; align-items: flex-start; gap: var(--space-3); }
+.thumb { flex: none; width: 72px; border-radius: var(--radius-md); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name { font: 500 14px/20px var(--font-sans); overflow-wrap: anywhere; }
+.name a { color: var(--text-primary); }
+.name a:hover { text-decoration: underline; }
+.meta { font: 400 12px/18px var(--font-sans); color: var(--text-secondary); }
+.price { font: 700 14px/20px var(--font-sans); }
+
+/* 같은 너비의 가로 버튼 줄. 좁은 화면에서도 한 줄을 나눠 쓴다. */
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
+
+.confirm { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--bg-muted); border-radius: var(--radius-md); font: 400 14px/22px var(--font-sans); }
+.note { align-self: flex-start; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--brand-subtle); color: var(--text-brand); font: 500 12px/18px var(--font-sans); }
