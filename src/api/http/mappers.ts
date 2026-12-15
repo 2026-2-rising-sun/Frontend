@@ -29,7 +29,7 @@ export function live(l: LiveDto): LiveDetail {
 }
 export type PageDto<T> = { items: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export const page = <T, R>(p: PageDto<T>, map: (x: T) => R): Paged<R> => ({ items: p.items.map(map), page: p.page, size: p.size, totalCount: p.totalElements, hasNext: p.page + 1 < p.totalPages })
-export type OrderDto = { orderNumber: string; groupNumber?: string | null; productName: string; unitPrice: number; quantity: number; totalAmount: number; discountAmount?: number; payableAmount?: number; buyerName: string; createdAt: string; expiresAt: string | null; status: string }
+export type OrderDto = { orderNumber: string; groupNumber?: string | null; productName: string; unitPrice: number; quantity: number; totalAmount: number; discountAmount?: number; payableAmount?: number; createdAt: string; expiresAt: string | null; status: string }
 export function order(o: OrderDto): Order {
   const status = ({
     PENDING_PAYMENT: 'UNPAID',

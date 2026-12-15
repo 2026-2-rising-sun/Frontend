@@ -79,7 +79,7 @@ function CartCheckoutForm({ quote, cart, couponId, onCouponChange, refresh, bloc
       navigate(`/order-sheets/${encodeURIComponent(view.order.orderNumber)}`, { replace: true })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '주문 응답을 확인하지 못했어요. 같은 입력으로 재시도해 주세요.')
-      // 응답 유실 뒤 같은 입력/키를 유지한다. 새·기존 진행 주문을 구분해 복구한다.
+      // 응답 유실 뒤 같은 입력/키를 유지하고, 진행 중 주문서를 조회해 복구한다.
       try { const active = await activeCheckout(api); if (active) { pending.current?.clear(); navigate(active, { replace: true }) } } catch { /* 조회 실패는 원래 키를 보존한다 */ }
     } finally { inFlight.current = false; setBusy(false) }
   }
