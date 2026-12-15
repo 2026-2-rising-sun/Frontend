@@ -1,10 +1,11 @@
 import { loadTossPayments, type TossPaymentsSDK } from '@tosspayments/tosspayments-sdk'
 import type { PaymentAuthentication } from '../../domain/orderSheets'
 import { beginWidgetReturn, discardWidgetIntent } from './widgetReturn'
+import { isValidWidgetConfiguration } from './tossWidgetConfiguration'
 import styles from './TossWidgetDialog.module.css'
 export interface WidgetConfiguration { clientKey: string; customerKey: string }
 export type WidgetConfigurationResolver = (memberId: string) => Promise<WidgetConfiguration>
-/** customerKey는 인증된 설정 공급자가 주입한다. 회원ID/전화번호로 추정하거나 새 고객키를 발급하지 않는다. */
+/** customerKey는 설정 공급자가 주입한다(기본 앱은 비회원 ANONYMOUS). 회원ID/전화번호로 추정하거나 새 고객키를 발급하지 않는다. */
 export function tossWidgetAuthentication(options: {
   memberId: () => string | undefined
   configuration: WidgetConfigurationResolver
@@ -15,7 +16,7 @@ export function tossWidgetAuthentication(options: {
       const memberId = options.memberId()
       if (!memberId) throw new Error('로그인 상태를 확인해 주세요.')
       const config = await options.configuration(memberId)
-      if (!/^(test|live)_gck_/.test(config.clientKey) || !/^[A-Za-z0-9_=.@-]{22,255}$/.test(config.customerKey)) throw new Error('위젯 공개키와 고객키 설정을 확인해 주세요.')
+      if (!isValidWidgetConfiguration(config)) throw new Error('위젯 공개키와 고객키 설정을 확인해 주세요.')
       if (input.signal?.aborted) return null
       const sdk = await (options.load ?? loadTossPayments)(config.clientKey)
       if (input.signal?.aborted) return null
