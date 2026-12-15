@@ -69,7 +69,8 @@ test('거래 알림은 식별자가 유효한 내부 화면으로만 이동한�
 test('옛 마이그레이션 묶음(PG-LEGACY-)의 거래·환불 알림은 이동하지 않는다', () => {
   const item = { linkType: 'PAYMENT_GROUP', linkValue: 'PG-LEGACY-42' } as Notification
   assert.equal(notificationTarget(item), null)
-  assert.equal(notificationTarget({ ...item, linkType: 'REFUND', linkValue: 'PG-LEGACY-42/7' }), null)
+  const refund: Notification = { ...item, linkType: 'REFUND', linkValue: 'PG-LEGACY-42/7' }
+  assert.equal(notificationTarget(refund), null)
 })
 
 test('전체 읽음은 ID 목록 없이 bulk API를 한 번 호출하고 204 빈 응답을 처리한다', async () => {

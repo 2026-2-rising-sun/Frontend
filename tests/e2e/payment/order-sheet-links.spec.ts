@@ -56,7 +56,8 @@ test('새 주문서로 만든 결제 전 주문은 내 주문 목록 카드에�
   const seen = watch(page)
 
   await page.goto('/orders/lookup')
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: /주문 상세/ }) })
+  const detailLink = page.getByRole('link', { name: /주문 상세/ })
+  const card = page.getByRole('listitem').filter({ has: detailLink })
   await expect(card).toHaveCount(1)
   await expect(card.getByRole('link', { name: /주문 상세/ })).toHaveAttribute('href', sheetPath)
   await expect(card.getByRole('link', { name: '이어서 결제', exact: true }))
