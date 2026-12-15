@@ -36,9 +36,16 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 ## 새 주문서와 인증 후 승인
 
-새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불요청과 환불완료를 구별하고 기존legacy주문조회·진행중결제·환불화면은유지합니다.
+새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불요청과 환불완료를 구별하고 기존legacy주문조회·진행중결제·환불화면은유지합니다. Backend에서 삭제된 옛 결제 API(`/orders/{n}/payments`, `/payment-groups/{n}/payments`)는 부르지 않습니다. 옛 방식의 결제 전 주문·결제 묶음은 결제 버튼 없이 안내와 취소만 보여 줍니다(#110).
 
-공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 공개키와 회원별 customerKey는 `bootstrap({ paymentWidgetConfiguration })`의 인증된 설정 공급자가 주입하며, 현재 프로젝트에는 이 공급원이 없습니다. 회원ID를 고객키로 추정하거나 키를 발급하지 않고 미설정 앱은 인증을 시작하지 않습니다. 개발용 `VITE_PG_AUTH_DOUBLE_URL`을 명시한 로컬 환경에서만 테스트 인증 대역을 연결하며 화면에도 대역임을 표시합니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
+공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 결제 인증 방식은 환경 변수로 정합니다(#108).
+
+| 변수 | 용도 |
+|---|---|
+| `VITE_TOSS_WIDGET_CLIENT_KEY` | 토스 결제위젯 공개키(`test_gck_`/`live_gck_`). 있으면 `src/main.tsx`가 `bootstrap({ paymentWidgetConfiguration })`에 이 키와 SDK 비회원 고객키 `ANONYMOUS`(`"@@ANONYMOUS"`)를 넘깁니다. 저장 카드·브랜드페이를 쓰지 않아 회원별 고객키는 없습니다. 키 값은 저장소에 넣지 않고 `.env.development.local`이나 배포 환경 변수(Infra·Vercel)에 둡니다. 결제위젯은 서버의 같은 쌍 `test_gsk_`와 함께 써야 합니다. |
+| `VITE_PG_AUTH_DOUBLE_URL` | 개발 모드(`npm run dev`)에서만 읽는 로컬 테스트 인증 대역 주소(예: `http://127.0.0.1:57040`, localhost만 허용). 위젯 공개키가 없을 때만 쓰며 화면에 대역임을 표시합니다. 결제 E2E가 이 대역을 씁니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. |
+
+공개키가 있으면 대역보다 위젯이 우선합니다. 둘 다 없으면 주문서에서 인증을 시작하지 않고 "결제 인증 연결 준비 중"을 표시합니다. 형식이 맞지 않는 공개키(`test_ck_` 등)는 인증을 시작할 때 "위젯 공개키와 고객키 설정을 확인해 주세요."로 거부합니다. 실제 토스 테스트 결제(위젯 → 테스트 카드 → PAID)는 아직 실행하지 않았습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
 
 결제창은 `checkouts` 응답의 `pgProvider`로 고릅니다(#111). `TOSS`는 위 토스 위젯(또는 개발용 인증 대역), `MOCK_2`(토스 장애 때 Payment가 고르는 2차 가짜 PG)는 앱 안의 "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면을 엽니다. 확인 화면에서 결제하면 `mock2-<uuid>` 결제 키와 결제창의 pgOrderId·금액으로 토스와 같은 `/order-sheets/{번호}/payment-return` 콜백을 거쳐 승인합니다. 개발용 인증 대역이 켜져 있어도 MOCK_2는 이 확인 화면을 씁니다. 확인 화면은 실제 청구 없이 승인되므로 개발 모드(`npm run dev`)나 `VITE_ENABLE_MOCK2_PG=true`로 빌드했을 때만 들어갑니다. 그 밖의 빌드(운영 `npm run build`)에는 확인 화면 코드가 번들에 없고, 결제창이 MOCK_2면 "결제 인증 설정이 준비되지 않았어요."로 결제를 시작하지 않습니다. `pgProvider`가 null이거나 모르는 값이면 결제를 시작하지 않고 "결제사를 확인하지 못했어요. 다시 시도해 주세요."를 보여 줍니다.
 
@@ -52,7 +59,7 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 `VITE_LIVE_ENABLED=true npm run e2e:kind`는 공통 쇼핑 검사와 기존 방송 운영·좋아요 3건을 선택합니다. 방송 무호출을 전제로 하는 홈 검사는 선택하지 않습니다. features·integration·Prism도 같은 플래그가 켜졌을 때만 `@live` 방송 시나리오를 추가합니다. `--list --reporter=list`로 실제 선택 목록을 확인할 수 있습니다. 방송 검사는 별도 방송 검증이 필요한 경우에만 실행합니다.
 
-일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행하고 `VITE_TOSS_WIDGET_CLIENT_KEY`는 비웁니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다.
+일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행하고 `VITE_TOSS_WIDGET_CLIENT_KEY`는 비웁니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다. 그중 `통합 결제하기` 버튼을 누르는 `tests/e2e/features/` 검사(`checkout-coupons`·`commerce-notifications`·`buyer-refund-detail`·`seller-refunds`·`selected-refunds`)는 옛 결제 API 삭제(#110)로 버튼이 없어 그대로는 통과하지 않으며, 새 주문서 흐름으로 옮기는 일은 남아 있습니다.
 
 `npx playwright test --config playwright.shopping.config.ts --project 데스크톱 --project 모바일`은 화면 대역으로 과거 방송 알림 조회·신청 해제, 방송 메뉴와 직접 주소, 시청자 수 갱신 주기 후 연결 여부를 검사합니다.
 
