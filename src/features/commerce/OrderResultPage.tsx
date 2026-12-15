@@ -105,7 +105,15 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
       </dl>
 
       <div className={styles.actions}>
-        {order.groupNumber && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>주문 상세 보기</ButtonLink>}
+        {order.groupNumber && (
+          <ButtonLink
+            size="L"
+            fullWidth
+            to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}
+          >
+            주문 상세 보기
+          </ButtonLink>
+        )}
         {order.status === 'UNPAID' && !order.groupNumber && (
           <>
             <Button size="L" fullWidth onClick={() => run('pay')} disabled={busy !== null}>
@@ -194,7 +202,9 @@ function StatusAlert({ order, remaining }: { order: Order; remaining: number | n
     default:
       return (
         <Alert type="warning" title="아직 결제가 시작되지 않았어요">
-          {order.groupNumber ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문 상세에서 상태를 확인하고 새로 주문해 주세요.' : '결제하기를 누르면 결제를 요청해요. 결제 전 주문은 취소할 수 있어요.'}
+          {order.groupNumber
+            ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문 상세에서 상태를 확인하고 새로 주문해 주세요.'
+            : '결제하기를 누르면 결제를 요청해요. 결제 전 주문은 취소할 수 있어요.'}
           {order.expiresAt && remaining !== null && (
             <>
               <br />

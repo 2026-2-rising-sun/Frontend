@@ -87,7 +87,10 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="payment-groups/:groupNumber" element={<RequireSession><PaymentGroupPage /></RequireSession>} />
             <Route path="checkout" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="orders/lookup" element={<RequireSession><OrderLookupPage /></RequireSession>} />
-            <Route path="orders/claims" element={<RequireSession><OrderClaimsPage /></RequireSession>} />
+            <Route
+              path="orders/claims"
+              element={<RequireSession><OrderClaimsPage /></RequireSession>}
+            />
             <Route path="orders/:orderNumber" element={<RequireSession><OrderResultPage /></RequireSession>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

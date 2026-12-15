@@ -6,13 +6,33 @@ import { ApiError } from '../src/domain/errors'
 import type { SheetView } from '../src/domain/orderSheets'
 import { groupOrders, itemActions, sheetOrLegacy } from '../src/features/commerce/orderGroups'
 
-const order = (orderNumber: string, groupNumber: string | null, status: Order['status'], payableAmount = 1000): Order => ({
-  orderNumber, groupNumber, status, productName: orderNumber, unitPrice: payableAmount, quantity: 1, totalPrice: payableAmount,
-  discountAmount: 0, payableAmount, ordererName: '구매자', orderedAt: '2026-12-12T00:00:00Z', expiresAt: null, cancelReason: null,
+const order = (
+  orderNumber: string,
+  groupNumber: string | null,
+  status: Order['status'],
+  payableAmount = 1000,
+): Order => ({
+  orderNumber,
+  groupNumber,
+  status,
+  productName: orderNumber,
+  unitPrice: payableAmount,
+  quantity: 1,
+  totalPrice: payableAmount,
+  discountAmount: 0,
+  payableAmount,
+  ordererName: '구매자',
+  orderedAt: '2026-12-12T00:00:00Z',
+  expiresAt: null,
+  cancelReason: null,
 })
 
 test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서를 지킨다', () => {
-  const groups = groupOrders([order('OI-1', 'PG-A', 'PAID'), order('OI-2', null, 'PAID'), order('OI-3', 'PG-A', 'PAID')])
+  const groups = groupOrders([
+    order('OI-1', 'PG-A', 'PAID'),
+    order('OI-2', null, 'PAID'),
+    order('OI-3', 'PG-A', 'PAID'),
+  ])
   assert.deepEqual(groups.map(group => group.key), ['PG-A', 'OI-2'])
   assert.deepEqual(groups[0].orders.map(item => item.orderNumber), ['OI-1', 'OI-3'])
   assert.equal(groups[0].groupNumber, 'PG-A')
@@ -28,8 +48,14 @@ test('모든 상품 주문이 실패·취소일 때만 closed, 확정 환불이 
     order('OI-5', 'PG-R', 'REFUNDED'),
     order('OI-6', 'PG-P', 'PAID'), order('OI-7', 'PG-P', 'PARTIALLY_REFUNDED'),
   ])
-  assert.deepEqual([failed.closed, mixed.closed, refunded.closed, partial.closed], [true, false, false, false])
-  assert.deepEqual([failed.refunded, mixed.refunded, refunded.refunded, partial.refunded], [false, false, true, true])
+  assert.deepEqual(
+    [failed.closed, mixed.closed, refunded.closed, partial.closed],
+    [true, false, false, false],
+  )
+  assert.deepEqual(
+    [failed.refunded, mixed.refunded, refunded.refunded, partial.refunded],
+    [false, false, true, true],
+  )
 })
 
 test('상품행 버튼: 끝난 주문은 재구매(취소·환불 내역은 취소 상세도), 결제 전은 없음, 그 외 재구매', () => {
@@ -37,7 +63,12 @@ test('상품행 버튼: 끝난 주문은 재구매(취소·환불 내역은 취�
     assert.deepEqual(itemActions({ status }), ['rebuy'])
     assert.deepEqual(itemActions({ status }, true), ['cancelDetail', 'rebuy'])
   }
-  for (const status of ['PENDING_PAYMENT', 'PAYMENT_CONFIRMING', 'CANCEL_PENDING', 'COMPENSATION_PENDING'] as const) {
+  for (const status of [
+    'PENDING_PAYMENT',
+    'PAYMENT_CONFIRMING',
+    'CANCEL_PENDING',
+    'COMPENSATION_PENDING',
+  ] as const) {
     assert.deepEqual(itemActions({ status }), [])
     assert.deepEqual(itemActions({ status }, true), [])
   }

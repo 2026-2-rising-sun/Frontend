@@ -264,18 +264,61 @@ test('결제창 응답 검사: pgProvider null·모르는 값은 결제사 확�
 })
 
 test('결제 확인이 늦어 자동 취소된 주문만 따로 안내하고, 결제 시도 실패는 실패라고 말하지 않는다', () => {
-  const base = { orderNumber: 'PG-1', paymentId: 1, paymentStatus: 'UNKNOWN', pgOrderId: 'pg', pgProvider: 'TOSS', amount: 1000, expiresAt: '', processingExpiresAt: null, refundStatus: null } as const
-  const compensation = (outcome: 'SUCCEEDED' | 'NO_CHARGE' | null) => ({ requestId: 'c', status: 'COMPLETED' as const, outcome, completedAt: null })
+  const base = {
+    orderNumber: 'PG-1',
+    paymentId: 1,
+    paymentStatus: 'UNKNOWN',
+    pgOrderId: 'pg',
+    pgProvider: 'TOSS',
+    amount: 1000,
+    expiresAt: '',
+    processingExpiresAt: null,
+    refundStatus: null,
+  } as const
+  const compensation = (outcome: 'SUCCEEDED' | 'NO_CHARGE' | null) => ({
+    requestId: 'c',
+    status: 'COMPLETED' as const,
+    outcome,
+    completedAt: null,
+  })
   assert.equal(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: null }), null)
-  assert.equal(autoCancelNote({ ...base, orderStatus: 'PAID', compensation: compensation('SUCCEEDED') }), null)
-  assert.match(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') })!, /취소했어요/)
-  assert.match(autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('NO_CHARGE') })!, /없어요/)
-  assert.match(autoCancelNote({ ...base, orderStatus: 'COMPENSATION_PENDING', compensation: compensation(null) })!, /자동으로 취소해요/)
-  assert.equal(sheetMessage({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') }), '결제가 확인되지 않아 자동 취소되었어요')
+  assert.equal(
+    autoCancelNote({ ...base, orderStatus: 'PAID', compensation: compensation('SUCCEEDED') }),
+    null,
+  )
+  assert.match(
+    autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') })!,
+    /취소했어요/,
+  )
+  assert.match(
+    autoCancelNote({ ...base, orderStatus: 'CANCELLED', compensation: compensation('NO_CHARGE') })!,
+    /없어요/,
+  )
+  assert.match(
+    autoCancelNote({
+      ...base,
+      orderStatus: 'COMPENSATION_PENDING',
+      compensation: compensation(null),
+    })!,
+    /자동으로 취소해요/,
+  )
+  assert.equal(
+    sheetMessage({ ...base, orderStatus: 'CANCELLED', compensation: compensation('SUCCEEDED') }),
+    '결제가 확인되지 않아 자동 취소되었어요',
+  )
   // 늦은 승인 보상은 주문 상태가 EXPIRED·FAILED로 남는다.
-  assert.match(autoCancelNote({ ...base, orderStatus: 'EXPIRED', compensation: compensation('SUCCEEDED') })!, /취소했어요/)
-  assert.equal(sheetMessage({ ...base, orderStatus: 'EXPIRED', compensation: compensation('NO_CHARGE') }), '결제가 확인되지 않아 자동 취소되었어요')
-  assert.equal(sheetMessage({ ...base, orderStatus: 'FAILED', compensation: compensation(null) }), '결제가 확인되지 않아 자동 취소되었어요')
+  assert.match(
+    autoCancelNote({ ...base, orderStatus: 'EXPIRED', compensation: compensation('SUCCEEDED') })!,
+    /취소했어요/,
+  )
+  assert.equal(
+    sheetMessage({ ...base, orderStatus: 'EXPIRED', compensation: compensation('NO_CHARGE') }),
+    '결제가 확인되지 않아 자동 취소되었어요',
+  )
+  assert.equal(
+    sheetMessage({ ...base, orderStatus: 'FAILED', compensation: compensation(null) }),
+    '결제가 확인되지 않아 자동 취소되었어요',
+  )
   assert.equal(autoCancelNote({ ...base, orderStatus: 'EXPIRED', compensation: null }), null)
   assert.doesNotMatch(sheetMessage({ ...base, orderStatus: 'FAILED' }), /실패/)
 })

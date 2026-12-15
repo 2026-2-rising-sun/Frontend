@@ -122,7 +122,9 @@ const SETTLING: SheetStatus[] = ['CANCEL_PENDING', 'COMPENSATION_PENDING']
 export function sheetMessage(payment: SheetPayment): string {
   if (SETTLING.includes(payment.orderStatus)) return SHEET_MESSAGE[payment.orderStatus]
   // 늦은 승인 보상은 주문 상태가 EXPIRED·FAILED로 남는다(계약 compensation 설명).
-  if (['CANCELLED', 'EXPIRED', 'FAILED'].includes(payment.orderStatus) && payment.compensation) return '결제가 확인되지 않아 자동 취소되었어요'
+  const isCompensated =
+    ['CANCELLED', 'EXPIRED', 'FAILED'].includes(payment.orderStatus) && payment.compensation
+  if (isCompensated) return '결제가 확인되지 않아 자동 취소되었어요'
   if (payment.refundStatus === 'REQUESTED') return '늦은 승인 환불을 기다리고 있어요'
   if (payment.refundStatus === 'UNKNOWN') return '환불 결과를 확인하고 있어요'
   if (payment.refundStatus === 'FAILED') return '늦은 승인 환불 결과를 확인해 주세요'
@@ -135,9 +137,18 @@ export function sheetMessage(payment: SheetPayment): string {
  * 자동 취소가 아니면 null.
  */
 export function autoCancelNote(p: SheetPayment): string | null {
-  if (!p.compensation || !['CANCELLED', 'COMPENSATION_PENDING', 'EXPIRED', 'FAILED'].includes(p.orderStatus)) return null
-  if (p.compensation.outcome === 'NO_CHARGE') return '결제된 금액은 없어요. 다시 주문하려면 새로 결제해 주세요.'
-  if (p.compensation.outcome === 'SUCCEEDED') return '결제된 금액은 취소했어요. 카드사에 따라 반영까지 3~5영업일 걸릴 수 있어요.'
+  if (
+    !p.compensation ||
+    !['CANCELLED', 'COMPENSATION_PENDING', 'EXPIRED', 'FAILED'].includes(p.orderStatus)
+  ) {
+    return null
+  }
+  if (p.compensation.outcome === 'NO_CHARGE') {
+    return '결제된 금액은 없어요. 다시 주문하려면 새로 결제해 주세요.'
+  }
+  if (p.compensation.outcome === 'SUCCEEDED') {
+    return '결제된 금액은 취소했어요. 카드사에 따라 반영까지 3~5영업일 걸릴 수 있어요.'
+  }
   return '결제된 금액이 있으면 자동으로 취소해요. 카드사에 따라 반영까지 3~5영업일 걸릴 수 있어요.'
 }
 /** 승인 거절(또는 PG 장애)로 결제 대기에 돌아온 상태. 저장한 인증 결과는 더 쓸 수 없고 새 결제창이 필요하다. */

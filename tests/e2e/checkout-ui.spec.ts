@@ -54,7 +54,29 @@ test('상품 그룹의 버전·선택을 새 주문서에 보존하고 인증 �
     processingExpiresAt: status === 'PENDING' ? null : processingExpiresAt,
     refundStatus: null,
   })
-  const view = () => ({order:{orderNumber:'OS-1',status,totalAmount:25000,discountAmount:0,payableAmount:25000,expiresAt,processingExpiresAt:payment().processingExpiresAt,items:cart.map(i=>({orderItemId:i.id+100,skuId:i.skuId,productId:i.productId,productName:'상품 '+i.productId,unitPrice:i.id===11?10000:5000,quantity:i.quantity,payableAmount:(i.id===11?10000:5000)*i.quantity,sourceCartItemId:i.id,sourceCartVersion:i.version}))},payment:payment()})
+  const view = () => ({
+    order: {
+      orderNumber: 'OS-1',
+      status,
+      totalAmount: 25000,
+      discountAmount: 0,
+      payableAmount: 25000,
+      expiresAt,
+      processingExpiresAt: payment().processingExpiresAt,
+      items: cart.map(i => ({
+        orderItemId: i.id + 100,
+        skuId: i.skuId,
+        productId: i.productId,
+        productName: '상품 ' + i.productId,
+        unitPrice: i.id === 11 ? 10000 : 5000,
+        quantity: i.quantity,
+        payableAmount: (i.id === 11 ? 10000 : 5000) * i.quantity,
+        sourceCartItemId: i.id,
+        sourceCartVersion: i.version,
+      })),
+    },
+    payment: payment(),
+  })
   await page.route('http://127.0.0.1:57040/fixture/authentications', route => { const input=route.request().postDataJSON(); expect(input.pgOrderId).toBe('pg-latest'); return route.fulfill({json:{label:'PG_AUTH_DOUBLE',outcome:'authenticated',paymentKey:'authenticated-only',orderId:input.pgOrderId,amount:input.amount}}) })
   await page.route(/\/api\/(member|commercecore|catalog|live)\//, async route => {
     const request=route.request(); const path=new URL(request.url()).pathname; const json=(body:unknown)=>route.fulfill({json:body})
@@ -85,7 +107,11 @@ test('상품 그룹의 버전·선택을 새 주문서에 보존하고 인증 �
   await page.getByRole('button',{name:'결제 인증하기',exact:true}).click();await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible()
   await page.reload();await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible();expect(approvals).toBe(1)
   // 결제 확인 중(PROCESSING)에만 보이는 '주문 상태 다시 확인'으로 PAID를 받으면 같은 화면이 완료 화면(?completed=1)으로 바뀐다.
-  status='PAID';await page.getByRole('button',{name:'주문 상태 다시 확인'}).click();await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible();await expect(page).toHaveURL(/order-sheets\/OS-1\?completed=1$/);await expect(page.getByRole('button',{name:'주문 상태 다시 확인'})).toHaveCount(0)
+  status='PAID'
+  await page.getByRole('button',{name:'주문 상태 다시 확인'}).click()
+  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
+  await expect(page).toHaveURL(/order-sheets\/OS-1\?completed=1$/)
+  await expect(page.getByRole('button',{name:'주문 상태 다시 확인'})).toHaveCount(0)
   expect(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k==='commerce:buyer:sheet-cart'||k==='commerce:buyer:sheet-approval:OS-1'||k==='sheet:buyer:OS-1:approval'))).toEqual([])
   await page.screenshot({path:'test-artifacts/order-sheet-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:'test-artifacts/order-sheet-mobile.png',fullPage:true})
 })
@@ -386,7 +412,12 @@ test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이
   await expect(page.getByRole('dialog',{name:'결제 수단 선택'})).toBeVisible();expect(approvals).toBe(0);await page.getByRole('button',{name:'선택한 수단으로 인증',exact:true}).click()
   await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible();expect(approvals).toBe(1);expect(page.url()).not.toContain('paymentKey')
   expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('SDK_INTERFACE_DOUBLE:calls')??'[]'))).toEqual(['setAmount','renderPaymentMethods','renderAgreement','requestPayment']);expect(referrers.every(x=>!x.includes('paymentKey'))).toBe(true)
-  status='PAID';await page.getByRole('button',{name:'주문 상태 다시 확인'}).click();await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible();await page.reload();await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible();expect(approvals).toBe(1)
+  status='PAID'
+  await page.getByRole('button',{name:'주문 상태 다시 확인'}).click()
+  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
+  expect(approvals).toBe(1)
 })
 
 test('위젯 실패 URL에 orderId가 없어도 주문으로 복원하며 승인·자동취소하지 않는다',async({page})=>{

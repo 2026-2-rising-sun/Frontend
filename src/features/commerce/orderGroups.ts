@@ -27,31 +27,51 @@ export function groupOrders(orders: Order[]): OrderGroup[] {
   return [...groups].map(([key, items]) => {
     const groupNumber = items[0].groupNumber || null
     return {
-      key, groupNumber, orders: items,
+      key,
+      groupNumber,
+      orders: items,
       closed: items.every(order => CLOSED.includes(order.status)),
-      refunded: items.some(order => order.status === 'REFUNDED' || order.status === 'PARTIALLY_REFUNDED'),
-      path: groupNumber ? `/order-sheets/${encodeURIComponent(groupNumber)}` : `/orders/${encodeURIComponent(key)}`,
+      refunded: items.some(order =>
+        order.status === 'REFUNDED' || order.status === 'PARTIALLY_REFUNDED',
+      ),
+      path: groupNumber
+        ? `/order-sheets/${encodeURIComponent(groupNumber)}`
+        : `/orders/${encodeURIComponent(key)}`,
     }
   })
 }
 
 /** 카드의 주문서 조회. 404(예전 결제 묶음은 주문서가 없다)만 null로 확정하고, 그 밖의 오류는 다시 던져 재시도할 수 있게 한다. */
 export async function sheetOrLegacy(get: () => Promise<SheetView>): Promise<SheetView | null> {
-  try { return await get() } catch (cause) {
+  try {
+    return await get()
+  } catch (cause) {
     if (isApiError(cause) && cause.code === 'NOT_FOUND') return null
     throw cause
   }
 }
 
 export const ITEM_STATUS_LABEL: Record<SheetItem['status'], string> = {
-  PENDING_PAYMENT: '결제 대기', PAYMENT_CONFIRMING: '결제 확인 중', PAID: '결제 완료', CANCEL_PENDING: '취소 처리 중',
-  PARTIALLY_REFUNDED: '부분 환불', REFUNDED: '환불 완료', FAILED: '결제 실패', EXPIRED: '기한 만료', CANCELLED: '주문 취소',
+  PENDING_PAYMENT: '결제 대기',
+  PAYMENT_CONFIRMING: '결제 확인 중',
+  PAID: '결제 완료',
+  CANCEL_PENDING: '취소 처리 중',
+  PARTIALLY_REFUNDED: '부분 환불',
+  REFUNDED: '환불 완료',
+  FAILED: '결제 실패',
+  EXPIRED: '기한 만료',
+  CANCELLED: '주문 취소',
   COMPENSATION_PENDING: '취소 처리 중',
 }
 
 export type ItemAction = 'cancelDetail' | 'rebuy'
 const ENDED: SheetItem['status'][] = ['FAILED', 'EXPIRED', 'CANCELLED']
-const BEFORE_PAYMENT: SheetItem['status'][] = ['PENDING_PAYMENT', 'PAYMENT_CONFIRMING', 'CANCEL_PENDING', 'COMPENSATION_PENDING']
+const BEFORE_PAYMENT: SheetItem['status'][] = [
+  'PENDING_PAYMENT',
+  'PAYMENT_CONFIRMING',
+  'CANCEL_PENDING',
+  'COMPENSATION_PENDING',
+]
 
 /**
  * 상품행 아래 버튼. 상품 상태마다 하나의 흐름이다.
