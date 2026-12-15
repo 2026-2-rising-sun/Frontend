@@ -32,7 +32,6 @@ export interface RefundableTarget {
     | 'CART_ITEM_UNAVAILABLE'
     | 'CART_ITEM_AMBIGUOUS'
     | 'SYSTEM_COMPENSATION'
-    | 'LEGACY_REFUND_UNAVAILABLE'
     | null
   /** 계약(dev 6c254cba)에는 있으나 예전 응답·대역에는 없을 수 있다. 없으면 quantity·refundAmount로 대신한다. */
   unitPrice?: number
