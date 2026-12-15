@@ -19,10 +19,8 @@ const order = (
   totalPrice: payableAmount,
   discountAmount: 0,
   payableAmount,
-  ordererName: '구매자',
   orderedAt: '2026-12-12T00:00:00Z',
   expiresAt: null,
-  cancelReason: null,
 })
 
 test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서를 지킨다', () => {
