@@ -136,18 +136,42 @@ for (const grouped of [false, true]) {
     const legacyPayments: string[] = []
     let releaseActive!: () => void
     const activeGate = new Promise<void>(resolve => { releaseActive = resolve })
-    page.on('request', r => { if (/\/payments(\/|$)/.test(new URL(r.url()).pathname)) legacyPayments.push(r.method() + ' ' + new URL(r.url()).pathname) })
-    const order = { orderNumber: 'OD-OLD', groupNumber: grouped ? 'PG-OLD' : null, status: 'PENDING_PAYMENT', productName: '예전 주문 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000, discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-11-09T00:00:00Z', expiresAt: new Date(Date.now() + 600000).toISOString() }
+    page.on('request', r => {
+      if (/\/payments(\/|$)/.test(new URL(r.url()).pathname)) {
+        legacyPayments.push(r.method() + ' ' + new URL(r.url()).pathname)
+      }
+    })
+    const order = {
+      orderNumber: 'OD-OLD', groupNumber: grouped ? 'PG-OLD' : null, status: 'PENDING_PAYMENT',
+      productName: '예전 주문 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000,
+      discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-11-09T00:00:00Z',
+      expiresAt: new Date(Date.now() + 600000).toISOString(),
+    }
     await page.route(/\/api\/(member|commercecore|notification)\//, async route => {
       const path = new URL(route.request().url()).pathname
       const json = (body: unknown) => route.fulfill({ json: body })
       if (path.includes('/auth/')) return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
       if (path.endsWith('/members/me')) return json({ success: true, data: { memberId: 'buyer', displayName: '회원', email: 'buyer@test.dev', roles: ['USER'] } })
       if (path.endsWith('/unread-count')) return json({ success: true, data: { unreadCount: 0 } })
-      if (path.endsWith('/order-sheets/active')) { await activeGate; return route.fulfill({ status: 204 }) }
-      if (path.endsWith('/payment-groups/active')) return grouped ? json({ groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000, paymentId: null, expiresAt: order.expiresAt }) : route.fulfill({ status: 204 })
+      if (path.endsWith('/order-sheets/active')) {
+        await activeGate
+        return route.fulfill({ status: 204 })
+      }
+      if (path.endsWith('/payment-groups/active')) {
+        return grouped
+          ? json({
+            groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000,
+            paymentId: null, expiresAt: order.expiresAt,
+          })
+          : route.fulfill({ status: 204 })
+      }
       if (path.endsWith('/orders/OD-OLD')) return json(order)
-      if (path.endsWith('/payment-groups/PG-OLD')) return json({ groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000, paymentId: null, expiresAt: order.expiresAt })
+      if (path.endsWith('/payment-groups/PG-OLD')) {
+        return json({
+          groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000,
+          paymentId: null, expiresAt: order.expiresAt,
+        })
+      }
       return route.fulfill({ status: 404 })
     })
     await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
@@ -162,7 +186,8 @@ for (const grouped of [false, true]) {
     releaseActive()
     await expect(page.getByText(/예전 결제 방식이라 결제할 수 없어요/)).toBeVisible()
     await expect(page.getByRole('button', { name: '결제하기', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '주문 취소', exact: true })).toHaveCount(grouped ? 0 : 1)
+    await expect(page.getByRole('button', { name: '주문 취소', exact: true }))
+      .toHaveCount(grouped ? 0 : 1)
     if (grouped) {
       await page.goto('/payment-groups/PG-OLD')
       await expect(page.getByText('이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문을 취소하고 새로 주문해 주세요.')).toBeVisible()
@@ -176,23 +201,48 @@ for (const grouped of [false, true]) {
 
 test('결제 묶음 번호가 진행 중인 새 주문서면 예전 방식 안내·취소·기한 없이 주문서로 연결한다', async ({ page }) => {
   const expiresAt = new Date(Date.now() + 600000).toISOString()
-  const order = { orderNumber: 'OI-X', groupNumber: 'PG-X', status: 'PENDING_PAYMENT', productName: '새 주문서 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000, discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-12-11T00:00:00Z', expiresAt }
+  const order = {
+    orderNumber: 'OI-X', groupNumber: 'PG-X', status: 'PENDING_PAYMENT',
+    productName: '새 주문서 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000,
+    discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-12-11T00:00:00Z',
+    expiresAt,
+  }
   await page.route(/\/api\/(member|commercecore|notification)\//, async route => {
     const path = new URL(route.request().url()).pathname
     const json = (body: unknown) => route.fulfill({ json: body })
-    if (path.includes('/auth/')) return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
-    if (path.endsWith('/members/me')) return json({ success: true, data: { memberId: 'buyer', displayName: '회원', email: 'buyer@test.dev', roles: ['USER'] } })
+    if (path.includes('/auth/')) {
+      return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
+    }
+    if (path.endsWith('/members/me')) {
+      return json({
+        success: true,
+        data: { memberId: 'buyer', displayName: '회원', email: 'buyer@test.dev', roles: ['USER'] },
+      })
+    }
     if (path.endsWith('/unread-count')) return json({ success: true, data: { unreadCount: 0 } })
-    if (path.endsWith('/order-sheets/active')) return json({ order: { orderNumber: 'PG-X' }, payment: { orderNumber: 'PG-X', orderStatus: 'PENDING' } })
-    if (path.endsWith('/payment-groups/PG-X')) return json({ groupNumber: 'PG-X', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000, paymentId: null, expiresAt })
+    if (path.endsWith('/order-sheets/active')) {
+      return json({
+        order: { orderNumber: 'PG-X' },
+        payment: { orderNumber: 'PG-X', orderStatus: 'PENDING' },
+      })
+    }
+    if (path.endsWith('/payment-groups/PG-X')) {
+      return json({
+        groupNumber: 'PG-X', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000,
+        paymentId: null, expiresAt,
+      })
+    }
     return route.fulfill({ status: 404 })
   })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
+  await page.goto('/login')
+  await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev')
+  await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
   await page.goto('/payment-groups/PG-X')
   await expect(page.getByText('주문서에서 결제를 진행해 주세요', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '주문서에서 결제하기', exact: true })).toHaveAttribute('href', '/order-sheets/PG-X')
+  await expect(page.getByRole('link', { name: '주문서에서 결제하기', exact: true }))
+    .toHaveAttribute('href', '/order-sheets/PG-X')
   await expect(page.getByText(/예전 결제 방식|예전 방식 주문/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: '전체 주문 취소', exact: true })).toHaveCount(0)
   await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
@@ -200,20 +250,44 @@ test('결제 묶음 번호가 진행 중인 새 주문서면 예전 방식 안�
 
 test('진행 중 주문서 확인이 409로 실패해도 옛 결제 묶음은 전체 취소를 보여 주고, 묶음·주문서 둘 다 없으면 404 화면이다', async ({ page }) => {
   const expiresAt = new Date(Date.now() + 600000).toISOString()
-  const order = { orderNumber: 'OD-OLD', groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', productName: '예전 주문 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000, discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-11-09T00:00:00Z', expiresAt }
+  const order = {
+    orderNumber: 'OD-OLD', groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT',
+    productName: '예전 주문 상품', quantity: 1, unitPrice: 1000, totalAmount: 1000,
+    discountAmount: 0, payableAmount: 1000, buyerName: '회원', createdAt: '2026-11-09T00:00:00Z',
+    expiresAt,
+  }
   await page.route(/\/api\/(member|commercecore|notification)\//, async route => {
     const path = new URL(route.request().url()).pathname
     const json = (body: unknown) => route.fulfill({ json: body })
-    if (path.includes('/auth/')) return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
-    if (path.endsWith('/members/me')) return json({ success: true, data: { memberId: 'buyer', displayName: '회원', email: 'buyer@test.dev', roles: ['USER'] } })
+    if (path.includes('/auth/')) {
+      return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
+    }
+    if (path.endsWith('/members/me')) {
+      return json({
+        success: true,
+        data: { memberId: 'buyer', displayName: '회원', email: 'buyer@test.dev', roles: ['USER'] },
+      })
+    }
     if (path.endsWith('/unread-count')) return json({ success: true, data: { unreadCount: 0 } })
     // 계약: 옛 진행 주문이 있는 회원의 새 active 조회는 409다.
-    if (path.endsWith('/order-sheets/active')) return route.fulfill({ status: 409, json: { code: 'CONFLICT', message: '기존 진행 주문의 연결을 확인해 주세요.' } })
-    if (path.endsWith('/payment-groups/PG-OLD')) return json({ groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000, paymentId: null, expiresAt })
+    if (path.endsWith('/order-sheets/active')) {
+      return route.fulfill({
+        status: 409,
+        json: { code: 'CONFLICT', message: '기존 진행 주문의 연결을 확인해 주세요.' },
+      })
+    }
+    if (path.endsWith('/payment-groups/PG-OLD')) {
+      return json({
+        groupNumber: 'PG-OLD', status: 'PENDING_PAYMENT', orders: [order], totalAmount: 1000,
+        paymentId: null, expiresAt,
+      })
+    }
     if (path.endsWith('/orders/OD-OLD')) return json(order)
     return route.fulfill({ status: 404, json: { code: 'NOT_FOUND', message: '대상을 찾을 수 없습니다.' } })
   })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
+  await page.goto('/login')
+  await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev')
+  await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
   await page.goto('/payment-groups/PG-OLD')

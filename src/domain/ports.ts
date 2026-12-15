@@ -94,6 +94,12 @@ export interface Api {
   exhibitions: ExhibitionsPort
   banners: BannersPort
   experiments: ExperimentsPort
-  notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; cart: CartPort; paymentGroups: PaymentGroupsPort
+  notifications: NotificationsPort
+  coupons: CouponsPort
+  products: ProductsPort
+  lives: LivesPort
+  orders: OrdersPort
+  cart: CartPort
+  paymentGroups: PaymentGroupsPort
   seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
 }
