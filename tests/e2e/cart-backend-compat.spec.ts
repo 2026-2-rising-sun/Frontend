@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import type { CartProductGroupDto } from '../../src/api/http/mappers'
 const required = (name: string) => { const value=process.env[name]; if(!value)throw new Error(`격리 실서버 검증 설정 ${name}이 필요합니다.`);return value }
 
-test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·Cart 버전 조건부 정리를 확인한다',async({page},info)=>{
+test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·구매 SKU Cart 정리를 확인한다',async({page},info)=>{
   const backendSha=required('CART_E2E_BACKEND_SHA');const frontendSha=required('CART_E2E_FRONTEND_SHA')
   const productIds=required('CART_E2E_PRODUCT_IDS').split(',').map(Number)
   expect(productIds.length).toBe(2);expect(new Set(productIds).size).toBe(2);expect(productIds.every(id=>Number.isSafeInteger(id)&&id>0)).toBe(true)
@@ -43,7 +43,7 @@ test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·C
     await page.goto(`/order-sheets/${number}?authDoubleScenario=${encodeURIComponent(scenario)}`)
     await expect(page.getByText('결제 인증을 진행해 주세요',{exact:true})).toBeVisible()
     expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(0)
-    // 승인 전에 수정한 Cart 행은 원본 version과 달라져 성공 후에도 보존돼야 한다.
+    // 승인 전에 수량을 바꿔 version이 달라져도 같은 SKU이므로 결제 성공 때 정리된다(Backend #340).
     const changed=await page.request.patch(`${api}/cart/items/${first.id}`,{headers,data:{quantity:4}});expect(changed.status()).toBe(200);const current=await changed.json();expect(current.version).toBe(first.version+2)
     const approvalResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/payment/approval'))
     await page.getByRole('button',{name:'결제 인증하기',exact:true}).click()
@@ -53,7 +53,8 @@ test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·C
     await page.reload();await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
     const final=await page.request.get(`${api}/order-sheets/${number}`,{headers});expect(final.status()).toBe(200);const finalView=await final.json();expect(finalView.payment.orderStatus).toBe('PAID');expect(finalView.order.payableAmount).toBe(view.order.payableAmount)
     const rows:CartProductGroupDto[]=await(await page.request.get(`${api}/cart/items`,{headers})).json();const all=rows.flatMap(g=>g.items)
-    expect(all.find(i=>String(i.id)===String(first.id))).toMatchObject({quantity:4,version:first.version+2});expect(all.find(i=>String(i.id)===String(second.id))).toBeUndefined()
+    expect(all.find(i=>String(i.id)===String(first.id))).toBeUndefined()
+    expect(all.find(i=>String(i.id)===String(second.id))).toBeUndefined()
     const coupons=await(await page.request.get(`${api}/me/coupons`,{headers})).json();expect(coupons.data.find((c:{couponId:string})=>c.couponId===coupon)?.status).toBe('USED')
     await page.screenshot({path:info.outputPath('paid-desktop.png'),fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:info.outputPath('paid-mobile.png'),fullPage:true})
     await writeFile(info.outputPath('real-relay-evidence.json'),JSON.stringify({backendSha,frontendSha,wire,calls,created:view,final:finalView,cartAfter:rows,authentication:'PG_AUTH_DOUBLE',realPg:false},null,2))
