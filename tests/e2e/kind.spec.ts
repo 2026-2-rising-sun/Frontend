@@ -150,7 +150,8 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
   const order = await saved.json(); expect(order.quantity).toBe(2); expect(order.totalAmount).toBe(20000); expect(order.status).toBe('PAID')
   const cart = await request.get('/api/commercecore/v1/cart/items', { headers: token }); expect((await cart.json()).some((item: { productId: number }) => item.productId === Number(productId))).toBeFalsy()
   await page.getByRole('link', { name: '마이페이지', exact: true }).filter({ visible: true }).first().click()
-  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click(); await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
+  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
+  await expect(page.getByRole('link', { name, exact: true })).toBeVisible()
 })
 
 
@@ -159,7 +160,8 @@ test('통합: 기존 직접 주문의 소유권과 결제 전 취소를 확인�
   const response = await request.post('/api/commercecore/v1/orders', { headers: { ...headers, 'X-Idempotency-Key': randomUUID() }, data: { productId: Number(f.productId), quantity: 1, buyerName: '유저', buyerPhone: '01012345678', expectedTotalAmount: 10000 } }); expect(response.ok()).toBeTruthy()
   const pending = await response.json()
   const unauthorized = await request.get(`/api/commercecore/v1/orders/${pending.orderNumber}`, { headers: f.headers }); expect(unauthorized.status()).toBe(404)
-  await login(page); await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
+  await login(page)
+  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
   await page.getByRole('link', { name: f.name, exact: true }).click()
   await page.getByRole('link', { name: '주문 상세 보기', exact: true }).click()
   await page.getByRole('button', { name: '전체 주문 취소', exact: true }).click(); await expect(page.getByText('주문이 취소되었어요', { exact: true })).toBeVisible()
