@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Thumbnail } from '../../../components/ui'
 import { formatPrice } from '../../../lib/format'
 import styles from './OrderSummary.module.css'
@@ -7,15 +6,11 @@ interface OrderSummaryProps {
   productName: string
   unitPrice: number
   quantity: number
-  discountAmount?: number
-  payableAmount?: number
   imageUrl?: string | null
-  /** 수량 변경 등 우측 액션 영역 */
-  children?: ReactNode
 }
 
-/** Figma "Order Summary". 주문서·주문 결과에서 주문 당시 상품명·단가·수량·금액을 보여준다. */
-export function OrderSummary({ productName, unitPrice, quantity, discountAmount = 0, payableAmount = unitPrice * quantity, imageUrl = null, children }: OrderSummaryProps) {
+/** Figma "Order Summary". 주문서에서 주문 당시 상품명·단가·수량·금액을 보여준다. */
+export function OrderSummary({ productName, unitPrice, quantity, imageUrl = null }: OrderSummaryProps) {
   return (
     <div className={styles.root}>
       <div className={styles.product}>
@@ -27,12 +22,10 @@ export function OrderSummary({ productName, unitPrice, quantity, discountAmount 
           </p>
         </div>
       </div>
-      {children}
       <div className={styles.divider} />
-      {discountAmount > 0 && <div className={styles.total}><span>쿠폰 할인</span><span>-{formatPrice(discountAmount)}</span></div>}
       <div className={styles.total}>
         <span>총 결제 금액</span>
-        <strong className="t-price-md">{formatPrice(payableAmount)}</strong>
+        <strong className="t-price-md">{formatPrice(unitPrice * quantity)}</strong>
       </div>
     </div>
   )

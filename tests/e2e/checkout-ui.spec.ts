@@ -19,7 +19,7 @@ test('바로 구매 수량 변경 중에는 이전 견적으로 주문하지 않
       }
       return route.fulfill({ json: { skuId: 101, available: 5, productName: '상품', unitPrice: 10000, totalAmount: 10000, orderable: true, reason: null } })
     }
-    if (url.pathname.endsWith('/orders') && request.method() === 'POST') creates++
+    if (url.pathname.endsWith('/order-sheets') && request.method() === 'POST') creates++
     return route.fulfill({ status: 404 })
   })
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
