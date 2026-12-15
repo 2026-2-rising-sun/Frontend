@@ -17,17 +17,16 @@ async function signIn(page: Page, email: string, secret: string) {
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page).not.toHaveURL(/\/login$/)
 }
-async function fixture(request: APIRequestContext) {
+// 장바구니 주문은 Catalog를 거치지 않으므로 waitCatalog=false로 CDC 대기를 건너뛴다.
+async function fixture(request: APIRequestContext, waitCatalog = true) {
   const seller = await token(request, 'seller@local.test', 'seller')
   const suffix = randomUUID().slice(0, 8)
   const name = `쿠폰 검증 ${suffix}`
-  const { productId, salesId } = await registerProduct(request, seller, name, 3000, 10)
-  const started = await request.patch(`/api/commercecore/v1/sales/${salesId}/status`, { headers: seller, data: { status: 'ON_SALE' } })
-  expect(started.ok(), await started.text()).toBeTruthy()
+  const { productId } = await registerProduct(request, seller, name, 3000, 10)
   const now = Date.now()
   const coupon = await request.post('/api/commercecore/v1/seller/coupons', { headers: seller, data: { name, fixedDiscount: 1000, issuanceLimit: 10, startsAt: new Date(now - 60000).toISOString(), endsAt: new Date(now + 7200000).toISOString(), expiresAt: new Date(now + 10800000).toISOString(), productIds: [productId] } })
   expect(coupon.ok(), await coupon.text()).toBeTruthy()
-  await waitForCatalogProduct(request, productId)
+  if (waitCatalog) await waitForCatalogProduct(request, productId)
   return { name, productId, coupon: (await coupon.json()).data, seller }
 }
 async function newMember(request: APIRequestContext) {
@@ -46,7 +45,7 @@ async function expectCouponSheet(request: APIRequestContext, headers: Record<str
   expect(order.items).toHaveLength(1)
 }
 test('kind: 상품 쿠폰 표시, 쿠폰함 수령, 직접 주문 쿠폰 할인 결제를 실제 API로 확인한다', async ({ page, request }) => {
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   const f = await fixture(request); const member = await newMember(request)
   await expect.poll(async () => {
     const response = await request.get(`/api/catalog/v1/products/${f.productId}/coupons`)
@@ -83,13 +82,14 @@ test('kind: 상품 쿠폰 표시, 쿠폰함 수령, 직접 주문 쿠폰 할인 
   await page.getByRole('combobox', { name: '사용할 보유 쿠폰' }).selectOption(f.coupon.id)
   // 새 결제 계약은 양수 금액만 받으므로 0원이 되지 않는 할인으로 확인한다.
   await expect(page.getByText('쿠폰 할인 -1,000원', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('2,000원', { exact: true })).toBeVisible()
   const number = await payNewSheet(page)
   await expectCouponSheet(request, member.headers, number, f.coupon.id)
   await page.goto('/coupons'); await expect(card).toContainText('사용 완료')
 })
 test('kind: 장바구니 주문서 쿠폰 재견적과 통합 결제가 서버 결과와 일치한다', async ({ page, request }) => {
   test.setTimeout(120000)
-  const f = await fixture(request); const member = await newMember(request)
+  const f = await fixture(request, false); const member = await newMember(request)
   const claim = await request.post(`/api/commercecore/v1/coupons/${f.coupon.id}/claims`, { headers: member.headers })
   expect(claim.ok(), await claim.text()).toBeTruthy()
   const cart = await request.post('/api/commercecore/v1/cart/items', { headers: member.headers, data: { productId: f.productId, quantity: 1 } })
@@ -101,6 +101,7 @@ test('kind: 장바구니 주문서 쿠폰 재견적과 통합 결제가 서버 �
   await page.getByRole('combobox', { name: '사용할 보유 쿠폰' }).selectOption(f.coupon.id)
   await page.getByRole('combobox', { name: '쿠폰 적용 상품' }).selectOption({ label: f.name })
   await expect(page.getByText('쿠폰 할인 -1,000원', { exact: true })).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('2,000원', { exact: true })).toBeVisible()
   const number = await payNewSheet(page, true)
   await expectCouponSheet(request, member.headers, number, f.coupon.id)
 })

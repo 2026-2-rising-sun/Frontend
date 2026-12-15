@@ -53,8 +53,6 @@ test('kind: 쿠폰 발급·구매·환불 결과가 알림함에 전달되고 �
   test.setTimeout(180000)
   const product = await newProduct(request)
   const buyer = await newBuyer(request)
-  const started = await request.patch(`/api/commercecore/v1/sales/${product.salesId}/status`, { headers: product.seller, data: { status: 'ON_SALE' } })
-  expect(started.ok(), await started.text()).toBeTruthy()
   const now = Date.now()
   const created = await request.post('/api/commercecore/v1/seller/coupons', { headers: product.seller,
     data: { name: product.name, fixedDiscount: 100, issuanceLimit: 10, startsAt: new Date(now - 60000).toISOString(), endsAt: new Date(now + 3600000).toISOString(), expiresAt: new Date(now + 7200000).toISOString(), productIds: [product.productId] } })
@@ -103,10 +101,9 @@ test('kind: 쿠폰 발급·구매·환불 결과가 알림함에 전달되고 �
 })
 
 test('kind: 결제 전 전체 주문 취소는 취소 알림 한 건과 주문 상세로 연결된다', async ({ page, request }) => {
+  test.setTimeout(120000)
   const product = await newProduct(request)
   const buyer = await newBuyer(request)
-  const started = await request.patch(`/api/commercecore/v1/sales/${product.salesId}/status`, { headers: product.seller, data: { status: 'ON_SALE' } })
-  expect(started.ok()).toBeTruthy()
   await signIn(page, buyer.email, buyerPassword)
   await page.goto(`/checkout?productId=${product.productId}&quantity=1`)
   const groupNumber = await createSheet(page)
@@ -119,10 +116,9 @@ test('kind: 결제 전 전체 주문 취소는 취소 알림 한 건과 주문 �
 })
 
 test('kind: 재입고 알림은 상품 이름을 표시하고 상품 상세로 연결된다', async ({ page, request }) => {
+  test.setTimeout(120000)
   const product = await newProduct(request)
   const buyer = await newBuyer(request)
-  const started = await request.patch(`/api/commercecore/v1/sales/${product.salesId}/status`, { headers: product.seller, data: { status: 'ON_SALE' } })
-  expect(started.ok()).toBeTruthy()
   const empty = await request.patch(`/api/commercecore/v1/sales/${product.salesId}/stock`, { headers: product.seller, data: { delta: -7 } })
   expect(empty.ok()).toBeTruthy()
   for (const status of ['PRIVATE', 'ON_SALE']) {

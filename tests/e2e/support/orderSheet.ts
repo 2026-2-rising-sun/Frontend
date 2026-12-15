@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-// 새 주문서 흐름: 열린 주문서 화면(/checkout 또는 /checkout/cart)에서 주문서를 만들고 인증 대역으로 결제한다.
-// installAuthenticationDouble(page)를 먼저 호출해야 한다. /api는 가로채지 않는다.
+// 새 주문서 흐름: 열린 주문서 화면(/checkout 또는 /checkout/cart)에서 주문서를 만들고 인증 대역으로 결제한다. /api는 가로채지 않는다.
 export async function createSheet(page: Page, cart = false) {
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처', { exact: true }).fill('01012345678')
@@ -15,7 +14,7 @@ export async function createSheet(page: Page, cart = false) {
   return number
 }
 
-/** 주문서를 만들고 결제를 끝낸 뒤 주문 상세로 간다. */
+/** 주문서를 만들고 결제를 끝낸 뒤 주문 상세로 간다. 호출 전에 installAuthenticationDouble(page)로 인증 대역을 설치해야 한다. */
 export async function payNewSheet(page: Page, cart = false) {
   const number = await createSheet(page, cart)
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
@@ -25,8 +24,8 @@ export async function payNewSheet(page: Page, cart = false) {
   return number
 }
 
-/** 주문 상세 첫 상품의 남은 수량 전체를 환불 요청하고 응답 본문을 돌려준다. */
-export async function requestItemRefund(page: Page, amount: string) {
+/** 주문 상세 첫 상품의 남은 수량 전체를 환불 요청하고 응답 본문을 돌려준다. quantity는 그 상품의 주문 수량이며 요청 본문과 대조한다. */
+export async function requestItemRefund(page: Page, amount: string, quantity = 1) {
   await page.getByRole('button', { name: '환불 요청', exact: true }).first().click()
   await page.getByRole('region', { name: '환불 요청' }).getByRole('button', { name: '환불 요청', exact: true }).click()
   await expect(page.getByText(`선택한 상품 1개, 예상 ${amount}을 환불할까요? 확정된 환불은 되돌릴 수 없어요.`)).toBeVisible()
@@ -36,5 +35,8 @@ export async function requestItemRefund(page: Page, amount: string) {
   expect(response.ok(), await response.text()).toBe(true)
   expect(response.request().headers()['idempotency-key']).toBeTruthy()
   const body = await response.json()
-  return body.data ?? body
+  const refund = body.data ?? body
+  // 요청 본문은 UI가 보낸 값 그대로다. 수량은 호출한 테스트가 아는 값, orderId는 UI에 보이지 않아 응답 대상으로 확인한다.
+  expect(response.request().postDataJSON()).toEqual({ items: [{ orderId: refund.targets[0].orderId, quantity }] })
+  return refund
 }

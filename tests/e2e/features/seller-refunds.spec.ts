@@ -36,17 +36,13 @@ test('kind: 새 주문서를 결제하고 상품·수량 환불을 접수한 뒤
   test.setTimeout(180000)
   const f = await newProduct(request)
   const member = await newBuyer(request)
-  const started = await request.patch(`/api/commercecore/v1/sales/${f.salesId}/status`, {
-    headers: f.seller, data: { status: 'ON_SALE' },
-  })
-  expect(started.ok(), await started.text()).toBeTruthy()
   await installAuthenticationDouble(page)
   await signIn(page, member.email, buyerPassword)
   await page.goto(`/checkout?productId=${f.productId}&quantity=2`)
   const groupNumber = await payNewSheet(page)
   const refundRegion = page.getByRole('region', { name: '환불 내역', exact: true })
   await expect(refundRegion.getByText('환불 내역이 없어요', { exact: true })).toBeVisible()
-  const refund = await requestItemRefund(page, '2,400원')
+  const refund = await requestItemRefund(page, '2,400원', 2)
   expect(refund.refundAmount).toBe(2400)
   expect(refund.targets).toHaveLength(1)
   expect(refund.targets[0]).toMatchObject({ productId: f.productId, productName: f.name, quantity: 2, refundAmount: 2400 })
