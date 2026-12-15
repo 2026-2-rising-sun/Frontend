@@ -119,7 +119,8 @@ test('지운 옛 결제 화면(결제 묶음·단건 주문) 주소는 옛 API�
   await page.route(/\/api\/(member|commercecore|notification)\//, async route => {
     const path = new URL(route.request().url()).pathname
     const json = (body: unknown) => route.fulfill({ json: body })
-    if (path.includes('/payment-groups') || /\/orders\/OD-OLD/.test(path)) legacyCalls.push(path)
+    const isLegacyCall = path.includes('/payment-groups') || path.endsWith('/orders/OD-OLD')
+    if (isLegacyCall) legacyCalls.push(path)
     if (path.includes('/auth/')) {
       return json({ success: true, data: { accessToken: 'token', refreshToken: 'refresh' } })
     }
