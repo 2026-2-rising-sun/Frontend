@@ -138,7 +138,16 @@ export interface LiveDetail extends LiveSummary {
   channelArn?: string
 }
 
-export type OrderStatus = 'UNPAID' | 'CONFIRMING' | 'PAID' | 'FAILED' | 'CANCELED' | 'REFUNDED' | 'CANCEL_PENDING' | 'COMPENSATION_PENDING' | 'PARTIALLY_REFUNDED'
+export type OrderStatus =
+  | 'UNPAID'
+  | 'CONFIRMING'
+  | 'PAID'
+  | 'FAILED'
+  | 'CANCELED'
+  | 'REFUNDED'
+  | 'CANCEL_PENDING'
+  | 'COMPENSATION_PENDING'
+  | 'PARTIALLY_REFUNDED'
 
 export interface Order {
   orderNumber: string
