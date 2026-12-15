@@ -7,7 +7,10 @@ test('쿠폰 견적은 정책 ID로 요청해 0원 견적을 보존하고, 쿠�
   const calls: URL[] = []
   globalThis.fetch = async url => {
     calls.push(new URL(String(url)))
-    return Response.json({ unitPrice: 500, totalAmount: 1000, discountAmount: 1000, payableAmount: 0, orderable: true, couponId: 'policy-coupon' })
+    return Response.json({
+      unitPrice: 500, totalAmount: 1000, discountAmount: 1000, payableAmount: 0,
+      orderable: true, couponId: 'policy-coupon',
+    })
   }
   const quote = await createHttpApi('/api').orders.checkout('12', 2, 'policy-coupon')
   assert.equal(quote.payableAmount, 0)

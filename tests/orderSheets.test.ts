@@ -55,8 +55,12 @@ test('새active로번호분실을복구하고없으면옛결제묶음을조회�
   globalThis.fetch=async url=>{paths.push(new URL(String(url)).pathname);return Response.json({order:{orderNumber:'OS-lost'},payment:pending})}
   assert.equal(await activeCheckout(createHttpApi('/api')),'/order-sheets/OS-lost');assert.equal(paths.length,1)
   const empty:string[]=[]
-  globalThis.fetch=async url=>{empty.push(new URL(String(url)).pathname);return new Response(null,{status:204})}
-  assert.equal(await activeCheckout(createHttpApi('/api')),null);assert.deepEqual(empty,['/api/commercecore/v1/order-sheets/active'])
+  globalThis.fetch=async url=>{
+    empty.push(new URL(String(url)).pathname)
+    return new Response(null,{status:204})
+  }
+  assert.equal(await activeCheckout(createHttpApi('/api')),null)
+  assert.deepEqual(empty,['/api/commercecore/v1/order-sheets/active'])
 })
 test('UNKNOWN·환불요청은성공이나실패로확정하지않고실제환불결과를구분한다',()=>{
   assert.equal(needsSheetRefresh({...pending,orderStatus:'PROCESSING',paymentStatus:'UNKNOWN'}),true)
