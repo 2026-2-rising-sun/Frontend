@@ -23,7 +23,9 @@ export function OrderSheetPage() {
   return <SheetScope key={`${session?.memberId}:${orderNumber}`} number={orderNumber} />
 }
 function SheetScope({ number }: { number: string }) {
-  const api = useApi(); const session = useSession(); const authentications = useContext(PaymentAuthenticationContext)
+  const api = useApi()
+  const session = useSession()
+  const authentications = useContext(PaymentAuthenticationContext)
   // 결제창을 열기 전에는 PG를 모른다. 기본 PG(TOSS)의 설정 여부로 시작 가능 여부와 대역 안내를 정한다.
   const authentication = authentications?.TOSS ?? null
   const [view, setView] = useState<SheetView | null>(null); const [error, setError] = useState('')
@@ -76,7 +78,13 @@ function SheetScope({ number }: { number: string }) {
         const selected = checkoutAuthentication(ready, view.order.payableAmount, authentications)
         if ('error' in selected) throw new Error(selected.error)
         authenticationRequest.current = new AbortController()
-        result = await selected.authentication.authenticate({ signal: authenticationRequest.current.signal, orderNumber: number, pgOrderId: selected.pgOrderId, amount: ready.amount, pgProvider: selected.pgProvider })
+        result = await selected.authentication.authenticate({
+          signal: authenticationRequest.current.signal,
+          orderNumber: number,
+          pgOrderId: selected.pgOrderId,
+          amount: ready.amount,
+          pgProvider: selected.pgProvider,
+        })
         if (!result) { setError('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.'); return }
         if (result.pgOrderId !== ready.pgOrderId || result.amount !== ready.amount || !result.paymentKey) throw new Error('인증 결과와 주문 금액이 일치하지 않아요.')
         saveApproval(session.memberId, number, result)

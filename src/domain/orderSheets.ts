@@ -64,19 +64,42 @@ export interface OrderSheetsPort {
 /** 실제 SDK 구현은 팀원 인증 계약을 받은 뒤 연결한다. 준비 응답을 인증 결과로 만들지 않는다. */
 export interface PaymentAuthentication {
   label?: string
-  authenticate(input: { orderNumber: string; pgOrderId: string; amount: number; pgProvider: PgProvider; signal?: AbortSignal }): Promise<AuthenticatedPayment | null>
+  authenticate(input: {
+    orderNumber: string
+    pgOrderId: string
+    amount: number
+    pgProvider: PgProvider
+    signal?: AbortSignal
+  }): Promise<AuthenticatedPayment | null>
 }
 /** PG별 결제창. Payment가 결제창마다 PG를 고르므로(TOSS 장애 시 MOCK_2) 결제창 응답의 pgProvider로 고른다. */
 export type PaymentAuthentications = Partial<Record<PgProvider, PaymentAuthentication>>
 const PG_PROVIDERS: readonly string[] = ['TOSS', 'MOCK_2'] satisfies PgProvider[]
-export const isPgProvider = (value: unknown): value is PgProvider => typeof value === 'string' && PG_PROVIDERS.includes(value)
+export const isPgProvider = (value: unknown): value is PgProvider =>
+  typeof value === 'string' && PG_PROVIDERS.includes(value)
 /** null·모르는 pgProvider거나 그 PG의 결제창 설정이 없으면 null(결제를 시작하지 않는다). */
-export const authenticationFor = (authentications: PaymentAuthentications | null, pgProvider: unknown) => isPgProvider(pgProvider) ? authentications?.[pgProvider] ?? null : null
+export const authenticationFor = (
+  authentications: PaymentAuthentications | null,
+  pgProvider: unknown,
+) => (isPgProvider(pgProvider) ? authentications?.[pgProvider] ?? null : null)
 /** 결제창(checkouts) 응답으로 이번에 열 인증을 고른다. 시작할 수 없으면 화면에 보일 이유를 돌려준다. */
-export function checkoutAuthentication(ready: SheetPayment, payableAmount: number, authentications: PaymentAuthentications | null):
-  { authentication: PaymentAuthentication; pgOrderId: string; pgProvider: PgProvider } | { error: string } {
-  if (ready.orderStatus === 'PENDING' && !isPgProvider(ready.pgProvider)) return { error: '결제사를 확인하지 못했어요. 다시 시도해 주세요.' }
-  if (ready.orderStatus !== 'PENDING' || !ready.pgOrderId || !isPgProvider(ready.pgProvider) || ready.amount !== payableAmount) return { error: '최신 결제 준비 상태를 다시 확인해 주세요.' }
+export function checkoutAuthentication(
+  ready: SheetPayment,
+  payableAmount: number,
+  authentications: PaymentAuthentications | null,
+):
+  | { authentication: PaymentAuthentication; pgOrderId: string; pgProvider: PgProvider }
+  | { error: string } {
+  const isUnknownPg = ready.orderStatus === 'PENDING' && !isPgProvider(ready.pgProvider)
+  if (isUnknownPg) return { error: '결제사를 확인하지 못했어요. 다시 시도해 주세요.' }
+  if (
+    ready.orderStatus !== 'PENDING' ||
+    !ready.pgOrderId ||
+    !isPgProvider(ready.pgProvider) ||
+    ready.amount !== payableAmount
+  ) {
+    return { error: '최신 결제 준비 상태를 다시 확인해 주세요.' }
+  }
   const authentication = authenticationFor(authentications, ready.pgProvider)
   if (!authentication) return { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' }
   return { authentication, pgOrderId: ready.pgOrderId, pgProvider: ready.pgProvider }
