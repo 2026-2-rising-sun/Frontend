@@ -22,7 +22,20 @@ test('구매자 상세는 결제 묶음과 환불 ID를 함께 사용한다', as
 test('처리 중 환불은 대기로 보고 실패한 환불은 대기로 보지 않는다', () => {
   const mapped = { ...refund, id: '51', targets: [] }
   assert.equal(refundPending(mapped), true)
+  assert.equal(refundPending({ ...mapped, status: 'UNKNOWN' }), true)
+  assert.equal(refundPending({ ...mapped, status: 'SUCCESS' }), false)
   assert.equal(refundPending({ ...mapped, status: 'FAILED' }), false)
+})
+
+test('구매자 목록은 결제 묶음 번호를 인코딩하고 식별자를 문자열로 바꾼다', async () => {
+  const api = createRefunds((async (path: string) => {
+    assert.equal(path, '/commercecore/v1/payment-groups/PG%2F1/refunds')
+    return [{ ...refund, targets: [{ ...refund.targets[0], cartItemId: 101 }] }]
+  }) as HttpClient)
+  const [mapped] = await api.list('PG/1')
+  assert.equal(mapped.id, '51')
+  assert.deepEqual(mapped.targets[0], { ...refund.targets[0], cartItemId: '101', orderId: '301', productId: '1' })
+  assert.equal(mapped.paymentGroupNumber, 'PG-1')
 })
 
 test('판매자 목록·상세는 판매자 전용 계약과 페이지를 사용한다', async () => {
