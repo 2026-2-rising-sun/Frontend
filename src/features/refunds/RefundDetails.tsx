@@ -11,7 +11,7 @@ export function RefundDetails({ refund, hideRecovery = false }: {
   return <article className={styles.card} aria-label={`환불 ${refund.id}`}>
     <div className={styles.heading}><h3 className="t-h3">{REFUND_STATUS_LABEL[refund.status]}</h3><strong>{formatPrice(refund.refundAmount)}</strong></div>
     <p className={styles.meta}>접수 {formatFullDateTime(refund.requestedAt)}{refund.resolvedAt && ` · 처리 ${formatFullDateTime(refund.resolvedAt)}`}</p>
-    {refund.status === 'PROCESSING' && <Alert type="info" title="환불 요청이 접수됐어요">완료되면 환불 상태가 바뀝니다. 처리 중에는 새 환불을 요청할 수 없어요.</Alert>}
+    {refund.status === 'PROCESSING' && <Alert type="info" title="환불 요청이 접수됐어요">완료되면 환불 상태가 바뀝니다. 처리 중인 수량은 다시 요청할 수 없고, 다른 상품은 요청할 수 있어요.</Alert>}
     {refund.status === 'UNKNOWN' && <Alert type="warning" title="환불 결과를 확인하고 있어요">환불 실패가 아닙니다. 중복 요청하지 않고 기존 요청의 결과를 확인해 주세요.</Alert>}
     {refund.status === 'FAILED' && (
       <Alert type="warning" title="환불이 완료되지 않았어요">
