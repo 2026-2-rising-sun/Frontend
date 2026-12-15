@@ -8,6 +8,7 @@ test('경로 패턴으로 화면 이름을 정한다', () => {
   assert.equal(screenOf('/cart'), 'CART')
   assert.equal(screenOf('/checkout'), 'CHECKOUT')
   assert.equal(screenOf('/checkout/cart'), 'CHECKOUT')
+  assert.equal(screenOf('/order-sheets/A1'), 'CHECKOUT')
   assert.equal(screenOf('/order-sheets/A1/payment-return'), 'CHECKOUT')
   assert.equal(screenOf('/coupons'), 'COUPONS')
   assert.equal(screenOf('/lives/3'), 'LIVE')
