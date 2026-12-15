@@ -29,13 +29,14 @@ export function createRefunds(request: HttpClient): RefundsPort {
     async requestItems(number, items, key) {
       const valid = (value: string) =>
         /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
+      const invalidSelection = () => new ApiError('VALIDATION', '환불할 상품과 수량을 선택해 주세요.')
+      // 길이를 먼저 본 뒤 항목을 검사한다(원래 || 순서 유지).
+      if (!items.length || items.length > 100) throw invalidSelection()
       const hasDuplicate = new Set(items.map(item => item.orderId)).size !== items.length
       const hasInvalidItem = items.some(item =>
         !valid(item.orderId) || !Number.isSafeInteger(item.quantity) || item.quantity < 1,
       )
-      if (!items.length || items.length > 100 || hasDuplicate || hasInvalidItem) {
-        throw new ApiError('VALIDATION', '환불할 상품과 수량을 선택해 주세요.')
-      }
+      if (hasDuplicate || hasInvalidItem) throw invalidSelection()
       return mapRefund(await request<RefundDto>(path(number), {
         method: 'POST',
         headers: { 'Idempotency-Key': key },
