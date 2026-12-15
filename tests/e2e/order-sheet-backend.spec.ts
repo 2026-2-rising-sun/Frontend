@@ -56,19 +56,6 @@ test('실제 늦은 승인 Kafka 결과는 주문을 복원하지 않고 환불�
   await writeFile(info.outputPath('late-real-evidence.json'),JSON.stringify({backendSha,frontendSha,created:view,processing,final,authentication:'PG_AUTH_DOUBLE',realPg:false,realRefundCompleted:false},null,2))
 })
 
-test('실제 legacy 주문 재진입은 기존 번호와 기한을 보존하고 신규 주문을 만들지 않는다',async({page},info)=>{
-  const headers=await login(page);const number=required('ORDER_SHEET_E2E_LEGACY_GROUP');let creates=0;let approvals=0
-  page.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&path.endsWith('/order-sheets'))creates++;if(r.method()==='POST'&&path.endsWith('/payments'))approvals++})
-  const before=await(await page.request.get(`${api}/payment-groups/${number}`,{headers})).json();expect((await page.request.get(`${api}/order-sheets/active`,{headers})).status()).toBe(204)
-  await page.goto(`/checkout?productId=${required('ORDER_SHEET_E2E_PRODUCT_ID')}&quantity=1`)
-  await expect(page.getByRole('heading',{name:'주문서',exact:true})).toBeVisible()
-  await expect(page.getByRole('link',{name:'이어서 결제하기'}))
-    .toHaveAttribute('href',`/payment-groups/${number}`)
-  await page.getByLabel('연락처').fill('01012345678');await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check();await page.getByRole('button',{name:'결제하기',exact:true}).click();await expect(page).toHaveURL(new RegExp(`/payment-groups/${number}`))
-  await expect(page.getByText('결제를 진행해 주세요',{exact:true})).toBeVisible();const after=await(await page.request.get(`${api}/payment-groups/${number}`,{headers})).json();expect(after.expiresAt).toBe(before.expiresAt);expect(after.status).toBe(before.status);expect(creates).toBe(0);expect(approvals).toBe(0)
-  await writeFile(info.outputPath('legacy-reentry-evidence.json'),JSON.stringify({backendSha:required('ORDER_SHEET_E2E_BACKEND_SHA'),frontendSha:required('ORDER_SHEET_E2E_FRONTEND_SHA'),number,before,after,newOrderCreates:creates,paymentExecutions:approvals},null,2))
-})
-
 test('실제 PENDING 사용자 취소의 HTTP204와 후속 상태 표시를 함께 확인한다',async({page},info)=>{
   const headers=await login(page);const events:{path:string;status:number;orderStatus?:string}[]=[]
   page.on('response',async r=>{const path=new URL(r.url()).pathname;if(path.startsWith('/api/commercecore/')){const item:{path:string;status:number;orderStatus?:string}={path,status:r.status()};events.push(item);if(r.status()===200&&/\/order-sheets\/[^/]+$/.test(path)){const v=await r.json().catch(()=>null);item.orderStatus=v?.payment?.orderStatus}}})

@@ -53,7 +53,7 @@ test('신청 조회는 본인 API를 호출하고 대상 ID와 페이지 커서�
 test('거래 알림은 식별자가 유효한 내부 화면으로만 이동한다', () => {
   const id = '00000000-0000-4000-8000-000000000001'
   const item = { linkType: 'PAYMENT_GROUP', linkValue: `PG-${id}` } as Notification
-  assert.equal(notificationTarget(item), `/payment-groups/PG-${id}`)
+  assert.equal(notificationTarget(item), `/order-sheets/PG-${id}`)
   assert.equal(notificationTarget({ ...item, linkType: 'REFUND', linkValue: `PG-${id}/42` }), `/payment-groups/PG-${id}/refunds/42`)
   assert.equal(notificationTarget({ ...item, linkType: 'COUPON', linkValue: id }), '/coupons')
   assert.equal(notificationTarget({ ...item, linkType: 'COUPON', linkValue: 'coupon-opaque-id' }), '/coupons')
@@ -66,13 +66,10 @@ test('거래 알림은 식별자가 유효한 내부 화면으로만 이동한�
 })
 
 
-test('기존 마이그레이션 묶음의 거래·환불 알림도 상세 화면으로 이동한다', () => {
+test('옛 마이그레이션 묶음(PG-LEGACY-)의 거래·환불 알림은 이동하지 않는다', () => {
   const item = { linkType: 'PAYMENT_GROUP', linkValue: 'PG-LEGACY-42' } as Notification
-  assert.equal(notificationTarget(item), '/payment-groups/PG-LEGACY-42')
-  assert.equal(notificationTarget({ ...item, linkType: 'REFUND', linkValue: 'PG-LEGACY-42/7' }), '/payment-groups/PG-LEGACY-42/refunds/7')
-  for (const linkValue of ['PG-LEGACY-0', 'PG-LEGACY-01', 'PG-LEGACY-42/7?redirect=//external', 'PG-LEGACY-' + '9'.repeat(20)]) {
-    assert.equal(notificationTarget({ ...item, linkValue }), null)
-  }
+  assert.equal(notificationTarget(item), null)
+  assert.equal(notificationTarget({ ...item, linkType: 'REFUND', linkValue: 'PG-LEGACY-42/7' }), null)
 })
 
 test('전체 읽음은 ID 목록 없이 bulk API를 한 번 호출하고 204 빈 응답을 처리한다', async () => {
