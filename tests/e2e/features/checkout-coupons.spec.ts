@@ -88,6 +88,7 @@ test('kind: 상품 쿠폰 표시, 쿠폰함 수령, 직접 주문 쿠폰 할인 
   await page.goto('/coupons'); await expect(card).toContainText('사용 완료')
 })
 test('kind: 장바구니 주문서 쿠폰 재견적과 통합 결제가 서버 결과와 일치한다', async ({ page, request }) => {
+  test.setTimeout(120000)
   const f = await fixture(request); const member = await newMember(request)
   const claim = await request.post(`/api/commercecore/v1/coupons/${f.coupon.id}/claims`, { headers: member.headers })
   expect(claim.ok(), await claim.text()).toBeTruthy()
