@@ -299,6 +299,26 @@ test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이
   status='PAID';await page.getByRole('button',{name:'주문 상태 다시 확인'}).click();await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible();await page.reload();await expect(page.getByText('결제가 완료되었어요',{exact:true})).toBeVisible();expect(approvals).toBe(1)
 })
 
+test('기본 앱 위젯 설정(ANONYMOUS 고객키)으로 provider가 SDK를 열고 위젯 공개키가 아니면 SDK를 부르지 않는다',async({page})=>{
+  await page.route(/\/api\//,route=>route.fulfill({status:401,json:{}}))
+  await page.goto('/login')
+  const result=await page.evaluate(async()=>{
+    const {tossWidgetAuthentication}=await import('/src/features/commerce/tossWidgetAuthentication.ts')
+    const {widgetConfigurationFromKey}=await import('/src/features/commerce/tossWidgetConfiguration.ts')
+    const run=async(clientKey:string)=>{
+      // main.tsx와 같은 설정 공급자를 쓰고, SDK는 인터페이스 대역으로 바꾼다. 결제수단 렌더 단계에서 중단한다.
+      const seen:{loaded?:string;customerKey?:string}={};const controller=new AbortController()
+      const provider=tossWidgetAuthentication({memberId:()=>'anonymous-member',configuration:widgetConfigurationFromKey(clientKey).paymentWidgetConfiguration!,load:async(key:string)=>{seen.loaded=key;return{widgets:({customerKey}:{customerKey:string})=>{seen.customerKey=customerKey;return{
+        setAmount:async()=>{controller.abort()},renderPaymentMethods:async()=>({destroy:async()=>undefined}),renderAgreement:async()=>({destroy:async()=>undefined}),requestPayment:async()=>undefined}}}as never}})
+      try{const result=await provider.authenticate({signal:controller.signal,orderNumber:'OS-anonymous',pgOrderId:'pg-anonymous',amount:4000});return{...seen,result}}catch(cause){return{...seen,error:(cause as Error).message}}
+    }
+    return{anonymous:await run('test_gck_SDK_INTERFACE_DOUBLE'),wrongKey:await run('test_ck_SDK_INTERFACE_DOUBLE')}
+  })
+  expect(result.anonymous).toEqual({loaded:'test_gck_SDK_INTERFACE_DOUBLE',customerKey:'@@ANONYMOUS',result:null})
+  expect(result.wrongKey).toEqual({error:'위젯 공개키와 고객키 설정을 확인해 주세요.'})
+  await expect(page.getByRole('dialog',{name:'결제 수단 선택'})).toHaveCount(0)
+})
+
 test('위젯 실패 URL에 orderId가 없어도 주문으로 복원하며 승인·자동취소하지 않는다',async({page})=>{
   let mutations=0
   await page.route(/\/api\/(member|commercecore)\//,route=>{

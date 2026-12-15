@@ -34,7 +34,9 @@ Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 
 
 공식 `@tosspayments/tosspayments-sdk`를 현재 지원 v2의 `2.10.0`으로 고정했다. `tossWidgetAuthentication`의 기본 loader는 실제 `loadTossPayments`다. widgets(customerKey) → setAmount → 결제수단/약관 렌더 → 사용자가 requestPayment를 누르는 Redirect 방식이며 모바일에서도 Promise 방식에 의존하지 않는다. SDK UI 자원과 중단 신호를 정리한다.
 
-`bootstrap({ paymentWidgetConfiguration })`는 인증된 회원별 설정 공급자를 받아 실제 provider를 주입한다. 공급자는 위젯 clientKey와 안정적인 불투명 customerKey를 반환해야 한다. 현재 프로젝트에는 이 공급자·실제 상점 공개키/고객키 설정이 없다. 회원ID/전화번호를 customerKey로 추정하거나 새 키를 발급하지 않는다. 공급자가 없는 기본 앱은 인증을 시작하지 않고 설정 미완료를 표시한다. 실제 SDK 네트워크 실행·상점 키 세트·실 PG/실계좌는 검증하지 않았다.
+`bootstrap({ paymentWidgetConfiguration })`는 인증된 회원별 설정 공급자를 받아 실제 provider를 주입한다. 공급자는 위젯 clientKey와 customerKey를 반환해야 한다. 회원ID/전화번호를 customerKey로 추정하거나 새 키를 발급하지 않는다. 실제 SDK 네트워크 실행·상점 키 세트·실 PG/실계좌는 검증하지 않았다.
+
+> 2026-12-11 갱신(#108): “현재 프로젝트에는 공급자·상점 키 설정이 없다”는 더 이상 맞지 않는다. `src/main.tsx`가 `VITE_TOSS_WIDGET_CLIENT_KEY`가 있으면 그 공개키와 SDK 비회원 고객키 `ANONYMOUS`(`"@@ANONYMOUS"`)로 공급자를 넘긴다. 고객키 형식 검사도 `ANONYMOUS`를 허용한다. 키도 `VITE_PG_AUTH_DOUBLE_URL`도 없으면 지금처럼 인증을 시작하지 않고 “결제 인증 연결 준비 중”(설정 미완료)을 표시한다. 단위 테스트와 로컬 화면에서 키 없음·키 있음·대역만 있음의 선택을 확인했다. 실제 토스 키로 위젯을 열어 결제한 것은 아직 아니다(수동 QA, 미실행).
 
 앱 콜백은 `/order-sheets/{number}/payment-return`이다. 창을 열 때 회원/주문/pgOrderId/금액과 임의 nonce(고객키가 아님)를 저장한다. successUrl의 paymentKey/orderId/amount를 이 값과 비교하고, 로그인 복원 HTTP보다 먼저 주소에서 인증키를 제거한다. failUrl에 orderId가 없는 인증취소도 nonce로 원래 주문에 연결한다. 중복 콜백은 같은 원문/키로 Core만 호출하며 인증 성공만으로 성공 화면을 표시하지 않는다.
 
@@ -83,7 +85,7 @@ Cart PG-f8f8eba6-739d-4e45-be84-1de0c14250b4/paymentId1의 PaymentApproved는 ev
 
 `e2e:cart-backend`는 CART_E2E_BACKEND_SHA/FRONTEND_SHA/PRODUCT_IDS/COUPON_ID/COUPON_DISCOUNT와격리로그인입력을요구한다. `e2e:order-sheet-backend`는 ORDER_SHEET_E2E_BACKEND_SHA/FRONTEND_SHA/EMAIL/PASSWORD/PRODUCT_ID/SKU_ID와선택된시나리오의COUPON_ID/COUPON_DISCOUNT/LEGACY_GROUP/LATE_SIGNAL_FILE을요구한다. late는Backend소유자와협의해정확그주문만제어하며일반브라우저에제어API/token을노출하지않는다.
 
-최신 Backend 고정 SHA의 SDK 인터페이스 대역 Redirect 콜백→실 Core 승인 검증 결과는 아래에 기록했다. 이 검사는 실제 SDK 원격 구현·실 PG·실 환불 완료를 입증하지 않는다. 고객키 공급원과 상점 설정은 별도 제공이 필요하다. merge/ready/배포는 하지 않는다.
+최신 Backend 고정 SHA의 SDK 인터페이스 대역 Redirect 콜백→실 Core 승인 검증 결과는 아래에 기록했다. 이 검사는 실제 SDK 원격 구현·실 PG·실 환불 완료를 입증하지 않는다. 고객키 공급원과 상점 설정은 별도 제공이 필요하다(2026-12-11 #108에서 공개키 환경 변수와 ANONYMOUS 고객키로 연결, 실제 키 결제는 미실행). merge/ready/배포는 하지 않는다.
 
 
 ## 최신 SDK 콜백 실API 결과와 최종 인계
@@ -94,6 +96,6 @@ Core `4e99a0f5f86fb7f302aa8c2eb09bf02040f8650c` + Frontend `94b1bee1f78ec7c5a624
 
 최종선택실API시나리오는Cart·단건·독립취소·legacy재진입·late·SDK인터페이스콜백의6건이각각통과했다. 앞선3회의실패(세션준비전reload,취소UI5초미확인,204진단body파싱)는삭제하지않고위와같이구분한다. 최종콜백뒤추가실API호출은멈췄고자체Vite와이전세션fixture의남은프로세스0을확인했다. Backend소유자에게정확주문번호를전달해마지막DB/Kafka를보존한뒤본인환경만정리하도록인계했다.
 
-실제상점의client/secret키세트, 회원별customerKey공급원, 그공급자를기본main.tsx의bootstrap에연결하는운영설정은아직없다. provider/콜백코드가존재하는것과현재배포앱의실인증이활성화된것을구분한다. 이PR은그공급원HTTP계약을새로만들거나고객키/자격증명을발급하지않는다. 실SDK원격실행·실PG/실계좌·늦은승인실환불완료는미검증/후속이다. 전체Order요구수용·merge가능·ready·배포완료로보고하지않는다.
+(2026-11-16 기준) 실제상점의client/secret키세트, 회원별customerKey공급원, 그공급자를기본main.tsx의bootstrap에연결하는운영설정은아직없다. 2026-12-11 #108에서 main.tsx 연결은 `VITE_TOSS_WIDGET_CLIENT_KEY`+`ANONYMOUS`로 추가했고, 실제 키 값과 배포 환경 변수 설정은 여전히 저장소 밖이다. provider/콜백코드가존재하는것과현재배포앱의실인증이활성화된것을구분한다. 이PR은그공급원HTTP계약을새로만들거나고객키/자격증명을발급하지않는다. 실SDK원격실행·실PG/실계좌·늦은승인실환불완료는미검증/후속이다. 전체Order요구수용·merge가능·ready·배포완료로보고하지않는다.
 
 PR작성자는Frontend담당이다. 2026-11-16 Backend writing.md의쉬운설명/PR작성절을읽고PR81의base dev·실제HEAD/diff를확인해제목/본문을전환범위로다시작성했다. 게시후본문전체를읽어과거“SDK패키지없음/실API대기”문구가현재구현/검증결과와모순되지않게고쳤다. 코디네이터에게최종설명검토를요청하고별도감독결과와구분한다. 후속기록커밋은검증한앱/계약/SDK코드를바꾸지않는다.
