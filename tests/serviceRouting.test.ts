@@ -27,10 +27,12 @@ test('공개 상품과 판매자 상품의 Core 이미지 URL을 변경 없이 �
   assert.equal(sellerProduct(dto).imageUrl, dto.mainImageUrl)
 })
 
-test('Backend에서 삭제된 옛 결제 API(/orders·/payment-groups의 /payments)는 클라이언트에 없다', () => {
+test('옛 결제 방식 API(결제 묶음·단건 주문)는 클라이언트에 없다', () => {
   const api = createHttpApi('http://localhost/api')
   assert.equal('payments' in api, false)
-  assert.deepEqual(Object.keys(api.paymentGroups).sort(), ['active', 'cancel', 'get'])
+  assert.equal('paymentGroups' in api, false)
+  assert.deepEqual(Object.keys(api.orders).sort(), ['checkout', 'list'])
+  assert.equal('order' in api.cart, false)
 })
 
 test('로컬은 다섯 앱으로 실행하고 명시적으로 선택할 때만 Live를 포함한다', () => {

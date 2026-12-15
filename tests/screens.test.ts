@@ -9,8 +9,6 @@ test('경로 패턴으로 화면 이름을 정한다', () => {
   assert.equal(screenOf('/checkout'), 'CHECKOUT')
   assert.equal(screenOf('/checkout/cart'), 'CHECKOUT')
   assert.equal(screenOf('/order-sheets/A1/payment-return'), 'CHECKOUT')
-  assert.equal(screenOf('/orders/A1'), 'ORDER_RESULT')
-  assert.equal(screenOf('/payment-groups/G1'), 'ORDER_RESULT')
   assert.equal(screenOf('/coupons'), 'COUPONS')
   assert.equal(screenOf('/lives/3'), 'LIVE')
   assert.equal(screenOf('/today'), 'LIVE')
@@ -18,6 +16,7 @@ test('경로 패턴으로 화면 이름을 정한다', () => {
 
 test('주문 조회와 환불 상세 같은 나머지 화면은 OTHER', () => {
   assert.equal(screenOf('/orders/lookup'), 'OTHER')
+  assert.equal(screenOf('/orders/claims'), 'OTHER')
   assert.equal(screenOf('/payment-groups/G1/refunds/9'), 'OTHER')
   assert.equal(screenOf('/login'), 'OTHER')
   assert.equal(screenOf('/notifications'), 'OTHER')

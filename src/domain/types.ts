@@ -161,27 +161,12 @@ export interface Order {
   totalPrice: number
   discountAmount: number
   payableAmount: number
-  ordererName: string
   orderedAt: string
   /**
    * 결제 가능 기한(ISO). 미결제 주문 만료를 채택한 경우에만 내려온다. 기한이 지나면 자동 취소되고 재고가 복구된다.
    * 결제를 시작한 주문(확인 중·완료)은 기한으로 취소되지 않는다.
    */
   expiresAt: string | null
-  /** 취소 사유. USER = 사용자 취소, EXPIRED = 결제 기한 만료 */
-  cancelReason: 'USER' | 'EXPIRED' | null
-}
-
-export interface CreateOrderInput {
-  productId: string
-  quantity: number
-  /** 화면에서 확인한 단가. 서버의 현재 가격과 다르면 PRICE_CHANGED 로 거절된다. */
-  expectedUnitPrice: number
-  ordererName: string
-  ordererPhone: string
-  idempotencyKey: string
-  cartItemId?: string
-  couponId?: string
 }
 
 /** 관리 기능은 SELLER 역할만 이용한다. */
@@ -255,12 +240,3 @@ export interface CartCheckoutItem extends CartSelection {
   productId: string; productName: string; quantity: number; unitPrice: number; totalAmount: number
 }
 export interface CartCheckout { items: CartCheckoutItem[]; totalAmount: number; discountAmount?: number; payableAmount?: number; couponId?: string | null }
-export interface PaymentGroup {
-  groupNumber: string
-  status:
-    | 'PENDING_PAYMENT' | 'PAYMENT_CONFIRMING' | 'PAID' | 'FAILED'
-    | 'CANCELLED' | 'EXPIRED' | 'REFUNDED' | 'PARTIALLY_REFUNDED'
-    | 'CANCEL_PENDING' | 'COMPENSATION_PENDING'
-  discountAmount: number; payableAmount: number; couponId: string | null
-  totalAmount: number; expiresAt: string | null; orders: Order[]; paymentId: string | null
-}
