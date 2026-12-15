@@ -9,7 +9,7 @@ import { createExhibitions } from './exhibitions'
 import { createBanners } from './banners'
 import { createExperiments } from './experiments'
 import type { Api, ChatMessage } from '../../domain/ports'
-import type { PaymentGroup, CartCheckout, SellerLive, LiveInput } from '../../domain/types'
+import type { CartCheckout, SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
 import { startTracking } from '../../analytics'
 import { product, live, page, order, cartItem, cartItems, type CartProductGroupDto, type CartItemDto, type ProductDto, type LiveDto, type PageDto, type OrderDto } from './mappers'
@@ -37,9 +37,6 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     }
     return { ...input, thumbnailId: await upload }
   }
-  const getOrder = async (n: string) => order(await request<OrderDto>(`/commercecore/v1/orders/${id(n)}`))
-  type GroupDto = Omit<PaymentGroup, 'orders' | 'paymentId' | 'discountAmount' | 'payableAmount' | 'couponId'> & { discountAmount?: number; payableAmount?: number; couponId?: string | null; orders: OrderDto[]; paymentId: number | null }
-  const group = (g: GroupDto): PaymentGroup => ({ ...g, discountAmount: g.discountAmount ?? 0, payableAmount: g.payableAmount ?? g.totalAmount, couponId: g.couponId ?? null, orders: g.orders.map(order), paymentId: g.paymentId === null ? null : String(g.paymentId) })
   const selection = (items: { itemId: string; version: number }[]) => items.map(i => ({ itemId: Number(i.itemId), version: i.version }))
   return {
     auth,
@@ -78,29 +75,10 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     },
     orders: {
       checkout: (n, quantity, couponId) => request('/commercecore/v1/orders/checkout', { query: { productId: n, quantity, couponId } }),
-      async create(input) {
-        const body = { buyerName: input.ordererName, buyerPhone: input.ordererPhone, expectedTotalAmount: input.expectedUnitPrice * input.quantity, ...(input.couponId && !input.cartItemId ? { couponId: input.couponId } : {}) }
-        const path = input.cartItemId ? `/commercecore/v1/cart/items/${id(input.cartItemId)}/orders` : '/commercecore/v1/orders'
-        return order(await request<OrderDto>(path, { method: 'POST', headers: { 'X-Idempotency-Key': input.idempotencyKey }, body: input.cartItemId ? body : { ...body, productId: Number(input.productId), quantity: input.quantity } }))
-      },
       list: async params => page(await request<PageDto<OrderDto>>('/commercecore/v1/orders', { query: { page: params?.page, size: params?.size } }), order),
-      lookup: getOrder,
-      async cancel(n) { await request(`/commercecore/v1/orders/${id(n)}/cancel`, { method: 'POST' }); return getOrder(n) },
-    },
-    payments: {
-      start: n => request(`/commercecore/v1/orders/${id(n)}/payments`, { method: 'POST', body: {} }),
-      get: (n, p) => request(`/commercecore/v1/orders/${id(n)}/payments/${id(p)}`),
-    },
-    paymentGroups: {
-      active: async () => { const g = await request<GroupDto | undefined>('/commercecore/v1/payment-groups/active'); return g ? group(g) : null },
-      get: async n => group(await request<GroupDto>(`/commercecore/v1/payment-groups/${id(n)}`)),
-      start: async (n, key) => { const p = await request<{ paymentId: number; status: string }>(`/commercecore/v1/payment-groups/${id(n)}/payments`, { method: 'POST', headers: { 'X-Idempotency-Key': key }, body: {} }); return { ...p, paymentId: String(p.paymentId) } },
-      payment: async (n, p) => { const result = await request<{ paymentId: number; status: string }>(`/commercecore/v1/payment-groups/${id(n)}/payments/${id(p)}`); return { ...result, paymentId: String(result.paymentId) } },
-      cancel: n => request(`/commercecore/v1/payment-groups/${id(n)}/cancel`, { method: 'POST' }),
     },
     cart: {
       checkout: async (items, couponId) => { const result = await request<CartCheckout>('/commercecore/v1/cart/checkout', { method: 'POST', body: { items: selection(items), ...(couponId ? { couponId } : {}) } }); return { ...result, items: result.items.map(i => ({ ...i, itemId: String(i.itemId), productId: String(i.productId) })) } },
-      order: async ({ idempotencyKey, items, ...input }) => group(await request<GroupDto>('/commercecore/v1/cart/orders', { method: 'POST', headers: { 'X-Idempotency-Key': idempotencyKey }, body: { ...input, items: selection(items) } })),
       list: async () => cartItems(await request<(CartProductGroupDto | CartItemDto)[]>('/commercecore/v1/cart/items')),
       add: async (n, quantity) => cartItem(await request('/commercecore/v1/cart/items', { method: 'POST', body: { productId: Number(n), quantity } })),
       update: async (n, quantity) => cartItem(await request(`/commercecore/v1/cart/items/${id(n)}`, { method: 'PATCH', body: { quantity } })),

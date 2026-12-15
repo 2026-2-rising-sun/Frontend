@@ -36,9 +36,18 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 ## 새 주문서와 인증 후 승인
 
-새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불요청과 환불완료를 구별하고 기존legacy주문조회·진행중결제·환불화면은유지합니다.
+새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불 요청과 환불 완료를 구별하며, 옛 결제 방식(결제 묶음·단건 주문) 화면과 API는 제거했습니다(#110, #118). 주문 목록(/orders/lookup)·주문서 상세(/order-sheets/{n})·환불 상세(/payment-groups/{n}/refunds/{id})만 유지합니다.
 
-공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 공개키와 회원별 customerKey는 `bootstrap({ paymentWidgetConfiguration })`의 인증된 설정 공급자가 주입하며, 현재 프로젝트에는 이 공급원이 없습니다. 회원ID를 고객키로 추정하거나 키를 발급하지 않고 미설정 앱은 인증을 시작하지 않습니다. 개발용 `VITE_PG_AUTH_DOUBLE_URL`을 명시한 로컬 환경에서만 테스트 인증 대역을 연결하며 화면에도 대역임을 표시합니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
+공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 결제 인증 방식은 환경 변수로 정합니다(#108).
+
+| 변수 | 용도 |
+|---|---|
+| `VITE_TOSS_WIDGET_CLIENT_KEY` | 토스 결제위젯 공개키(`test_gck_`/`live_gck_`). 있으면 `src/main.tsx`가 `bootstrap({ paymentWidgetConfiguration })`에 이 키와 SDK 비회원 고객키 `ANONYMOUS`(`"@@ANONYMOUS"`)를 넘깁니다. 저장 카드·브랜드페이를 쓰지 않아 회원별 고객키는 없습니다. 키 값은 저장소에 넣지 않고 `.env.development.local`이나 배포 환경 변수(Infra·Vercel)에 둡니다. 결제위젯은 서버의 같은 쌍 `test_gsk_`와 함께 써야 합니다. |
+| `VITE_PG_AUTH_DOUBLE_URL` | 개발 모드(`npm run dev`)에서만 읽는 로컬 테스트 인증 대역 주소(예: `http://127.0.0.1:57040`, localhost만 허용). 위젯 공개키가 없을 때만 쓰며 화면에 대역임을 표시합니다. 결제 E2E가 이 대역을 씁니다. 실 SDK·PG 인증 증거로 계산하지 않습니다. |
+
+공개키가 있으면 대역보다 위젯이 우선합니다. 둘 다 없으면 주문서에서 인증을 시작하지 않고 "결제 인증 연결 준비 중"을 표시합니다. 형식이 맞지 않는 공개키(`test_ck_` 등)는 인증을 시작할 때 "위젯 공개키와 고객키 설정을 확인해 주세요."로 거부합니다. 실제 토스 테스트 결제(위젯 → 테스트 카드 → PAID)는 아직 실행하지 않았습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
+
+결제창은 `checkouts` 응답의 `pgProvider`로 고릅니다(#111). `TOSS`는 위 토스 위젯(또는 개발용 인증 대역), `MOCK_2`(토스 장애 때 Payment가 고르는 2차 가짜 PG)는 앱 안의 "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면을 엽니다. 확인 화면에서 결제하면 `mock2-<uuid>` 결제 키와 결제창의 pgOrderId·금액으로 토스와 같은 `/order-sheets/{번호}/payment-return` 콜백을 거쳐 승인합니다. 개발용 인증 대역이 켜져 있어도 MOCK_2는 이 확인 화면을 씁니다. 확인 화면은 실제 청구 없이 승인되므로 개발 모드(`npm run dev`)나 `VITE_ENABLE_MOCK2_PG=true`로 빌드했을 때만 들어갑니다. 그 밖의 빌드(운영 `npm run build`)에는 확인 화면 코드가 번들에 없고, 결제창이 MOCK_2면 "결제 인증 설정이 준비되지 않았어요."로 결제를 시작하지 않습니다. `pgProvider`가 null이거나 모르는 값이면 결제를 시작하지 않고 "결제사를 확인하지 못했어요. 다시 시도해 주세요."를 보여 줍니다.
 
 ### Live 없는 쇼핑 검증
 
@@ -50,15 +59,16 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 `VITE_LIVE_ENABLED=true npm run e2e:kind`는 공통 쇼핑 검사와 기존 방송 운영·좋아요 3건을 선택합니다. 방송 무호출을 전제로 하는 홈 검사는 선택하지 않습니다. features·integration·Prism도 같은 플래그가 켜졌을 때만 `@live` 방송 시나리오를 추가합니다. `--list --reporter=list`로 실제 선택 목록을 확인할 수 있습니다. 방송 검사는 별도 방송 검증이 필요한 경우에만 실행합니다.
 
-일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행합니다. `tests/e2e/kind.spec.ts`의 신규 주문 UI는 현재 `/order-sheets`와 인증 대역을 사용합니다. 기존 쿠폰·환불 통합 검사는 기존 legacy API 흐름도 포함하므로 별도 통합 환경에서 결과를 확인해야 합니다.
+일반 Playwright 명령은 기존 Vite를 재사용하지 않습니다. 먼저 해당 포트의 서버를 종료합니다. 준비한 Compose 등의 외부 서버를 검사할 때는 `E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:포트`를 함께 지정합니다. 외부 서버는 같은 방송 설정으로 실행해야 하며, 거래 검사 서버는 `VITE_PG_AUTH_DOUBLE_URL=http://127.0.0.1:57040`으로 실행하고 `VITE_TOSS_WIDGET_CLIENT_KEY`는 비웁니다. `tests/e2e/kind.spec.ts`와 `tests/e2e/features/`의 거래 통합 검사(`checkout-coupons`·`commerce-notifications`·`buyer-refund-detail`·`seller-refunds`)는 통합 등록 API로 만든 SKU 상품을 `/order-sheets`와 인증 대역으로 결제하고, 환불은 주문 상세의 상품·수량 환불로 요청합니다(#89). 새 결제 계약은 양수 금액만 받으므로 쿠폰 검사는 0원 결제 대신 할인 뒤 남은 금액의 결제를 확인합니다. Catalog 반영(CDC)이 필요한 단계는 별도 통합 환경에서 결과를 확인해야 합니다.
 
 `npx playwright test --config playwright.shopping.config.ts --project 데스크톱 --project 모바일`은 화면 대역으로 과거 방송 알림 조회·신청 해제, 방송 메뉴와 직접 주소, 시청자 수 갱신 주기 후 연결 여부를 검사합니다.
 
-실제 장바구니 주문은 분리된 로컬 DB와 판매 중인 단일 SKU 상품, 빈 장바구니를 가진 일반 회원을 준비한 뒤 실행합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `NOTIFICATION_URL`은 해당 로컬 스택을 가리켜야 합니다. Payment는 로컬 Toss 대역에 연결합니다.
+실제 장바구니 주문(`tests/e2e/shopping/purchase.spec.ts`)은 판매 중인 재고 있는 상품과 실제 Backend(Member·Catalog·CommerceCore·Payment·Notification, Payment는 로컬 가짜 토스 연결)를 준비한 뒤 실행합니다. 구매자는 테스트마다 Member 가입 API로 새 회원(`e2e-<uuid>@local.test`)을 만들므로 계정을 따로 준비하지 않습니다. 기본 실행은 `npm run e2e:payment`이며 준비 순서와 환경 변수는 [tests/README.md의 “실제 Backend 결제 E2E”](tests/README.md#실제-backend-결제-e2e-npm-run-e2epayment)에 있습니다.
 
 ```sh
-SHOPPING_E2E_EMAIL=user@local.test SHOPPING_E2E_PASSWORD=user SHOPPING_E2E_PRODUCT_ID=1 \
-  npx playwright test --config playwright.shopping.config.ts --project '실제 거래'
+SHOPPING_E2E_PRODUCT_ID=1 npm run e2e:payment
+# 같은 스펙을 쇼핑 설정(Vite 5389)으로 실행할 때
+SHOPPING_E2E_PRODUCT_ID=1 npx playwright test --config playwright.shopping.config.ts --project '실제 거래'
 ```
 
 이 검사는 상품 목록·상세부터 장바구니, 견적, 주문서, 승인, 주문 목록·상세까지 실제 API를 호출해 주문 1건을 생성합니다. 브라우저의 PG 인증 응답은 Playwright가 제공합니다.

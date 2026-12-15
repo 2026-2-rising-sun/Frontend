@@ -3,7 +3,7 @@ import type { Entry, Screen } from './tracker'
 
 /**
  * 라우터 경로 패턴으로 화면 이름을 정한다(Backend#478 "화면 이름").
- * 고정 경로를 변수 경로보다 먼저 둔다. `/orders/lookup`이 `/orders/:orderNumber`로 잡히지 않게 하기 위해서다.
+ * 고정 경로를 변수 경로보다 먼저 둔다.
  */
 const PATTERNS: [string, Screen][] = [
   ['/', 'HOME'],
@@ -14,8 +14,7 @@ const PATTERNS: [string, Screen][] = [
   ['/order-sheets/:orderNumber', 'CHECKOUT'],
   ['/order-sheets/:orderNumber/payment-return', 'CHECKOUT'],
   ['/orders/lookup', 'OTHER'],
-  ['/orders/:orderNumber', 'ORDER_RESULT'],
-  ['/payment-groups/:groupNumber', 'ORDER_RESULT'],
+  ['/orders/claims', 'OTHER'],
   ['/coupons', 'COUPONS'],
   ['/lives', 'LIVE'],
   ['/lives/:liveId', 'LIVE'],
