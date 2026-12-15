@@ -19,7 +19,7 @@ test('구매자 상세는 결제 묶음과 환불 ID를 함께 사용한다', as
   assert.equal((await api.get('PG-1', '51')).targets[0].cartItemId, '101')
 })
 
-test('실패한 환불은 처리 중으로 보지 않는다', () => {
+test('처리 중 환불은 대기로 보고 실패한 환불은 대기로 보지 않는다', () => {
   const mapped = { ...refund, id: '51', targets: [] }
   assert.equal(refundPending(mapped), true)
   assert.equal(refundPending({ ...mapped, status: 'FAILED' }), false)
