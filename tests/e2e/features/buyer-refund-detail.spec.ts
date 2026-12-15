@@ -28,16 +28,14 @@ async function newBuyer(request: APIRequestContext) {
 async function newProduct(request: APIRequestContext) {
   const seller = await token(request, 'seller@local.test', 'seller')
   const name = `판매·환불 검증 ${randomUUID().slice(0, 8)}`
-  const { productId, salesId } = await registerProduct(request, seller, name, 1200, 7)
-  return { seller, productId, salesId, name }
+  const { productId } = await registerProduct(request, seller, name, 1200, 7)
+  return { seller, productId, name }
 }
 
 test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크로 조회한다', async ({ page, request }) => {
   test.setTimeout(120000)
   const f = await newProduct(request)
   const member = await newBuyer(request)
-  const started = await request.patch(`/api/commercecore/v1/sales/${f.salesId}/status`, { headers: f.seller, data: { status: 'ON_SALE' } })
-  expect(started.ok(), await started.text()).toBeTruthy()
   await installAuthenticationDouble(page)
   await signIn(page, member.email, buyerPassword)
   await page.goto(`/checkout?productId=${f.productId}&quantity=1`)
