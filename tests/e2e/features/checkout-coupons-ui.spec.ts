@@ -9,7 +9,7 @@ for (const { cart, failure } of [{ cart: false, failure: false }, { cart: true, 
       const json = (data: unknown) => route.fulfill({ json: { success: true, data } })
       if (path.includes('/auth/')) return json({ accessToken: 'test', refreshToken: 'test' })
       if (path.endsWith('/members/me')) return json({ memberId: 'user', email: 'user@local.test', displayName: '테스트 유저', roles: ['USER'] })
-      if (path.endsWith('/payment-groups/active') || path.endsWith('/order-sheets/active')) return route.fulfill({ status: 204 })
+      if (path.endsWith('/order-sheets/active')) return route.fulfill({ status: 204 })
       if (path.endsWith('/me/coupons')) return json(['valid', 'wrong'].map(id => ({ id, couponId: id, name: id === 'valid' ? '상품 전용 쿠폰' : '다른 상품 쿠폰', fixedDiscount: 1000, status: 'AVAILABLE', claimedAt: '2026-01-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z' })))
       if (path.endsWith('/products/1')) return json({ productId: 1, name: '상품', price: 8900, available: 10, salesStatus: 'ON_SALE', purchasable: true })
       if (path.endsWith('/cart/items')) return json([{ productId: 1, productName: '상품', items: [{ id: 1, skuId: 11, unitPrice: 8900, available: 10, quantity: 1, version: 0 }] }])

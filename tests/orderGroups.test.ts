@@ -2,9 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import type { Order } from '../src/domain/types'
 import { formatOrderDate } from '../src/lib/format'
-import { ApiError } from '../src/domain/errors'
-import type { SheetView } from '../src/domain/orderSheets'
-import { groupOrders, itemActions, sheetOrLegacy } from '../src/features/commerce/orderGroups'
+import { groupOrders, itemActions } from '../src/features/commerce/orderGroups'
 
 const order = (
   orderNumber: string,
@@ -38,7 +36,7 @@ test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서�
   assert.equal(groups[0].groupNumber, 'PG-A')
   assert.equal(groups[1].groupNumber, null)
   assert.equal(groups[0].path, '/order-sheets/PG-A')
-  assert.equal(groups[1].path, '/orders/OI-2')
+  assert.equal(groups[1].path, '/order-sheets/OI-2')
 })
 
 test('모든 상품 주문이 실패·취소일 때만 closed, 확정 환불이 하나라도 있으면 refunded', () => {
@@ -83,10 +81,3 @@ test('주문 날짜는 한국 시간 yy.mm.dd(요일)로 보인다', () => {
   assert.equal(formatOrderDate('2026-12-12T16:30:00Z'), '26.12.13(일)')
 })
 
-test('카드 주문서 조회는 404만 예전 결제 묶음(null)으로 보고 그 밖의 오류는 다시 던진다', async () => {
-  const view = { order: { orderNumber: 'PG-1' } } as SheetView
-  assert.equal(await sheetOrLegacy(async () => view), view)
-  assert.equal(await sheetOrLegacy(async () => { throw new ApiError('NOT_FOUND', '없음') }), null)
-  await assert.rejects(sheetOrLegacy(async () => { throw new ApiError('NETWORK', '끊김') }), /끊김/)
-  await assert.rejects(sheetOrLegacy(async () => { throw new ApiError('UNKNOWN', '오류') }), /오류/)
-})
