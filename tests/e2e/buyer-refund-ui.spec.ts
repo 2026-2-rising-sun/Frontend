@@ -38,12 +38,14 @@ test('직접 링크는 로그인 후 복귀하고 주문 상세 링크와 모바
   await expect(page.getByRole('heading', { name: '환불 상품 1개' })).toBeVisible()
   await expect(page.getByText('검증 상품', { exact: true })).toBeVisible()
   await expect(page.getByText('1개', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '재구매', exact: true })).toHaveAttribute('href', '/products/4')
+  await expect(page.getByRole('link', { name: '재구매', exact: true }))
+    .toHaveAttribute('href', '/products/4')
   await expect(page.getByText(/결제 묶음|환불 번호/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: '← 결제·환불 내역' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: 'test-artifacts/buyer-refund-detail-mobile.png', fullPage: true })
-  await expect(page.getByRole('link', { name: '주문 상세', exact: true })).toHaveAttribute('href', '/order-sheets/PG-R')
+  await expect(page.getByRole('link', { name: '주문 상세', exact: true }))
+    .toHaveAttribute('href', '/order-sheets/PG-R')
 })
 
 test('느린 자동 갱신을 중복하지 않고 실패 후 복구하며 완료되면 갱신을 멈춘다', async ({ page }) => {

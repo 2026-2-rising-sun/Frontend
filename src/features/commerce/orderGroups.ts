@@ -75,39 +75,65 @@ const ENDED: SheetItem['status'][] = ['FAILED', 'EXPIRED', 'CANCELLED']
  * target: refundable-targets 응답 중 이 항목(orderId = orderItemId), hasRefund: 환불 이력에 이 항목이 있는지.
  * claims: 취소·환불 내역 화면. 끝난 주문에 "취소 상세"를 붙이고 부분 환불은 환불 상세로 보낸다.
  */
-export function itemActions(item: Pick<SheetItem, 'status'>, target?: RefundableTarget, hasRefund = false, claims = false): ItemAction[] {
+export function itemActions(
+  item: Pick<SheetItem, 'status'>,
+  target?: RefundableTarget,
+  hasRefund = false,
+  claims = false,
+): ItemAction[] {
   if (ENDED.includes(item.status)) return claims ? ['cancelDetail', 'rebuy'] : ['rebuy']
-  if (item.status === 'REFUNDED' || (claims && item.status === 'PARTIALLY_REFUNDED')) return ['refundDetail', 'rebuy']
+  const isRefundedItem =
+    item.status === 'REFUNDED' || (claims && item.status === 'PARTIALLY_REFUNDED')
+  if (isRefundedItem) return ['refundDetail', 'rebuy']
   if (item.status !== 'PAID' && item.status !== 'PARTIALLY_REFUNDED') return []
-  if (target?.refundable && (target.refundableQuantity ?? target.quantity) > 0) return ['refund', 'rebuy']
-  if (hasRefund || item.status === 'PARTIALLY_REFUNDED' || target?.unavailableReason === 'ALREADY_REQUESTED') return ['refundDetail', 'rebuy']
+  const canRefund = target?.refundable && (target.refundableQuantity ?? target.quantity) > 0
+  if (canRefund) return ['refund', 'rebuy']
+  const hasRefundHistory =
+    hasRefund ||
+    item.status === 'PARTIALLY_REFUNDED' ||
+    target?.unavailableReason === 'ALREADY_REQUESTED'
+  if (hasRefundHistory) return ['refundDetail', 'rebuy']
   if (target?.unavailableReason === 'REFUND_WINDOW_EXPIRED') return ['windowExpired', 'rebuy']
   return ['rebuy']
 }
 
 /** 이 항목의 환불: 처리 중인 것이 있으면 그것, 없으면 가장 최근 것. 옛 완료 건이 새 처리 중 건을 가리지 않게 한다. */
 export function itemRefund(history: Refund[] | undefined, orderItemId: number): Refund | undefined {
-  const mine = (history ?? []).filter(refund => refund.targets.some(target => target.orderId === String(orderItemId)))
-  const latest = (list: Refund[]) => list.reduce<Refund | undefined>((last, refund) => !last || Date.parse(refund.requestedAt) > Date.parse(last.requestedAt) ? refund : last, undefined)
+  const mine = (history ?? []).filter(refund =>
+    refund.targets.some(target => target.orderId === String(orderItemId)),
+  )
+  const latest = (list: Refund[]) =>
+    list.reduce<Refund | undefined>((last, refund) => {
+      const isNewer = !last || Date.parse(refund.requestedAt) > Date.parse(last.requestedAt)
+      return isNewer ? refund : last
+    }, undefined)
   return latest(mine.filter(refundPending)) ?? latest(mine)
 }
 
-/** 예상 환불 금액. Backend 규칙과 같이 단가×수량과 남은 실결제액 중 작은 값, 남은 수량 전부면 남은 금액 전부(최종 금액은 접수 때 서버가 정한다). */
+/**
+ * 예상 환불 금액. Backend 규칙과 같이 단가×수량과 남은 실결제액 중 작은 값,
+ * 남은 수량 전부면 남은 금액 전부(최종 금액은 접수 때 서버가 정한다).
+ */
 export function refundEstimate(target: RefundableTarget, quantity: number) {
   const remaining = target.remainingRefundableAmount ?? target.refundAmount
   const max = target.refundableQuantity ?? target.quantity
-  return quantity >= max ? remaining : Math.min((target.unitPrice ?? Math.floor(remaining / max)) * quantity, remaining)
+  return quantity >= max
+    ? remaining
+    : Math.min((target.unitPrice ?? Math.floor(remaining / max)) * quantity, remaining)
 }
 
 /**
  * 이번 선택이 끝나면 주문 전 수량이 환불 완료되는지. 쿠폰은 주문 전 수량 환불이 성공했을 때만 돌아온다.
- * 항목마다 환불 완료 수량(succeededQuantity) + 이번 선택 수량 ≥ 주문 수량이어야 한다. refundableQuantity는 처리 중(보류) 수량도 빠진 값이라 쓰지 않는다.
+ * 항목마다 환불 완료 수량(succeededQuantity) + 이번 선택 수량 ≥ 주문 수량이어야 한다.
+ * refundableQuantity는 처리 중(보류) 수량도 빠진 값이라 쓰지 않는다.
  * succeededQuantity가 없는 예전 응답은 남은 수량을 모두 골랐는지로 판단한다.
  */
 export function isFullRefund(targets: RefundableTarget[], selected: Record<string, number>) {
   const done = (target: RefundableTarget) => {
     const picked = selected[target.orderId] ?? 0
-    if (target.succeededQuantity !== undefined) return target.succeededQuantity + picked >= target.quantity
+    if (target.succeededQuantity !== undefined) {
+      return target.succeededQuantity + picked >= target.quantity
+    }
     return picked >= (target.refundableQuantity ?? (target.refundable ? target.quantity : 0))
   }
   return Object.values(selected).some(quantity => quantity > 0) && targets.every(done)
@@ -115,12 +141,25 @@ export function isFullRefund(targets: RefundableTarget[], selected: Record<strin
 
 /** 환불 요청 펼침에서 예상 환불 금액 아래 한 줄. 쿠폰을 안 쓴 주문이면 null. */
 export const couponRefundNote = (hasCoupon: boolean, full: boolean) =>
-  !hasCoupon ? null : full ? '이번 환불이 완료되면 쿠폰이 돌아와요.' : '이번 환불로는 쿠폰이 돌아오지 않아요.'
+  !hasCoupon
+    ? null
+    : full
+      ? '이번 환불이 완료되면 쿠폰이 돌아와요.'
+      : '이번 환불로는 쿠폰이 돌아오지 않아요.'
 
-/** 전체 환불된 주문서의 쿠폰 안내. 내 쿠폰 상태로 돌아온 것을 확인하면 확정 문장, 확인할 수 없으면 규칙 문장. 환불 완료가 아니거나 쿠폰을 안 썼으면 null. */
-export function couponReturnNote(sheetStatus: string, couponId: string | null, couponStatus: MemberCoupon['status'] | undefined) {
+/**
+ * 전체 환불된 주문서의 쿠폰 안내. 내 쿠폰 상태로 돌아온 것을 확인하면 확정 문장, 확인할 수 없으면 규칙 문장.
+ * 환불 완료가 아니거나 쿠폰을 안 썼으면 null.
+ */
+export function couponReturnNote(
+  sheetStatus: string,
+  couponId: string | null,
+  couponStatus: MemberCoupon['status'] | undefined,
+) {
   if (sheetStatus !== 'REFUNDED' || !couponId) return null
   if (couponStatus === 'AVAILABLE') return '사용한 쿠폰이 쿠폰함으로 돌아왔어요.'
-  if (couponStatus === 'EXPIRED') return '사용한 쿠폰이 쿠폰함으로 돌아왔어요. 유효기간이 지나 다시 쓸 수는 없어요.'
+  if (couponStatus === 'EXPIRED') {
+    return '사용한 쿠폰이 쿠폰함으로 돌아왔어요. 유효기간이 지나 다시 쓸 수는 없어요.'
+  }
   return '주문 전체가 환불되면 사용한 쿠폰은 원래 유효기간 그대로 쿠폰함으로 돌아와요.'
 }

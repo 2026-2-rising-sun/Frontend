@@ -167,12 +167,25 @@ test('비어 있거나 중복·유효하지 않은 선택은 전체 환불로 �
 test('수량 환불은 orderId·quantity 본문과 멱등성 키를 보내고 잘못된 선택은 보내지 않는다', async () => {
   const api = createRefunds((async (path: string, options: unknown) => {
     assert.equal(path, '/commercecore/v1/payment-groups/PG-1/refunds')
-    assert.deepEqual(options, { method: 'POST', headers: { 'Idempotency-Key': 'item-key' }, body: { items: [{ orderId: 301, quantity: 1 }] } })
+    assert.deepEqual(options, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': 'item-key' },
+      body: { items: [{ orderId: 301, quantity: 1 }] },
+    })
     return refund
   }) as HttpClient)
-  assert.equal((await api.requestItems('PG-1', [{ orderId: '301', quantity: 1 }], 'item-key')).id, '51')
+  assert.equal(
+    (await api.requestItems('PG-1', [{ orderId: '301', quantity: 1 }], 'item-key')).id,
+    '51',
+  )
   const blocked = createRefunds((async () => { throw new Error('서버 호출 금지') }) as HttpClient)
-  for (const items of [[], [{ orderId: '301', quantity: 0 }], [{ orderId: '301', quantity: 1 }, { orderId: '301', quantity: 2 }], [{ orderId: 'x', quantity: 1 }], [{ orderId: '301', quantity: 1.5 }]]) {
+  for (const items of [
+    [],
+    [{ orderId: '301', quantity: 0 }],
+    [{ orderId: '301', quantity: 1 }, { orderId: '301', quantity: 2 }],
+    [{ orderId: 'x', quantity: 1 }],
+    [{ orderId: '301', quantity: 1.5 }],
+  ]) {
     await assert.rejects(blocked.requestItems('PG-1', items, 'key'), /환불할 상품과 수량/)
   }
 })
