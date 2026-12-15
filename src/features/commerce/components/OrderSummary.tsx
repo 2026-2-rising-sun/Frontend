@@ -24,7 +24,7 @@ export function OrderSummary({ productName, unitPrice, quantity, imageUrl = null
       </div>
       <div className={styles.divider} />
       <div className={styles.total}>
-        <span>총 결제 금액</span>
+        <span>상품 금액</span>
         <strong className="t-price-md">{formatPrice(unitPrice * quantity)}</strong>
       </div>
     </div>

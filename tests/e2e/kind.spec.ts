@@ -38,7 +38,7 @@ async function bearer(request: APIRequestContext, account = 'seller') {
   const response = await request.post('/api/member/v1/auth/login', { data: { email: account + '@local.test', password: account } }); expect(response.ok()).toBeTruthy()
   return { Authorization: 'Bearer ' + (await response.json()).data.accessToken }
 }
-async function fixture(request: APIRequestContext) {
+async function fixture(request: APIRequestContext, waitCatalog = true) {
   const headers = await bearer(request)
   const name = 'E2E 상품 ' + randomUUID().slice(0, 8)
   const created = await request.post('/api/commercecore/v1/seller/products/registrations', {
@@ -51,7 +51,7 @@ async function fixture(request: APIRequestContext) {
   expect(created.status()).toBe(201)
   const bundle = (await created.json()).data
   const productId = String(bundle.productId)
-  await waitForCatalogProduct(request, productId)
+  if (waitCatalog) await waitForCatalogProduct(request, productId)
   const checkout = await request.get(`/api/commercecore/v1/orders/checkout?productId=${productId}&quantity=1`, { headers })
   expect(checkout.status()).toBe(200)
   const salesId = (await checkout.json()).salesId
@@ -157,7 +157,7 @@ test('통합: Cart 변경·선택 주문·인증·결제 결과와 본인 이력
 
 
 test('통합: 다른 회원은 남의 주문서를 조회할 수 없다', async ({ request }) => {
-  const f = await fixture(request)
+  const f = await fixture(request, false)
   const buyer = await signUpBuyer(request)
   const login = await request.post('/api/member/v1/auth/login', { data: buyer }); expect(login.ok()).toBeTruthy()
   const headers = { Authorization: 'Bearer ' + (await login.json()).data.accessToken }
