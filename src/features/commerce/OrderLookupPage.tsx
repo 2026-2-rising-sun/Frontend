@@ -14,7 +14,9 @@ import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
 import { PagedView } from '../../components/PagedView'
 import { Alert, ResultState, Skeleton, Tabs, BADGE_LABEL, orderBadge } from '../../components/ui'
+import type { Api } from '../../domain/ports'
 import { autoCancelNote, type SheetItem, type SheetView } from '../../domain/orderSheets'
+import type { RefundableTarget } from '../../domain/refunds'
 import { usePaged } from '../../hooks/usePaged'
 import { formatOrderDate } from '../../lib/format'
 import styles from './OrderLookupPage.module.css'
@@ -32,6 +34,18 @@ const CLAIM_EMPTY: Record<ClaimTab, string> = {
 }
 const CLAIM_ITEM: SheetItem['status'][] = ['CANCELLED', 'REFUNDED', 'PARTIALLY_REFUNDED']
 const ATTEMPT: SheetItem['status'][] = ['FAILED', 'EXPIRED']
+const SETTLED = ['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED']
+
+/** 카드 한 장을 그리는 데 필요한 주문서 정보. 조회 실패는 던진다. */
+interface GroupDetail { sheet: SheetView; targets: RefundableTarget[] | null }
+async function loadGroup(api: Api, groupNumber: string): Promise<GroupDetail> {
+  const sheet = await api.orderSheets.get(groupNumber)
+  // 환불 버튼 판단은 결제가 끝난 주문서만 필요하다.
+  const targets = SETTLED.includes(sheet.payment.orderStatus)
+    ? await api.refunds.targets(groupNumber).catch(() => null)
+    : null
+  return { sheet, targets }
+}
 
 /** 주문 내역 */
 export function OrderLookupPage() {
@@ -64,20 +78,20 @@ function OrderListView({
     [api, claims ? 1 : 0],
   )
   const orders = usePaged(page => api.orders.list({ page, size: 20 }), [api])
-  // shortcut: 주문서 단위 목록 API가 없어 카드마다 주문서를 조회한다.
+  // shortcut: 주문서 단위 목록 API가 없어 카드마다 주문서를 조회한다(결제가 끝난 주문서는 환불 대상도 1번 더).
   // 페이지 경계에서 한 주문서가 둘로 보일 수 있다. Backend 주문서 목록 API가 생기면 교체한다.
-  const cache = useRef(new Map<string, Promise<SheetView>>())
-  const sheetOf = useCallback((groupNumber: string) => {
-    let sheet = cache.current.get(groupNumber)
-    if (!sheet) {
-      const loading = api.orderSheets.get(groupNumber)
+  const cache = useRef(new Map<string, Promise<GroupDetail>>())
+  const detailOf = useCallback((groupNumber: string) => {
+    let detail = cache.current.get(groupNumber)
+    if (!detail) {
+      const loading = loadGroup(api, groupNumber)
       // 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
       loading.catch(() => {
         if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber)
       })
-      cache.current.set(groupNumber, sheet = loading)
+      cache.current.set(groupNumber, detail = loading)
     }
-    return sheet
+    return detail
   }, [api])
   const reload = orders.reload
   const reloadActive = active.reload
@@ -136,7 +150,7 @@ function OrderListView({
                 <OrderGroupSection
                   key={group.key}
                   group={group}
-                  sheetOf={sheetOf}
+                  detailOf={detailOf}
                   onCancel={cancel}
                   claims={!!claims}
                 />
@@ -150,18 +164,19 @@ function OrderListView({
   </PageContainer>
 }
 
-function OrderGroupSection({ group, sheetOf, onCancel, claims }: {
+function OrderGroupSection({ group, detailOf, onCancel, claims }: {
   group: OrderGroup
-  sheetOf: (groupNumber: string) => Promise<SheetView>
+  detailOf: (groupNumber: string) => Promise<GroupDetail>
   onCancel: (groupNumber: string) => Promise<void>
   claims: boolean
 }) {
   const [first] = group.orders
   const detail = useAsync(
-    () => (group.groupNumber ? sheetOf(group.groupNumber) : Promise.resolve(null)),
-    [sheetOf, group.groupNumber],
+    () => (group.groupNumber ? detailOf(group.groupNumber) : Promise.resolve(null)),
+    [detailOf, group.groupNumber],
   )
-  const sheet = detail.data
+  const sheet = detail.data?.sheet
+  const targets = detail.data?.targets
   const path = group.path
   // 결제 시도 실패·기한 만료는 주문이 아니라 보이지 않는다. 돈이 오간 흔적(자동 취소·늦은 승인 환불)이 있으면 "주문 취소"로 남긴다.
   const moneyMoved = !!sheet && (!!sheet.payment.compensation || !!sheet.payment.refundStatus)
@@ -186,28 +201,33 @@ function OrderGroupSection({ group, sheetOf, onCancel, claims }: {
       <Skeleton height={96} />
     ) : sheet && items ? (
       <>
-        {items.map(item => (
-          <OrderItemBlock
-            key={item.orderItemId}
-            status={
-              claims && ATTEMPT.includes(item.status) ? '주문 취소' : ITEM_STATUS_LABEL[item.status]
-            }
-            orderItemId={item.orderItemId}
-            productId={item.productId}
-            detailPath={path}
-            actions={itemActions(item, claims)}
-            row={
-              <OrderItemRow
-                name={item.productName}
-                image={item.mainImageUrl}
-                options={item.selectedOptions}
-                quantity={item.quantity}
-                amount={item.payableAmount}
-                to={path}
-              />
-            }
-          />
-        ))}
+        {items.map(item => {
+          const target = targets?.find(row => row.orderId === String(item.orderItemId))
+          // 목록에서는 환불 이력을 부르지 않아 hasRefund를 모른다(false). 환불 상세는 주문 상세로 보낸다.
+          return (
+            <OrderItemBlock
+              key={item.orderItemId}
+              status={
+                claims && ATTEMPT.includes(item.status) ? '주문 취소' : ITEM_STATUS_LABEL[item.status]
+              }
+              orderItemId={item.orderItemId}
+              productId={item.productId}
+              detailPath={path}
+              actions={itemActions(item, target, false, claims)}
+              row={
+                <OrderItemRow
+                  name={item.productName}
+                  image={item.mainImageUrl}
+                  options={item.selectedOptions}
+                  quantity={item.quantity}
+                  refundedQuantity={target?.succeededQuantity}
+                  amount={item.payableAmount}
+                  to={path}
+                />
+              }
+            />
+          )
+        })}
         {note && <Alert type="info" title="결제가 확인되지 않아 자동 취소되었어요">{note}</Alert>}
         {sheet.payment.orderStatus === 'PENDING' && (
           <PendingActions
