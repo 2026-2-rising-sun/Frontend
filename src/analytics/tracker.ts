@@ -3,7 +3,7 @@
  * 화면은 track만 부른다. 모아서 보내고, 실패해도 예외를 화면으로 올리지 않는다.
  */
 
-export type Screen = 'HOME' | 'PRODUCT_DETAIL' | 'CART' | 'CHECKOUT' | 'ORDER_RESULT' | 'COUPONS' | 'LIVE' | 'OTHER'
+export type Screen = 'HOME' | 'PRODUCT_DETAIL' | 'CART' | 'CHECKOUT' | 'COUPONS' | 'LIVE' | 'OTHER'
 export type Entry = 'HOME' | 'LIVE' | 'CART' | 'DIRECT' | 'OTHER'
 /** 홈 배너 자리. 앞의 셋은 GET /v1/banners 의 slot, HOME_EXHIBITION 은 Today's Brand 기획전 카드다. */
 export type BannerSlot = 'HOME_HERO' | 'HOME_BRAND_TOP' | 'HOME_BRAND_BOTTOM' | 'HOME_EXHIBITION'
