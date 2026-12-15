@@ -15,22 +15,22 @@
 | 결제창 | POST `/{number}/payment/checkouts`. 새로 받은 pgOrderId만 사용한다 |
 | 인증 후 승인 | POST `/{number}/payment/approval`, 인증 paymentKey/orderId→pgOrderId/amount와 별도 고정 요청키 |
 | 상태·취소 | GET `/{number}`, PENDING의 POST `/{number}/cancel` |
-| 재진입 | GET `/v1/order-sheets/active`와 기존 payment-groups/active를 종류별로 확인 |
+| 재진입 | GET `/v1/order-sheets/active`로 진행 중 주문서 확인(옛 결제 방식 제거 전에는 `payment-groups/active`도 확인) |
 
 위 `/{number}` 경로의 접두어는 `/v1/order-sheets`다. 성공 응답은 raw `{order,payment}` 또는 payment 객체이며 HTTP200 자체를 결제 성공으로 해석하지 않는다.
 
-Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 값으로 덮지 않는다. 쿠폰은 사용자가 적용 상품을 선택하고 그 상품의 견적 할인액을 확인한 뒤 couponSkuId/실결제액을 보낸다. 단건은 Core 견적이 알려 준 skuId를 사용한다. 상품ID를 SKU로 추정하거나 몰래 Cart를 생성하지 않는다. 공개 다중SKU·대표가·옵션/#340과 동시수량환불#345는 확대하지 않았다. 새 계약의 양수 금액 제약은 표시하며 기존 legacy0원 조회/결제 계약은 유지한다.
+Cart의 productId/skuId/itemId/version을 구별하고 현재 가격을 Catalog 값으로 덮지 않는다. 쿠폰은 사용자가 적용 상품을 선택하고 그 상품의 견적 할인액을 확인한 뒤 couponSkuId/실결제액을 보낸다. 단건은 Core 견적이 알려 준 skuId를 사용한다. 상품ID를 SKU로 추정하거나 몰래 Cart를 생성하지 않는다. 공개 다중SKU·대표가·옵션/#340과 동시수량환불#345는 확대하지 않았다. 새 계약의 양수 금액 제약은 표시한다(옛 결제 방식 제거 전의 legacy 0원 조회·결제 화면과 API는 제거했다).
 
 ## 기한·재시도·복구
 
 - PENDING의 expiresAt와 PROCESSING의 processingExpiresAt을 따로 표시한다. 준비·창 열기는 PROCESSING을 시작하거나 기한을 연장하지 않는다.
-- 응답 유실·15초 HTTP 시간초과·202·UNKNOWN은 실패나 새 결제로 바꾸지 않는다. 같은 주문/인증 원문/요청키를 보존해 조회·복구한다. 생성 전에도 새 active와 legacy active를 각각 확인한다. 새 active409는 주문 부재나 legacy 우회로 해석하지 않는다.
+- 응답 유실·15초 HTTP 시간초과·202·UNKNOWN은 실패나 새 결제로 바꾸지 않는다. 같은 주문/인증 원문/요청키를 보존해 조회·복구한다. 생성 전에는 `GET /v1/order-sheets/active`로 진행 중 주문서를 확인하며, 409는 주문 부재로 해석하지 않고 오류로 처리한다(옛 결제 방식 제거 전에는 `payment-groups/active`도 함께 확인했다).
 - 자동 상태 조회는 2초 간격 최대30회다. 화면을 떠나면 예약을 정리하고, 사용자가 같은 주문을 다시 조회할 수 있다. 종료된 주문의 UNKNOWN/APPROVING과 늦은 환불 REQUESTED도 한정된 조회 대상으로 유지한다.
 - 인증 취소·실패는 승인/주문취소를 보내지 않는다. 인증 후에도 서버 상태·현재 창·금액을 확인하며 기한이 지난 주문에 새 승인을 보내지 않는다.
 - PAID/확정FAILED/EXPIRED/CANCELLED와 늦은 승인 환불 REQUESTED/SUCCEEDED/FAILED를 구별한다. 요청이나 Kafka 전달만으로 환불 완료라 표시하지 않는다.
 - 2026-12-11(#109, Backend dev `6c254cba` 계약): `CANCEL_PENDING`·`COMPENSATION_PENDING`, `refundStatus` `UNKNOWN`·`COMPLETED`, `pgProvider`, `compensation`, `items[].status`를 타입과 문구·조회 판단에 반영했다. 취소·보상 대기와 환불 `UNKNOWN`은 계속 조회하고 `COMPLETED`는 조회를 멈춘다. 승인 거절(PENDING·DECLINED)은 저장한 인증 결과·승인 요청키·위젯 콜백을 지우고 새 결제창·새 요청키로 다시 결제한다. 결제창 503 `PG_UNAVAILABLE`과 승인 409는 `ApiError.code`로 구분해 안내한다.
-- #109와 #110은 같이 머지한다. 옛 주문 상세(`OrderResultPage`)가 취소·보상 대기 주문을 자동 조회하는 변경은 같은 블록을 다시 쓰는 #110에 들어 있어, #109만 머지하면 그 화면은 이 상태에서 자동 조회하지 않는다.
-- 요청키와 인증 결과는 탭의 회원별 sessionStorage에 보존하고 종료 상태에서 정리한다. 최근 새 주문번호로 재진입할 수 있으며 기존 주문목록/진행 중 결제/환불 화면은 유지한다.
+- 과거 기록(옛 결제 방식 제거 전): #109와 #110은 같이 머지한다. 옛 주문 상세(`OrderResultPage`)가 취소·보상 대기 주문을 자동 조회하는 변경은 같은 블록을 다시 쓰는 #110에 들어 있어, #109만 머지하면 그 화면은 이 상태에서 자동 조회하지 않는다.
+- 요청키와 인증 결과는 탭의 회원별 sessionStorage에 보존하고 종료 상태에서 정리한다. 최근 새 주문번호로 재진입할 수 있으며 주문 목록(`/orders/lookup`)·주문서 상세(`/order-sheets/{n}`)·환불 상세(`/payment-groups/{n}/refunds/{id}`) 화면을 유지한다.
 
 ## 실제 SDK 연결 코드와 설정 공백
 
@@ -76,7 +76,7 @@ npm install 뒤 audit는 개발 도구 계열13건을 보고했다. lock 변경�
 | 취소 관측기 최초 |응답 observer가204/탐색중 body를JSON으로읽어검사중단. 주문생성전실패. 상태관측기는200 body만안전하게읽도록수정 |
 | 취소 관측 재검증 |Frontend0097f418fad6ed542106fcbd272decaae3c00973. 1건13.1초(전체14.2초) 통과. 취소HTTP204→GET CANCELLED→UI표시를함께확인 |
 | 단건 재검증 |Frontend0097f418fad6ed542106fcbd272decaae3c00973. 새쿠폰으로1건46.8초(전체47.7초) 통과. 첫USED쿠폰을되돌리지않음. SKU93001/쿠폰2000/실지불6000, 취소/실패인증은PENDING·원래기한유지/승인0, 새창3개→승인202/기한→PAID·재진입/승인1회, 후속본인PENDING취소204/UI CANCELLED/newactive204 |
-| legacy 재진입 |Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. 1건8.0초(전체8.9초) 통과. newactive204/legacyactive200, 기존번호/기한유지. 신규주문POST0/결제실행0. 원래주문취소/연장없음 |
+| legacy 재진입 |과거 기록(옛 결제 방식 제거 전): Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. 1건8.0초(전체8.9초) 통과. newactive204/legacyactive200, 기존번호/기한유지. 신규주문POST0/결제실행0. 원래주문취소/연장없음 |
 | 늦은 승인 |Frontend0097f418fad6ed542106fcbd272decaae3c00973, 같은Core jar를복구조회false로재기동한별도환경. 1건통과. Backend소유자가해당처리기한만앞당겨EXPIRED를확인한뒤PG대역해제. 실제Kafka뒤EXPIRED유지/환불REQUESTED/재진입표시/승인버튼없음. 실제환불완료아님 |
 
 Cart PG-f8f8eba6-739d-4e45-be84-1de0c14250b4/paymentId1의 PaymentApproved는 eventId e1ba6f1c-f1d1-413a-baa9-050bd22906d3, topic payment.execution-results.v1 partition0/offset0, Core committedoffset1이다. 발행·소비는 확인했지만 HTTP 복구 조회도 켜져 있어 최초 PAID가 Kafka만의 결과라고 단정하지 않는다.
