@@ -50,12 +50,13 @@ test('단건은 상품ID를 대체하지 않고 확인된SKU와 수량을 보내
   assert.equal(new Headers(calls[1].options?.headers).get('X-Idempotency-Key'),new Headers(calls[2].options?.headers).get('X-Idempotency-Key'))
   assert.deepEqual(calls[1].options?.body,calls[2].options?.body)
 })
-test('새active가있으면legacy를대신조회하거나새주문을만들지않고번호분실을복구한다',async()=>{
+test('새active로번호분실을복구하고없으면옛결제묶음을조회하지않는다',async()=>{
   const paths:string[]=[]
   globalThis.fetch=async url=>{paths.push(new URL(String(url)).pathname);return Response.json({order:{orderNumber:'OS-lost'},payment:pending})}
   assert.equal(await activeCheckout(createHttpApi('/api')),'/order-sheets/OS-lost');assert.equal(paths.length,1)
-  globalThis.fetch=async url=>new URL(String(url)).pathname.endsWith('/order-sheets/active')?new Response(null,{status:204}):Response.json({groupNumber:'PG-old',orders:[],paymentId:null})
-  assert.equal(await activeCheckout(createHttpApi('/api')),'/payment-groups/PG-old')
+  const empty:string[]=[]
+  globalThis.fetch=async url=>{empty.push(new URL(String(url)).pathname);return new Response(null,{status:204})}
+  assert.equal(await activeCheckout(createHttpApi('/api')),null);assert.deepEqual(empty,['/api/commercecore/v1/order-sheets/active'])
 })
 test('UNKNOWN·환불요청은성공이나실패로확정하지않고실제환불결과를구분한다',()=>{
   assert.equal(needsSheetRefresh({...pending,orderStatus:'PROCESSING',paymentStatus:'UNKNOWN'}),true)

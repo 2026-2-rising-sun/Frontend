@@ -28,13 +28,13 @@ E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 npm run e2e:features
 `npm run e2e:checkout-ui`에는 단건·0원 묶음 Payment 성공 응답 뒤 Core 주문/묶음 반영을 기다리는 fixture 회귀가 포함됩니다. 실제 새 서비스/DB/Kafka 결과 전달의 증거는 별도 Backend 연동 실행으로 확인해야 합니다. `BACKEND_DIR`는 Prism 실행 시에도 새 서비스 계약 YAML 경로로 사용됩니다.
 
 
-Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productId/skuId/Cart ID·수량·버전·가격과 수정/견적/주문/삭제 요청을 검사합니다. `e2e:checkout-ui`는 그룹 응답 fixture에서 Cart 현재가/구매불가 표시를 Catalog 값으로 덮지 않는지와 선택·수량 변경·새로고침 복구를 검사합니다. 이 fixture 검사를 실제 Backend E2E로 보고하지 않으며, 실서버 실행은 Backend/Frontend 정확 SHA와 포트·데이터·요청 증거를 별도 기록합니다.
+Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productId/skuId/Cart ID·수량·버전·가격과 수정/견적/삭제 요청을 검사합니다. `e2e:checkout-ui`는 그룹 응답 fixture에서 Cart 현재가/구매불가 표시를 Catalog 값으로 덮지 않는지와 선택·수량 변경·새로고침 복구를 검사합니다. 이 fixture 검사를 실제 Backend E2E로 보고하지 않으며, 실서버 실행은 Backend/Frontend 정확 SHA와 포트·데이터·요청 증거를 별도 기록합니다.
 
 
 `npm run e2e:cart-backend`는 이미 기동된 격리 Frontend/Core·팀원Payment와 명시적 인증/PG대역을 대상으로 새 주문서 쿠폰·승인후상태·Cart 버전 조건부 정리를 검사합니다. `E2E_BASE_URL`, `CART_E2E_PRODUCT_IDS`(단일SKU상품2개), 격리로그인 `CART_E2E_EMAIL`/`CART_E2E_PASSWORD`, 정확 `CART_E2E_BACKEND_SHA`/`CART_E2E_FRONTEND_SHA`, `CART_E2E_COUPON_ID`/`CART_E2E_COUPON_DISCOUNT`가 필요합니다. 실제Core응답을intercept하지않으며승인요청을실행하므로소유자와합의한테스트회원/PG대역만사용합니다. 자신이만든Cart만정리하고PAID주문에임의환불을실행하지않습니다. 인증헤더/JWT/paymentKey원문을증거에남기지않습니다. [상태와 검증 경계](order-sheet-verification.md)에실SDK미연결·실PG미검증및당시실행결과를명시합니다.
 
 
-`npm run e2e:order-sheet-backend`는 이미 준비된 격리 환경을 사용합니다. `--grep`으로 실단건/legacy재진입/사용자취소/late/SDK인터페이스콜백을각각선택합니다. 신원·상품·쿠폰·정확SHA는 ORDER_SHEET_E2E_*로주입하며late는소유자와사전협의한LATE_SIGNAL_FILE을사용합니다. SDK인터페이스대역과실Core/Payment/Kafka,실SDK미실행은 [검증 기록](order-sheet-verification.md)에서구분합니다. 재시도0이며실패실행도보존합니다.
+`npm run e2e:order-sheet-backend`는 이미 준비된 격리 환경을 사용합니다. `--grep`으로 실단건/사용자취소/late/SDK인터페이스콜백을각각선택합니다. 신원·상품·쿠폰·정확SHA는 ORDER_SHEET_E2E_*로주입하며late는소유자와사전협의한LATE_SIGNAL_FILE을사용합니다. SDK인터페이스대역과실Core/Payment/Kafka,실SDK미실행은 [검증 기록](order-sheet-verification.md)에서구분합니다. 재시도0이며실패실행도보존합니다.
 
 `npm run e2e:product-registration-backend`는 별도로 준비한 격리 Member/Core/Catalog·PostgreSQL·Redis·Kafka·로컬 이미지 저장소와 실제 등록 화면을 연결한다. `E2E_BASE_URL`, `PRODUCT_REGISTRATION_E2E_NAMESPACE`(`shoppinglive-fe86-` 접두사의 검증 공간), `PRODUCT_REGISTRATION_E2E_EMAIL`/`PRODUCT_REGISTRATION_E2E_PASSWORD`, 정확한 `PRODUCT_REGISTRATION_E2E_BACKEND_SHA`/`PRODUCT_REGISTRATION_E2E_FRONTEND_SHA`가 필요하다. 정상 등록·재고 0·Catalog 반영, 서버 커밋 후 첫 응답만 유실시킨 동일 키 재시도, 변경 입력 409, 실제 다중 SKU와 기존 조회 제한을 확인한다. PostgreSQL에서 상품·SKU·이미지·멱등 기록을 직접 읽어 증거 JSON에 남긴다. 실제 생성 요청과 테스트 상품을 만들며 삭제하지 않으므로 기존 데이터와 분리한 검증 공간을 사용한다. 서버 응답을 합성하지 않고 JWT·인증 헤더·비밀번호를 증거에 기록하지 않는다.
 
@@ -67,7 +67,7 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
   E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 SHOPPING_E2E_PRODUCT_ID=<상품 ID> npm run e2e:payment
   ```
 - 구매자는 테스트마다 Member 가입 API(`POST /api/member/v1/auth/signup`)로 새 `e2e-<uuid>@local.test` 회원을 만든다(`tests/e2e/support/buyer.ts`). 구매자당 진행 중 주문이 1건뿐이라 같은 계정을 다시 쓰면 두 번째 주문서 생성이 409다. 그래서 `SHOPPING_E2E_EMAIL`·`SHOPPING_E2E_PASSWORD`는 더 이상 쓰지 않는다. 실행할 때마다 로컬 회원과 주문이 쌓인다.
-- `payment/legacy-orders.spec.ts`(#110)는 옛 단건 주문(`POST /api/commercecore/v1/orders`, 결제 묶음 포함)을 API로 만들고 주문 상세·결제 묶음 화면에 결제 버튼이 없고 안내와 취소만 있는지, `/payments` 요청과 `/api` 404가 0건인지 확인한다. 새 주문서로 만든 결제 전 주문은 내 주문 목록과 상세에서 "주문서에서 결제하기"로 주문서 화면에 연결되는지도 확인한다. 새 주문서 번호는 옛 주문 응답의 `groupNumber`로 나오지만 `GET /v1/payment-groups/{주문서 번호}`는 404다(2026-12-11 실스택, Backend `OrderSheetDomainPostgresTest`). 그래서 진행 중 주문서(`GET /order-sheets/active`)와 번호가 같으면 결제 묶음 대신 주문서로 연결한다. 진행 중이 아닌 주문서 주문(PAID 등)의 "통합 결제 결과 확인"은 결제 묶음 조회가 404면 `GET /order-sheets/{n}`을 한 번 조회해 주문서 화면으로 바꿔 이동한다(둘 다 없으면 기존 404 화면). 진행 중 주문서 확인(`/order-sheets/active`)이 실패하면(옛 진행 주문이 있는 회원은 409) 예전 방식 안내·전체 취소·묶음 링크를 그대로 보여 주고 "다시 확인" 안내만 덧붙인다(`checkout-ui` fixture).
+- `payment/order-sheet-links.spec.ts`는 새 주문서 주문(결제 전·결제 완료)이 내 주문 목록 카드에서 주문서 화면(`/order-sheets/{n}`)으로만 연결되고, 옛 결제 API(`/payments`)·결제 묶음 조회(`/payment-groups/{n}`, `/active`)·`/api` 404가 0건인지 확인한다. 옛 결제 방식(결제 묶음·단건 주문) 화면은 지웠고 그 주소는 404 화면이다(`checkout-ui` fixture).
 - 가짜 토스 시나리오는 결제 키 접두사로 고른다: `installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })`. 키는 `<접두사>-<uuid>`, 기본 접두사는 `shopping`(일반 승인). `outcome`은 `authenticated`(기본)·`cancelled`·`failed`.
 - 판정은 화면 문구와 화면이 부른 `GET /api/commercecore/v1/order-sheets/{n}`의 `orderStatus`·`paymentStatus`로 한다. `payment/decline.spec.ts`는 `pk-decline` 승인 뒤 PENDING·DECLINED와 “결제 인증을 진행해 주세요”를 확인한다.
 - `payment/order-sheet-payment.spec.ts`(#109)는 시나리오마다 새 구매자로 바로 구매 주문서를 만든다.

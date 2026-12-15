@@ -6,7 +6,6 @@ import {
   groupOrders,
   itemActions,
   ITEM_STATUS_LABEL,
-  sheetOrLegacy,
   type OrderGroup,
 } from './orderGroups'
 import { OrderItemBlock, OrderItemRow, PendingActions } from './components/OrderItem'
@@ -67,12 +66,12 @@ function OrderListView({
   const orders = usePaged(page => api.orders.list({ page, size: 20 }), [api])
   // shortcut: 주문서 단위 목록 API가 없어 카드마다 주문서를 조회한다.
   // 페이지 경계에서 한 주문서가 둘로 보일 수 있다. Backend 주문서 목록 API가 생기면 교체한다.
-  const cache = useRef(new Map<string, Promise<SheetView | null>>())
+  const cache = useRef(new Map<string, Promise<SheetView>>())
   const sheetOf = useCallback((groupNumber: string) => {
     let sheet = cache.current.get(groupNumber)
     if (!sheet) {
-      const loading = sheetOrLegacy(() => api.orderSheets.get(groupNumber))
-      // 404가 아닌 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
+      const loading = api.orderSheets.get(groupNumber)
+      // 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
       loading.catch(() => {
         if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber)
       })
@@ -153,7 +152,7 @@ function OrderListView({
 
 function OrderGroupSection({ group, sheetOf, onCancel, claims }: {
   group: OrderGroup
-  sheetOf: (groupNumber: string) => Promise<SheetView | null>
+  sheetOf: (groupNumber: string) => Promise<SheetView>
   onCancel: (groupNumber: string) => Promise<void>
   claims: boolean
 }) {
@@ -163,18 +162,14 @@ function OrderGroupSection({ group, sheetOf, onCancel, claims }: {
     [sheetOf, group.groupNumber],
   )
   const sheet = detail.data
-  // 주문서가 없으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다. 그 밖의 조회 실패는 기본 링크를 둔다.
-  const isLegacyGroup = detail.data === null && !!group.groupNumber
-  const path = isLegacyGroup ? `/orders/${encodeURIComponent(first.orderNumber)}` : group.path
+  const path = group.path
   // 결제 시도 실패·기한 만료는 주문이 아니라 보이지 않는다. 돈이 오간 흔적(자동 취소·늦은 승인 환불)이 있으면 "주문 취소"로 남긴다.
   const moneyMoved = !!sheet && (!!sheet.payment.compensation || !!sheet.payment.refundStatus)
   const items = sheet?.order.items.filter(item =>
     !claims || CLAIM_ITEM.includes(item.status) || (moneyMoved && ATTEMPT.includes(item.status)),
   )
   const note = sheet && autoCancelNote(sheet.payment)
-  const isLegacyFailure =
-    detail.data === null && group.orders.every(order => order.status === 'FAILED')
-  if (claims && (items?.length === 0 || isLegacyFailure)) return null
+  if (claims && items?.length === 0) return null
   const isLoading = detail.loading && detail.data === undefined
   return <li className={styles.group}>
     <div className={styles.header}>
