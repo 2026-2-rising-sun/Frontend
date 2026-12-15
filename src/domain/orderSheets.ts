@@ -1,7 +1,18 @@
 import type { CartSelection } from './types'
 
-// 타입은 Backend contracts/api/commercecore-service.yaml(dev 6c254cba)의 RelayPaymentState·RelayOrderSheet를 따른다.
-export type SheetStatus = 'PENDING' | 'PROCESSING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'CANCEL_PENDING' | 'COMPENSATION_PENDING'
+// 타입은 Backend contracts/api/commercecore-service.yaml(dev 6c254cba)의
+// RelayPaymentState·RelayOrderSheet를 따른다.
+export type SheetStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'PAID'
+  | 'FAILED'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED'
+  | 'CANCEL_PENDING'
+  | 'COMPENSATION_PENDING'
 export type PgProvider = 'TOSS' | 'MOCK_2'
 export interface SheetCompensation {
   requestId: string; status: 'REQUESTED' | 'UNKNOWN' | 'COMPLETED' | 'FAILED'
@@ -9,7 +20,8 @@ export interface SheetCompensation {
 }
 export interface SheetPayment {
   orderNumber: string; orderStatus: SheetStatus; paymentId: number | null; paymentStatus: string
-  pgOrderId: string | null; pgProvider: PgProvider | null; amount: number; expiresAt: string; processingExpiresAt: string | null
+  pgOrderId: string | null; pgProvider: PgProvider | null; amount: number
+  expiresAt: string; processingExpiresAt: string | null
   refundStatus: 'REQUESTED' | 'UNKNOWN' | 'COMPLETED' | 'SUCCEEDED' | 'FAILED' | null
   compensation?: SheetCompensation | null
 }
@@ -18,7 +30,17 @@ export interface SheetItem {
   mainImageUrl: string | null; selectedOptions: string | null; quantity: number; unitPrice: number
   totalAmount: number; discountAmount: number; payableAmount: number
   sourceCartItemId: number | null; sourceCartVersion: number | null
-  status: 'PENDING_PAYMENT' | 'PAYMENT_CONFIRMING' | 'PAID' | 'CANCEL_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'FAILED' | 'EXPIRED' | 'CANCELLED' | 'COMPENSATION_PENDING'
+  status:
+    | 'PENDING_PAYMENT'
+    | 'PAYMENT_CONFIRMING'
+    | 'PAID'
+    | 'CANCEL_PENDING'
+    | 'PARTIALLY_REFUNDED'
+    | 'REFUNDED'
+    | 'FAILED'
+    | 'EXPIRED'
+    | 'CANCELLED'
+    | 'COMPENSATION_PENDING'
 }
 export interface OrderSheet {
   orderNumber: string; status: SheetStatus; failureReason: string | null; totalAmount: number
@@ -44,20 +66,36 @@ export interface PaymentAuthentication {
   label?: string
   authenticate(input: { orderNumber: string; pgOrderId: string; amount: number; signal?: AbortSignal }): Promise<AuthenticatedPayment | null>
 }
-const SHEET_MESSAGE: Record<SheetStatus, string> = { PENDING: '결제 인증을 진행해 주세요', PROCESSING: '결제 결과를 확인하고 있어요', PAID: '결제가 완료되었어요', FAILED: '결제 실패가 확정되었어요', EXPIRED: '주문 기한이 지났어요', CANCELLED: '주문이 취소되었어요', REFUNDED: '환불이 완료되었어요', PARTIALLY_REFUNDED: '일부 금액이 환불되었어요', CANCEL_PENDING: '주문 취소를 처리하고 있어요', COMPENSATION_PENDING: '결제 확인이 늦어 자동 취소하고 있어요' }
+const SHEET_MESSAGE: Record<SheetStatus, string> = {
+  PENDING: '결제 인증을 진행해 주세요',
+  PROCESSING: '결제 결과를 확인하고 있어요',
+  PAID: '결제가 완료되었어요',
+  FAILED: '결제 실패가 확정되었어요',
+  EXPIRED: '주문 기한이 지났어요',
+  CANCELLED: '주문이 취소되었어요',
+  REFUNDED: '환불이 완료되었어요',
+  PARTIALLY_REFUNDED: '일부 금액이 환불되었어요',
+  CANCEL_PENDING: '주문 취소를 처리하고 있어요',
+  COMPENSATION_PENDING: '결제 확인이 늦어 자동 취소하고 있어요',
+}
 const SETTLING: SheetStatus[] = ['CANCEL_PENDING', 'COMPENSATION_PENDING']
 export function sheetMessage(payment: SheetPayment): string {
   if (SETTLING.includes(payment.orderStatus)) return SHEET_MESSAGE[payment.orderStatus]
   if (payment.refundStatus === 'REQUESTED') return '늦은 승인 환불을 기다리고 있어요'
   if (payment.refundStatus === 'UNKNOWN') return '환불 결과를 확인하고 있어요'
   if (payment.refundStatus === 'FAILED') return '늦은 승인 환불 결과를 확인해 주세요'
-  if (payment.refundStatus === 'SUCCEEDED' || payment.refundStatus === 'COMPLETED') return '늦은 승인 환불이 완료되었어요'
+  const isRefundDone = payment.refundStatus === 'SUCCEEDED' || payment.refundStatus === 'COMPLETED'
+  if (isRefundDone) return '늦은 승인 환불이 완료되었어요'
   return SHEET_MESSAGE[payment.orderStatus]
 }
 /** 승인 거절(또는 PG 장애)로 결제 대기에 돌아온 상태. 저장한 인증 결과는 더 쓸 수 없고 새 결제창이 필요하다. */
-export const isDeclinedSheet = (p: SheetPayment) => p.orderStatus === 'PENDING' && p.paymentStatus === 'DECLINED'
+export const isDeclinedSheet = (p: SheetPayment) =>
+  p.orderStatus === 'PENDING' && p.paymentStatus === 'DECLINED'
 export function needsSheetRefresh(p: SheetPayment) {
-  if (SETTLING.includes(p.orderStatus) || p.refundStatus === 'UNKNOWN') return true
-  if (p.refundStatus === 'SUCCEEDED' || p.refundStatus === 'FAILED' || p.refundStatus === 'COMPLETED') return false
+  const isOutcomePending = SETTLING.includes(p.orderStatus) || p.refundStatus === 'UNKNOWN'
+  if (isOutcomePending) return true
+  const isRefundSettled =
+    p.refundStatus === 'SUCCEEDED' || p.refundStatus === 'FAILED' || p.refundStatus === 'COMPLETED'
+  if (isRefundSettled) return false
   return p.orderStatus === 'PROCESSING' || p.refundStatus === 'REQUESTED' || ['UNKNOWN', 'APPROVING', 'PENDING'].includes(p.paymentStatus) || (p.orderStatus === 'PENDING' && p.paymentStatus === 'PREPARING')
 }
