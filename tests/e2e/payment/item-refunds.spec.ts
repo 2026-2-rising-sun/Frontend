@@ -181,3 +181,46 @@ test('결제 후 7일이 지난 주문은 "환불 가능 기간이 지났어요"
   await expect(page.getByRole('button', { name: '환불 요청', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: '재구매', exact: true })).toBeVisible()
 })
+
+test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복 환불 409, 환불 뒤 재고 복원', async ({ page, request }) => {
+  test.setTimeout(180000)
+  const order = await paidSheet(page, request, 1)
+  const item = order.view.order.items[0]
+  const other = await signUpBuyer(request)
+  const hidden = await request.get(`${core}/payment-groups/${order.number}/refundable-targets`, {
+    headers: await bearer(request, other.email, other.password),
+  })
+  expect(hidden.status()).toBe(404)
+
+  const seller = await bearer(request, 'seller@local.test', 'seller')
+  const sale = await request.get(`${core}/orders/checkout?productId=${productId()}&quantity=1`, { headers: seller })
+  expect(sale.ok(), await sale.text()).toBe(true)
+  const quote = await sale.json()
+  const salesId = (quote.data ?? quote).salesId as number
+  const stock = async () => {
+    const response = await request.get(`${core}/sales/${salesId}/stock`, { headers: seller })
+    expect(response.ok(), await response.text()).toBe(true)
+    const body = await response.json()
+    return (body.data ?? body) as { available: number; reserved: number }
+  }
+  const before = await stock()
+
+  const refund = (key: string) => request.post(`${core}/payment-groups/${order.number}/refunds`, {
+    headers: { ...order.headers, 'Idempotency-Key': key },
+    data: { items: [{ orderId: item.orderItemId, quantity: 1 }] },
+  })
+  const created = await refund(randomUUID())
+  expect(created.ok(), await created.text()).toBe(true)
+  const body = await created.json()
+  const id = (body.data ?? body).id
+  const duplicate = await refund(randomUUID())
+  expect(duplicate.status(), await duplicate.text()).toBe(409)
+
+  await expect.poll(async () => {
+    const state = await request.get(`${core}/payment-groups/${order.number}/refunds/${id}`, { headers: order.headers })
+    const body = await state.json()
+    return (body.data ?? body).status
+  }, { timeout: 60000, intervals: [1000, 2000, 3000] }).toBe('SUCCESS')
+  await expect.poll(stock, { timeout: 30000 })
+    .toMatchObject({ available: before.available + 1, reserved: before.reserved })
+})
