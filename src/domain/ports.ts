@@ -1,7 +1,7 @@
 import type { OrderSheetsPort } from './orderSheets'
 import type { ProductCreateInput, ProductCreateResult } from './productRegistration'
 import type { RefundsPort } from './refunds'
-import type { CartSelection, CartCheckout, PaymentGroup } from './types'
+import type { CartSelection, CartCheckout } from './types'
 import type { CouponsPort, SellerCouponsPort } from './coupons'
 import type { AuthPort } from './auth'
 import type { NotificationsPort } from './notifications'
@@ -10,7 +10,7 @@ import type { CouponDropsPort } from './couponDrops'
 import type { ExhibitionsPort } from './exhibitions'
 import type { BannersPort } from './banners'
 import type { ExperimentsPort } from './experiments'
-import type { SellerLive, SellerProduct, SellerProductListParams, CreateOrderInput, LiveInput, LiveDetail, LiveStatus, LiveSummary, Order, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
+import type { SellerLive, SellerProduct, SellerProductListParams, LiveInput, LiveDetail, LiveStatus, LiveSummary, Order, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
 export interface ChatMessage { messageId: string; broadcastId: number; displayName: string; content: string; createdAt: string }
 export interface LikeTotal { broadcastId: number; total: number; version: number }
 export interface ViewerTotal { broadcastId: number; total: number; measuredAt: string; expiresAfterSeconds: number }
@@ -46,25 +46,10 @@ export interface LivesPort {
 }
 export interface OrdersPort {
   checkout(id: string, quantity: number, couponId?: string): Promise<{ productId?: number; productName?: string; available?: number; skuId?: number; unitPrice: number; totalAmount: number; orderable: boolean; reason: string | null; discountAmount?: number; payableAmount?: number; couponId?: string | null }>
-  create(input: CreateOrderInput): Promise<Order>
   list(params?: PageParams): Promise<Paged<Order>>
-  lookup(number: string): Promise<Order>
-  cancel(number: string): Promise<Order>
-}
-export interface PaymentsPort {
-  start(number: string): Promise<{ paymentId: string; status: string }>
-  get(number: string, paymentId: string): Promise<{ paymentId: string; status: string }>
-}
-export interface PaymentGroupsPort {
-  active(): Promise<PaymentGroup | null>
-  get(number: string): Promise<PaymentGroup>
-  start(number: string, key: string): Promise<{ paymentId: string; status: string }>
-  payment(number: string, paymentId: string): Promise<{ paymentId: string; status: string }>
-  cancel(number: string): Promise<void>
 }
 export interface CartPort {
   checkout(items: CartSelection[], couponId?: string): Promise<CartCheckout>
-  order(input: { items: CartSelection[]; buyerName: string; buyerPhone: string; expectedTotalAmount: number; couponId?: string; idempotencyKey: string }): Promise<PaymentGroup>
   list(): Promise<CartItem[]>
   add(productId: string, quantity: number): Promise<CartItem>
   update(id: string, quantity: number): Promise<CartItem>
@@ -100,6 +85,11 @@ export interface Api {
   exhibitions: ExhibitionsPort
   banners: BannersPort
   experiments: ExperimentsPort
-  notifications: NotificationsPort; coupons: CouponsPort; products: ProductsPort; lives: LivesPort; orders: OrdersPort; payments: PaymentsPort; cart: CartPort; paymentGroups: PaymentGroupsPort
+  notifications: NotificationsPort
+  coupons: CouponsPort
+  products: ProductsPort
+  lives: LivesPort
+  orders: OrdersPort
+  cart: CartPort
   seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
 }

@@ -14,7 +14,6 @@ async function fixtures(page: Page, get: (path: string) => Promise<unknown>) {
     if (path.includes('/auth/')) data = { accessToken: 'token', refreshToken: 'refresh' }
     else if (path.endsWith('/members/me')) data = { memberId: '00000000-0000-0000-0000-000000000001', displayName: '회원', email: 'user@test.dev', roles: ['USER'] }
     else if (path.endsWith('/unread-count')) data = { unreadCount: 0 }
-    else if (path.endsWith('/payment-groups/PG-R')) data = { groupNumber: 'PG-R', status: 'PAID', totalAmount: 1000, payableAmount: 1000, expiresAt: null, orders: [] }
     else if (path.endsWith('/refunds')) data = [refund()]
     else if (path.includes('/refunds/')) {
       data = await get(path)

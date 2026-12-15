@@ -172,18 +172,6 @@ export interface Order {
   cancelReason: 'USER' | 'EXPIRED' | null
 }
 
-export interface CreateOrderInput {
-  productId: string
-  quantity: number
-  /** 화면에서 확인한 단가. 서버의 현재 가격과 다르면 PRICE_CHANGED 로 거절된다. */
-  expectedUnitPrice: number
-  ordererName: string
-  ordererPhone: string
-  idempotencyKey: string
-  cartItemId?: string
-  couponId?: string
-}
-
 /** 관리 기능은 SELLER 역할만 이용한다. */
 
 /** 관리용 상품 상태. DRAFT = 기본정보만 등록되고 판매 설정(가격·재고)이 아직 없는 상태. */
@@ -255,9 +243,3 @@ export interface CartCheckoutItem extends CartSelection {
   productId: string; productName: string; quantity: number; unitPrice: number; totalAmount: number
 }
 export interface CartCheckout { items: CartCheckoutItem[]; totalAmount: number; discountAmount?: number; payableAmount?: number; couponId?: string | null }
-export interface PaymentGroup {
-  groupNumber: string
-  status: 'PENDING_PAYMENT' | 'PAYMENT_CONFIRMING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED'
-  discountAmount: number; payableAmount: number; couponId: string | null
-  totalAmount: number; expiresAt: string | null; orders: Order[]; paymentId: string | null
-}
