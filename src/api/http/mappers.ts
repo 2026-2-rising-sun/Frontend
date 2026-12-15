@@ -44,7 +44,7 @@ export function order(o: OrderDto): Order {
     PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
   } as const)[o.status as 'PAID']
   if (!status) throw new ApiError('UNKNOWN', '주문 상태를 확인하지 못했어요.')
-  return { orderNumber: o.orderNumber, groupNumber: o.groupNumber, status, productName: o.productName, unitPrice: o.unitPrice, quantity: o.quantity, totalPrice: o.totalAmount, discountAmount: o.discountAmount ?? 0, payableAmount: o.payableAmount ?? o.totalAmount, ordererName: o.buyerName, orderedAt: o.createdAt, expiresAt: o.expiresAt, cancelReason: o.status === 'EXPIRED' ? 'EXPIRED' : o.status === 'CANCELLED' ? 'USER' : null }
+  return { orderNumber: o.orderNumber, groupNumber: o.groupNumber, status, productName: o.productName, unitPrice: o.unitPrice, quantity: o.quantity, totalPrice: o.totalAmount, discountAmount: o.discountAmount ?? 0, payableAmount: o.payableAmount ?? o.totalAmount, orderedAt: o.createdAt, expiresAt: o.expiresAt }
 }
 
 export type CartItemDto = Omit<CartItem, 'id' | 'productId' | 'skuId'> & {
