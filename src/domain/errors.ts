@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | 'INVALID_STATE' // 허용되지 않는 상태 전이 (주문·상품·방송)
   | 'CONFLICT' // 다른 수정이 먼저 반영됨 — 최신 내용을 확인해야 한다
   | 'VALIDATION'
+  | 'PG_UNAVAILABLE' // 결제창을 열 PG가 지금 없음(503). 잠시 뒤 다시 요청한다
   | 'NETWORK'
   | 'UNKNOWN'
 
