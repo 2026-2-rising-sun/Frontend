@@ -7,7 +7,8 @@ test('cart quote sends versioned selection once', async () => {
   const calls: { path: string; options?: RequestInit }[] = []
   globalThis.fetch = async (url, options) => {
     const path = new URL(String(url)).pathname; calls.push({ path, options })
-    return Response.json({ items: [{ itemId: 1, version: 3, productId: 4, productName: 'A', quantity: 2, unitPrice: 10000, totalAmount: 20000 }], totalAmount: 25000 })
+    const item = { itemId: 1, version: 3, productId: 4, productName: 'A', quantity: 2 }
+    return Response.json({ items: [{ ...item, unitPrice: 10000, totalAmount: 20000 }], totalAmount: 25000 })
   }
   const api = createHttpApi('/api'); const items = [{ itemId: '1', version: 3 }, { itemId: '2', version: 0 }]
   const quote = await api.cart.checkout(items); assert.equal(quote.items[0].itemId, '1'); assert.equal(quote.items[0].productId, '4')
