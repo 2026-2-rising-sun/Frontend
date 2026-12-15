@@ -1,7 +1,9 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { registerProduct } from '../support/product'
+import { installAuthenticationDouble } from '../support/paymentAuthentication'
+import { payNewSheet, requestItemRefund } from '../support/orderSheet'
 
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=', 'base64')
 const buyerPassword = 'RefundTest123!'
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')
@@ -26,21 +28,7 @@ async function newBuyer(request: APIRequestContext) {
 async function newProduct(request: APIRequestContext) {
   const seller = await token(request, 'seller@local.test', 'seller')
   const name = `판매·환불 검증 ${randomUUID().slice(0, 8)}`
-  const image = await request.post('/api/commercecore/v1/seller/product-images', {
-    headers: seller, multipart: { file: { name: 'refund.png', mimeType: 'image/png', buffer: png } },
-  })
-  expect(image.ok(), await image.text()).toBeTruthy()
-  const product = await request.post('/api/commercecore/v1/seller/products', {
-    headers: { ...seller, 'X-Idempotency-Key': randomUUID() },
-    data: { name, description: '기존 데이터와 분리한 판매 설정·환불 검증 전용 상품', mainImageId: (await image.json()).data.imageId },
-  })
-  expect(product.ok(), await product.text()).toBeTruthy()
-  const productId = Number((await product.json()).data.productId)
-  const sale = await request.post('/api/commercecore/v1/sales', {
-    headers: seller, data: { productId, price: 1200, initialStock: 7 },
-  })
-  expect(sale.ok(), await sale.text()).toBeTruthy()
-  const salesId = (await sale.json()).id
+  const { productId, salesId } = await registerProduct(request, seller, name, 1200, 7)
   return { seller, productId, salesId, name }
 }
 
@@ -50,23 +38,12 @@ test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크�
   const member = await newBuyer(request)
   const started = await request.patch(`/api/commercecore/v1/sales/${f.salesId}/status`, { headers: f.seller, data: { status: 'ON_SALE' } })
   expect(started.ok(), await started.text()).toBeTruthy()
-  const order = await request.post('/api/commercecore/v1/orders', {
-    headers: { ...member.headers, 'X-Idempotency-Key': randomUUID() },
-    data: { productId: f.productId, quantity: 1, buyerName: '환불 상세 검증', buyerPhone: '01012345678', expectedTotalAmount: 1200 },
-  })
-  expect(order.ok(), await order.text()).toBeTruthy()
-  const groupNumber = (await order.json()).groupNumber as string
+  await installAuthenticationDouble(page)
   await signIn(page, member.email, buyerPassword)
-  await page.goto(`/payment-groups/${encodeURIComponent(groupNumber)}`)
-  await page.getByRole('button', { name: '통합 결제하기', exact: true }).click()
-  await expect(page.getByText('통합 결제가 완료되었어요', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '전체 환불 요청', exact: true }).click()
-  const submitted = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(`/payment-groups/${encodeURIComponent(groupNumber)}/refunds`))
-  await page.getByRole('button', { name: '확인하고 전체 환불 요청', exact: true }).click()
-  const response = await submitted
-  expect(response.ok(), await response.text()).toBeTruthy()
-  const refund = (await response.json()).data
-  await page.getByRole('link', { name: `환불 ${refund.id} 상세 보기`, exact: true }).click()
+  await page.goto(`/checkout?productId=${f.productId}&quantity=1`)
+  const groupNumber = await payNewSheet(page)
+  const refund = await requestItemRefund(page, '1,200원')
+  await page.getByRole('region', { name: '환불 내역', exact: true }).getByRole('link', { name: '환불 상세 보기', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/refunds/${refund.id}$`))
   await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
   // 환불 상세는 내부 환불 id를 접근성 이름에도 쓰지 않는다.

@@ -1,7 +1,9 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { registerProduct } from '../support/product'
+import { installAuthenticationDouble } from '../support/paymentAuthentication'
+import { createSheet, payNewSheet, requestItemRefund } from '../support/orderSheet'
 
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=', 'base64')
 const buyerPassword = 'RefundTest123!'
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')
@@ -26,21 +28,7 @@ async function newBuyer(request: APIRequestContext) {
 async function newProduct(request: APIRequestContext) {
   const seller = await token(request, 'seller@local.test', 'seller')
   const name = `판매·환불 검증 ${randomUUID().slice(0, 8)}`
-  const image = await request.post('/api/commercecore/v1/seller/product-images', {
-    headers: seller, multipart: { file: { name: 'refund.png', mimeType: 'image/png', buffer: png } },
-  })
-  expect(image.ok(), await image.text()).toBeTruthy()
-  const product = await request.post('/api/commercecore/v1/seller/products', {
-    headers: { ...seller, 'X-Idempotency-Key': randomUUID() },
-    data: { name, description: '기존 데이터와 분리한 판매 설정·환불 검증 전용 상품', mainImageId: (await image.json()).data.imageId },
-  })
-  expect(product.ok(), await product.text()).toBeTruthy()
-  const productId = Number((await product.json()).data.productId)
-  const sale = await request.post('/api/commercecore/v1/sales', {
-    headers: seller, data: { productId, price: 1200, initialStock: 7 },
-  })
-  expect(sale.ok(), await sale.text()).toBeTruthy()
-  const salesId = (await sale.json()).id
+  const { productId, salesId } = await registerProduct(request, seller, name, 1200, 7)
   return { seller, productId, salesId, name }
 }
 
@@ -84,21 +72,15 @@ test('kind: 쿠폰 발급·구매·환불 결과가 알림함에 전달되고 �
   const added = await request.post('/api/commercecore/v1/cart/items', { headers: buyer.headers, data: { productId: product.productId, quantity: 1 } })
   expect(added.ok(), await added.text()).toBeTruthy()
   const itemId = (await added.json()).id
+  await installAuthenticationDouble(page)
   await page.goto(`/checkout/cart?itemIds=${itemId}`)
-  await page.getByLabel('연락처', { exact: true }).fill('01012345678')
-  await page.getByLabel('상품별 주문과 통합 결제 금액을 확인했습니다').check()
-  await page.getByRole('button', { name: '통합 주문 만들기', exact: true }).click()
-  await expect(page).toHaveURL(/\/payment-groups\/PG-/)
-  const groupNumber = new URL(page.url()).pathname.split('/').pop()!
-  await page.getByRole('button', { name: '통합 결제하기', exact: true }).click()
-  await expect(page.getByText('통합 결제가 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  const groupNumber = await payNewSheet(page, true)
   const paymentNotice = await notification(request, buyer.headers, 'PaymentSucceeded')
   expect(paymentNotice.linkValue).toBe(groupNumber); expect(paymentNotice.body).toContain(product.name)
   await openNotification(page, '결제가 완료되었습니다')
-  await expect(page).toHaveURL(new RegExp(`/payment-groups/${groupNumber}$`))
-  await page.getByRole('checkbox', { name: `${product.name} · 1개`, exact: true }).check()
-  await page.getByRole('button', { name: '선택 상품 환불 요청', exact: true }).click()
-  await page.getByRole('button', { name: '확인하고 선택 상품 환불 요청', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/order-sheets/${groupNumber}$`))
+  await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
+  await requestItemRefund(page, '1,200원')
   const refundNotice = await notification(request, buyer.headers, 'RefundCompleted')
   expect(refundNotice.linkValue).toMatch(new RegExp(`^${groupNumber}/[1-9]\\d*$`))
   expect(refundNotice.body).toContain('1,200원')
@@ -114,7 +96,7 @@ test('kind: 쿠폰 발급·구매·환불 결과가 알림함에 전달되고 �
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   const other = await newBuyer(request)
-  const hidden = await request.get(`/api/commercecore/v1/payment-groups/${groupNumber}`, { headers: other.headers })
+  const hidden = await request.get(`/api/commercecore/v1/order-sheets/${groupNumber}`, { headers: other.headers })
   expect(hidden.status()).toBe(404)
   const otherList = await request.get('/api/notification/v1/notifications', { headers: other.headers })
   expect((await otherList.json()).data.items).toHaveLength(0)
@@ -127,17 +109,13 @@ test('kind: 결제 전 전체 주문 취소는 취소 알림 한 건과 주문 �
   expect(started.ok()).toBeTruthy()
   await signIn(page, buyer.email, buyerPassword)
   await page.goto(`/checkout?productId=${product.productId}&quantity=1`)
-  await page.getByLabel('연락처', { exact: true }).fill('01012345678')
-  await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  await page.getByRole('button', { name: '결제하기', exact: true }).click()
-  await expect(page).toHaveURL(/\/payment-groups\/PG-/)
-  const groupNumber = new URL(page.url()).pathname.split('/').pop()!
-  await page.getByRole('button', { name: '전체 주문 취소', exact: true }).click()
+  const groupNumber = await createSheet(page)
+  await page.getByRole('button', { name: '주문 취소', exact: true }).click()
   await expect(page.getByText('주문이 취소되었어요', { exact: true })).toBeVisible()
   const notice = await notification(request, buyer.headers, 'OrderCancelled')
   expect(notice.linkValue).toBe(groupNumber); expect(notice.body).toContain(product.name)
   await openNotification(page, '주문이 취소되었습니다')
-  await expect(page).toHaveURL(new RegExp(`/payment-groups/${groupNumber}$`))
+  await expect(page).toHaveURL(new RegExp(`/order-sheets/${groupNumber}$`))
 })
 
 test('kind: 재입고 알림은 상품 이름을 표시하고 상품 상세로 연결된다', async ({ page, request }) => {
