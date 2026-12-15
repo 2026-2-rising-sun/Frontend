@@ -48,16 +48,27 @@ test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·�
     const approvalResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/payment/approval'))
     await page.getByRole('button',{name:'결제 인증하기',exact:true}).click()
     const approval=await approvalResponse
-    if(scenario==='pending'){expect(approval.status()).toBe(202);const state=await approval.json();expect(state.orderStatus).toBe('PROCESSING');expect(state.processingExpiresAt).not.toBeNull()
+    if(scenario==='pending'){
+      expect(approval.status()).toBe(202)
+      const state=await approval.json()
+      expect(state.orderStatus).toBe('PROCESSING')
+      expect(state.processingExpiresAt).not.toBeNull()
       // 서버가 PAID가 된 뒤 쿼리 없는 주소로 다시 열면 처음부터 PAID라 주문 상세(상태 줄)다.
-      await expect.poll(async()=>(await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json()).payment.orderStatus,{timeout:45000}).toBe('PAID');await page.goto(`/order-sheets/${number}`)}
+      await expect.poll(async()=>(
+        await(await page.request.get(`${api}/order-sheets/${number}`,{headers})).json()
+      ).payment.orderStatus,{timeout:45000}).toBe('PAID')
+      await page.goto(`/order-sheets/${number}`)
+    }
     // 즉시 승인은 이 화면이 결제 전 상태를 본 뒤 PAID가 되어 완료 화면(?completed=1)이다.
     const done=scenario==='pending'?'결제가 완료되었어요':'주문이 완료되었어요'
     await expect(page.getByText(done,{exact:true})).toBeVisible({timeout:45000})
-    await page.reload();await expect(page.getByText(done,{exact:true})).toBeVisible();expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
+    await page.reload()
+    await expect(page.getByText(done,{exact:true})).toBeVisible()
+    expect(calls.filter(c=>c.path.endsWith('/approval')).length).toBe(1)
     const final=await page.request.get(`${api}/order-sheets/${number}`,{headers});expect(final.status()).toBe(200);const finalView=await final.json();expect(finalView.payment.orderStatus).toBe('PAID');expect(finalView.order.payableAmount).toBe(view.order.payableAmount)
     const rows:CartProductGroupDto[]=await(await page.request.get(`${api}/cart/items`,{headers})).json();const all=rows.flatMap(g=>g.items)
-    expect(all.find(i=>String(i.id)===String(first.id))).toBeUndefined();expect(all.find(i=>String(i.id)===String(second.id))).toBeUndefined()
+    expect(all.find(i=>String(i.id)===String(first.id))).toBeUndefined()
+    expect(all.find(i=>String(i.id)===String(second.id))).toBeUndefined()
     const coupons=await(await page.request.get(`${api}/me/coupons`,{headers})).json();expect(coupons.data.find((c:{couponId:string})=>c.couponId===coupon)?.status).toBe('USED')
     await page.screenshot({path:info.outputPath('paid-desktop.png'),fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:info.outputPath('paid-mobile.png'),fullPage:true})
     await writeFile(info.outputPath('real-relay-evidence.json'),JSON.stringify({backendSha,frontendSha,wire,calls,created:view,final:finalView,cartAfter:rows,authentication:'PG_AUTH_DOUBLE',realPg:false},null,2))

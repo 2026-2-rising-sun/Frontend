@@ -68,7 +68,9 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
   // 주문 내역 카드는 주문서 단위이고 "주문 상세"로 주문서 화면에 간다.
   await expect(page.getByRole('heading', { name: '주문 내역', exact: true })).toBeVisible()
   await expect(page.getByText('결제 완료', { exact: true }).first()).toBeVisible()
-  await page.locator(`a[href="/order-sheets/${order.orderNumber}"]`).filter({ hasText: '주문 상세' }).click()
+  await page.locator(`a[href="/order-sheets/${order.orderNumber}"]`)
+    .filter({ hasText: '주문 상세' })
+    .click()
   await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
   await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible()
   await info.attach('거래 검증 결과', {
