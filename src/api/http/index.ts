@@ -87,15 +87,9 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
       lookup: getOrder,
       async cancel(n) { await request(`/commercecore/v1/orders/${id(n)}/cancel`, { method: 'POST' }); return getOrder(n) },
     },
-    payments: {
-      start: n => request(`/commercecore/v1/orders/${id(n)}/payments`, { method: 'POST', body: {} }),
-      get: (n, p) => request(`/commercecore/v1/orders/${id(n)}/payments/${id(p)}`),
-    },
     paymentGroups: {
       active: async () => { const g = await request<GroupDto | undefined>('/commercecore/v1/payment-groups/active'); return g ? group(g) : null },
       get: async n => group(await request<GroupDto>(`/commercecore/v1/payment-groups/${id(n)}`)),
-      start: async (n, key) => { const p = await request<{ paymentId: number; status: string }>(`/commercecore/v1/payment-groups/${id(n)}/payments`, { method: 'POST', headers: { 'X-Idempotency-Key': key }, body: {} }); return { ...p, paymentId: String(p.paymentId) } },
-      payment: async (n, p) => { const result = await request<{ paymentId: number; status: string }>(`/commercecore/v1/payment-groups/${id(n)}/payments/${id(p)}`); return { ...result, paymentId: String(result.paymentId) } },
       cancel: n => request(`/commercecore/v1/payment-groups/${id(n)}/cancel`, { method: 'POST' }),
     },
     cart: {
