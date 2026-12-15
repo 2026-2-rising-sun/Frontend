@@ -43,7 +43,9 @@ async function loadGroup(api: Api, groupNumber: string): Promise<GroupDetail | n
   const sheet = await sheetOrLegacy(() => api.orderSheets.get(groupNumber))
   if (!sheet) return null
   // 환불 버튼 판단은 결제가 끝난 주문서만 필요하다.
-  const targets = SETTLED.includes(sheet.payment.orderStatus) ? await api.refunds.targets(groupNumber).catch(() => null) : null
+  const targets = SETTLED.includes(sheet.payment.orderStatus)
+    ? await api.refunds.targets(groupNumber).catch(() => null)
+    : null
   return { sheet, targets }
 }
 
@@ -78,14 +80,17 @@ function OrderListView({
     [api, claims ? 1 : 0],
   )
   const orders = usePaged(page => api.orders.list({ page, size: 20 }), [api])
-  // shortcut: 주문서 단위 목록 API가 없어 카드마다 주문서를 조회한다(결제가 끝난 주문서는 환불 대상도 1번 더). 페이지 경계에서 한 주문서가 둘로 보일 수 있다. Backend 주문서 목록 API가 생기면 교체한다.
+  // shortcut: 주문서 단위 목록 API가 없어 카드마다 주문서를 조회한다(결제가 끝난 주문서는 환불 대상도 1번 더).
+  // 페이지 경계에서 한 주문서가 둘로 보일 수 있다. Backend 주문서 목록 API가 생기면 교체한다.
   const cache = useRef(new Map<string, Promise<GroupDetail | null>>())
   const detailOf = useCallback((groupNumber: string) => {
     let detail = cache.current.get(groupNumber)
     if (!detail) {
       const loading = loadGroup(api, groupNumber)
       // 404가 아닌 실패는 캐시에 남기지 않는다. 카드는 기본 링크(/order-sheets/{n})와 목록 응답으로 그린다.
-      loading.catch(() => { if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber) })
+      loading.catch(() => {
+        if (cache.current.get(groupNumber) === loading) cache.current.delete(groupNumber)
+      })
       cache.current.set(groupNumber, detail = loading)
     }
     return detail
@@ -140,19 +145,38 @@ function OrderListView({
           />
         )
         // 결제 시도 카드는 주문서를 읽은 뒤에야 숨겨진다. 카드가 모두 숨으면 목록이 비어 CSS(:empty)로 빈 화면을 보인다.
-        return groups.length
-          ? <><ul className={styles.list}>{groups.map(group => <OrderGroupSection key={group.key} group={group} detailOf={detailOf} onCancel={cancel} claims={!!claims} />)}</ul><div className={styles.whenEmpty}>{none}</div></>
-          : none
+        return groups.length ? (
+          <>
+            <ul className={styles.list}>
+              {groups.map(group => (
+                <OrderGroupSection
+                  key={group.key}
+                  group={group}
+                  detailOf={detailOf}
+                  onCancel={cancel}
+                  claims={!!claims}
+                />
+              ))}
+            </ul>
+            <div className={styles.whenEmpty}>{none}</div>
+          </>
+        ) : none
       }}
     </PagedView>
   </PageContainer>
 }
 
 function OrderGroupSection({ group, detailOf, onCancel, claims }: {
-  group: OrderGroup; detailOf: (groupNumber: string) => Promise<GroupDetail | null>; onCancel: (groupNumber: string) => Promise<void>; claims: boolean
+  group: OrderGroup
+  detailOf: (groupNumber: string) => Promise<GroupDetail | null>
+  onCancel: (groupNumber: string) => Promise<void>
+  claims: boolean
 }) {
   const [first] = group.orders
-  const detail = useAsync(() => group.groupNumber ? detailOf(group.groupNumber) : Promise.resolve(null), [detailOf, group.groupNumber])
+  const detail = useAsync(
+    () => (group.groupNumber ? detailOf(group.groupNumber) : Promise.resolve(null)),
+    [detailOf, group.groupNumber],
+  )
   const sheet = detail.data?.sheet
   const targets = detail.data?.targets
   // 주문서가 없으면(예전 결제 묶음은 주문서 조회가 404) 예전 주문 결과 화면으로 보낸다. 그 밖의 조회 실패는 기본 링크를 둔다.

@@ -21,7 +21,10 @@ const unavailable: Record<NonNullable<RefundableTarget['unavailableReason']>, st
 }
 /** 환불 대상(targets)은 부모가 조회해 넘긴다. 주문 상세가 같은 응답으로 환불 기간 지남을 판단한다. */
 export function SelectedRefundRequest({ groupNumber, history, targets, onUpdated }: {
-  groupNumber: string; history: AsyncState<Refund[]>; targets: AsyncState<RefundableTarget[]>; onUpdated: () => void
+  groupNumber: string
+  history: AsyncState<Refund[]>
+  targets: AsyncState<RefundableTarget[]>
+  onUpdated: () => void
 }) {
   const api = useApi()
   const session = useSession()
@@ -57,7 +60,11 @@ export function SelectedRefundRequest({ groupNumber, history, targets, onUpdated
     {history.data?.some(refundPending) && <Alert type="info" title="진행 중인 환불 결과를 확인하고 있어요">처리가 끝나면 남은 상품을 요청할 수 있어요.</Alert>}
     {targets.error && <Alert type="warning" title="환불 대상을 확인하지 못했어요">다시 조회한 뒤 선택해 주세요.</Alert>}
     {message && <Alert type="info" title={message} />}
-    {failure && <Alert type="warning" title="환불 요청 결과를 확인해 주세요">{failure} 환불 내역을 먼저 확인해 주세요.</Alert>}
+    {failure && (
+      <Alert type="warning" title="환불 요청 결과를 확인해 주세요">
+        {failure} 환불 내역을 먼저 확인해 주세요.
+      </Alert>
+    )}
     <AsyncView state={targets} skeleton={<Skeleton height={120} />}>
       {items => <ul className={styles.targets}>{items.map(target => <li key={target.orderId}>
         <div><Checkbox label={`${target.productName} · ${target.quantity}개`} checked={selection.some(item => item.orderId === target.orderId)} disabled={!ready || !target.refundable || target.cartItemId === null} onChange={event => { setConfirming(false); const id = target.cartItemId!; setSelected(old => event.target.checked ? [...old.filter(value => value !== id), id] : old.filter(value => value !== id)) }} />

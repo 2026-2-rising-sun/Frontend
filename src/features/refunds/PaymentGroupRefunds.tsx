@@ -17,11 +17,17 @@ import styles from './refunds.module.css'
 type RefundGroup = Pick<PaymentGroup, 'groupNumber' | 'payableAmount'> & { status: string }
 
 /** 예전 결제 묶음 화면의 환불. 새 주문서의 주문 상세는 OrderDetail(ItemRefundRequest)이 맡는다. */
-export function PaymentGroupRefunds({ group, onUpdated }: { group: RefundGroup; onUpdated: () => void }) {
+export function PaymentGroupRefunds({ group, onUpdated }: {
+  group: RefundGroup
+  onUpdated: () => void
+}) {
   const api = useApi()
   const session = useSession()
   const history = useAsync(() => api.refunds.list(group.groupNumber), [api, group.groupNumber])
-  const targets = useAsync(() => api.refunds.targets(group.groupNumber), [api, group.groupNumber, history.updatedAt])
+  const targets = useAsync(
+    () => api.refunds.targets(group.groupNumber),
+    [api, group.groupNumber, history.updatedAt],
+  )
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -56,7 +62,12 @@ export function PaymentGroupRefunds({ group, onUpdated }: { group: RefundGroup; 
   }
   const request = <>
     {hasSuccessfulRefund && !fullyRefunded && <Alert type="info" title="일부 상품의 환불 이력이 있어요">아래에서 환불 가능한 남은 상품을 선택할 수 있어요.</Alert>}
-    <SelectedRefundRequest groupNumber={group.groupNumber} history={history} targets={targets} onUpdated={onUpdated} />
+    <SelectedRefundRequest
+      groupNumber={group.groupNumber}
+      history={history}
+      targets={targets}
+      onUpdated={onUpdated}
+    />
     {canRequest && !confirming && <Button variant="secondary" onClick={() => setConfirming(true)}>전체 환불 요청</Button>}
     {confirming && <div className={styles.card} role="region" aria-label="전체 환불 확인">
       <h3 className="t-h3">이 결제의 상품 전체를 환불할까요?</h3>
@@ -65,14 +76,43 @@ export function PaymentGroupRefunds({ group, onUpdated }: { group: RefundGroup; 
       <div className={styles.actions}><Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>돌아가기</Button><Button variant="danger" disabled={!canRequest || busy} onClick={() => { void requestRefund() }}>{busy ? '접수 확인 중…' : '확인하고 전체 환불 요청'}</Button></div>
     </div>}
   </>
+  const hasStaleHistory = history.error && history.data
   return <section className={styles.section} aria-labelledby="refund-heading">
     {message && <Alert type="info" title={message} />}
-    {failure && <Alert type="warning" title="요청 결과를 확인해 주세요">{failure} 환불 내역을 먼저 확인해 주세요.</Alert>}
-    <div className={styles.heading}><h2 id="refund-heading" className="t-h2">환불</h2><Button variant="secondary" size="S" onClick={reload} disabled={history.loading || busy}>환불 내역 새로고침</Button></div>
+    {failure && (
+      <Alert type="warning" title="요청 결과를 확인해 주세요">
+        {failure} 환불 내역을 먼저 확인해 주세요.
+      </Alert>
+    )}
+    <div className={styles.heading}>
+      <h2 id="refund-heading" className="t-h2">환불</h2>
+      <Button variant="secondary" size="S" onClick={reload} disabled={history.loading || busy}>
+        환불 내역 새로고침
+      </Button>
+    </div>
     <p>결제 후 7일 이내에 환불을 요청해 주세요. 환불 가능 여부와 최종 금액은 요청할 때 다시 확인해요.</p>
-    {history.error && history.data && <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요">다시 조회한 뒤 환불을 요청해 주세요.</Alert>}
+    {hasStaleHistory && (
+      <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요">
+        다시 조회한 뒤 환불을 요청해 주세요.
+      </Alert>
+    )}
     <AsyncView state={history} skeleton={<Skeleton height={150} />}>
-      {(refunds) => refunds.length ? <div className={styles.section}>{refunds.map((refund) => <div key={refund.id}><RefundDetails refund={refund} /><Link to={`/payment-groups/${encodeURIComponent(group.groupNumber)}/refunds/${encodeURIComponent(refund.id)}`}>환불 {refund.id} 상세 보기</Link></div>)}</div> : <ResultState type="empty" title="환불 내역이 없어요" />}
+      {(refunds) => refunds.length ? (
+        <div className={styles.section}>
+          {refunds.map((refund) => (
+            <div key={refund.id}>
+              <RefundDetails refund={refund} />
+              <Link
+                to={`/payment-groups/${encodeURIComponent(group.groupNumber)}/refunds/${encodeURIComponent(refund.id)}`}
+              >
+                환불 {refund.id} 상세 보기
+              </Link>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ResultState type="empty" title="환불 내역이 없어요" />
+      )}
     </AsyncView>
     {request}
   </section>
