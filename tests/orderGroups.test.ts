@@ -130,19 +130,12 @@ test('상품행 버튼 7개 규칙과 취소·환불 내역 분기', () => {
     ),
     ['windowExpired', 'rebuy'],
   )
-  // 7. 그 외(대상 모름, 자동 취소·예전 결제)
+  // 7. 그 외(대상 모름, 자동 취소)
   assert.deepEqual(itemActions({ status: 'PAID' }), ['rebuy'])
   assert.deepEqual(
     itemActions(
       { status: 'PAID' },
       target({ refundable: false, unavailableReason: 'SYSTEM_COMPENSATION' }),
-    ),
-    ['rebuy'],
-  )
-  assert.deepEqual(
-    itemActions(
-      { status: 'PAID' },
-      target({ refundable: false, unavailableReason: 'LEGACY_REFUND_UNAVAILABLE' }),
     ),
     ['rebuy'],
   )
