@@ -67,15 +67,21 @@ export function SettledSheet({ view, completed, warning, reload }: { view: Sheet
   const openRefund = (orderItemId: number) => { setMessage(''); setRefund(orderItemId) }
 
   return <PageContainer narrow>
-    {completed ? <div className={styles.hero}>
-      <span className={styles.heroIcon}><CheckCircleIcon size={32} /></span>
-      <h1 className="t-h2">주문이 완료되었어요</h1>
-      <p className={styles.heroText}>결제한 내용은 주문 내역에서 언제든 볼 수 있어요.</p>
-    </div> : <>
-      <Link to="/orders/lookup" className={styles.back}>← 주문 내역</Link>
-      <h1 className="t-h1">주문 상세</h1>
-      {order.createdAt && <p className={styles.orderDate}>{formatOrderDate(order.createdAt)} 주문</p>}
-    </>}
+    {completed ? (
+      <div className={styles.hero}>
+        <span className={styles.heroIcon}><CheckCircleIcon size={32} /></span>
+        <h1 className="t-h2">주문이 완료되었어요</h1>
+        <p className={styles.heroText}>결제한 내용은 주문 내역에서 언제든 볼 수 있어요.</p>
+      </div>
+    ) : (
+      <>
+        <Link to="/orders/lookup" className={styles.back}>← 주문 내역</Link>
+        <h1 className="t-h1">주문 상세</h1>
+        {order.createdAt && (
+          <p className={styles.orderDate}>{formatOrderDate(order.createdAt)} 주문</p>
+        )}
+      </>
+    )}
     {warning && <Alert type="warning" title="최신 상태를 확인하지 못했어요">{warning}</Alert>}
     {/* 완료 화면은 큰 제목이 같은 말을 하므로 상태 줄을 생략한다. */}
     {!completed && <p className={styles.sheetStatus}>{sheetMessage(payment)}</p>}
@@ -108,8 +114,23 @@ export function SettledSheet({ view, completed, warning, reload }: { view: Sheet
       <h2 id="payment-heading" className="t-h4">결제 정보</h2>
       <dl className={styles.payment}>
         <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
-        {order.discountAmount > 0 && <div><dt>{order.couponId ? <>쿠폰 할인{coupon && <span className={styles.couponName}> {coupon.name}</span>}</> : '할인 금액'}</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}
-        <div className={styles.paymentTotal}><dt>결제 금액</dt><dd>{formatPrice(order.payableAmount)}</dd></div>
+        {order.discountAmount > 0 && (
+          <div>
+            <dt>
+              {order.couponId ? (
+                <>
+                  쿠폰 할인
+                  {coupon && <span className={styles.couponName}> {coupon.name}</span>}
+                </>
+              ) : '할인 금액'}
+            </dt>
+            <dd>-{formatPrice(order.discountAmount)}</dd>
+          </div>
+        )}
+        <div className={styles.paymentTotal}>
+          <dt>결제 금액</dt>
+          <dd>{formatPrice(order.payableAmount)}</dd>
+        </div>
       </dl>
     </section>
 

@@ -1,5 +1,10 @@
 import { isApiError } from '../../domain/errors'
-import { isDeclinedSheet, type AuthenticatedPayment, type OrderSheetsPort, type SheetPayment } from '../../domain/orderSheets'
+import {
+  isDeclinedSheet,
+  type AuthenticatedPayment,
+  type OrderSheetsPort,
+  type SheetPayment,
+} from '../../domain/orderSheets'
 import { requestIdentity } from './checkoutRecovery'
 import { savedApproval, saveApproval } from './sheetRecovery'
 import { clearWidgetReturn } from './widgetReturn'
@@ -21,11 +26,14 @@ export function approveAuthenticatedPayment(api: OrderSheetsPort, member: string
     const latest = await api.get(number)
     if (signal?.aborted || latest.payment.orderStatus !== 'PENDING') return latest.payment
     if (latest.payment.pgOrderId !== payment.pgOrderId || latest.payment.amount !== payment.amount) throw new Error('저장된 인증의 결제창이 변경되었어요. 주문 상태를 확인해 주세요.')
-    const result = await api.approve(number, payment, requestIdentity(member, `sheet-approval:${number}`, payment).key).catch((cause: unknown) => {
-      // 같은 키의 다른 원문·이미 닫힌 시도. 결과는 주문 재조회로 확인한다.
-      if (isApiError(cause) && cause.code === 'CONFLICT') throw new Error('이미 처리된 결제 요청이에요. 주문 상태를 다시 확인할게요.')
-      throw cause
-    })
+    const result = await api
+      .approve(number, payment, requestIdentity(member, `sheet-approval:${number}`, payment).key)
+      .catch((cause: unknown) => {
+        // 같은 키의 다른 원문·이미 닫힌 시도. 결과는 주문 재조회로 확인한다.
+        const isConflict = isApiError(cause) && cause.code === 'CONFLICT'
+        if (isConflict) throw new Error('이미 처리된 결제 요청이에요. 주문 상태를 다시 확인할게요.')
+        throw cause
+      })
     if (isDeclinedSheet(result)) forgetApproval(member, number)
     return result
   })().finally(() => { running.delete(slot) })

@@ -7,13 +7,33 @@ import type { SheetView } from '../src/domain/orderSheets'
 import type { Refund, RefundableTarget } from '../src/domain/refunds'
 import { couponRefundNote, couponReturnNote, groupOrders, isFullRefund, itemActions, itemRefund, refundEstimate, sheetOrLegacy } from '../src/features/commerce/orderGroups'
 
-const order = (orderNumber: string, groupNumber: string | null, status: Order['status'], payableAmount = 1000): Order => ({
-  orderNumber, groupNumber, status, productName: orderNumber, unitPrice: payableAmount, quantity: 1, totalPrice: payableAmount,
-  discountAmount: 0, payableAmount, ordererName: '구매자', orderedAt: '2026-12-12T00:00:00Z', expiresAt: null, cancelReason: null,
+const order = (
+  orderNumber: string,
+  groupNumber: string | null,
+  status: Order['status'],
+  payableAmount = 1000,
+): Order => ({
+  orderNumber,
+  groupNumber,
+  status,
+  productName: orderNumber,
+  unitPrice: payableAmount,
+  quantity: 1,
+  totalPrice: payableAmount,
+  discountAmount: 0,
+  payableAmount,
+  ordererName: '구매자',
+  orderedAt: '2026-12-12T00:00:00Z',
+  expiresAt: null,
+  cancelReason: null,
 })
 
 test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서를 지킨다', () => {
-  const groups = groupOrders([order('OI-1', 'PG-A', 'PAID'), order('OI-2', null, 'PAID'), order('OI-3', 'PG-A', 'PAID')])
+  const groups = groupOrders([
+    order('OI-1', 'PG-A', 'PAID'),
+    order('OI-2', null, 'PAID'),
+    order('OI-3', 'PG-A', 'PAID'),
+  ])
   assert.deepEqual(groups.map(group => group.key), ['PG-A', 'OI-2'])
   assert.deepEqual(groups[0].orders.map(item => item.orderNumber), ['OI-1', 'OI-3'])
   assert.equal(groups[0].groupNumber, 'PG-A')
@@ -29,8 +49,14 @@ test('모든 상품 주문이 실패·취소일 때만 closed, 확정 환불이 
     order('OI-5', 'PG-R', 'REFUNDED'),
     order('OI-6', 'PG-P', 'PAID'), order('OI-7', 'PG-P', 'PARTIALLY_REFUNDED'),
   ])
-  assert.deepEqual([failed.closed, mixed.closed, refunded.closed, partial.closed], [true, false, false, false])
-  assert.deepEqual([failed.refunded, mixed.refunded, refunded.refunded, partial.refunded], [false, false, true, true])
+  assert.deepEqual(
+    [failed.closed, mixed.closed, refunded.closed, partial.closed],
+    [true, false, false, false],
+  )
+  assert.deepEqual(
+    [failed.refunded, mixed.refunded, refunded.refunded, partial.refunded],
+    [false, false, true, true],
+  )
 })
 
 const target = (patch: Partial<RefundableTarget>): RefundableTarget => ({ orderId: '1', cartItemId: null, productName: '상품', quantity: 2, refundAmount: 2000, refundable: true, unavailableReason: null, ...patch })

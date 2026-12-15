@@ -105,7 +105,15 @@ function OrderResult({ order, onChanged }: { order: Order; onChanged: () => void
       </dl>
 
       <div className={styles.actions}>
-        {order.groupNumber && <ButtonLink size="L" fullWidth to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}>주문 상세 보기</ButtonLink>}
+        {order.groupNumber && (
+          <ButtonLink
+            size="L"
+            fullWidth
+            to={`/payment-groups/${encodeURIComponent(order.groupNumber)}`}
+          >
+            주문 상세 보기
+          </ButtonLink>
+        )}
         {order.status === 'UNPAID' && !order.groupNumber && (
           <>
             <Button size="L" fullWidth onClick={() => run('pay')} disabled={busy !== null}>
@@ -143,9 +151,24 @@ function StatusAlert({ order, remaining }: { order: Order; remaining: number | n
   switch (order.status) {
     case 'CANCEL_PENDING':
     case 'COMPENSATION_PENDING':
-      return <Alert type="info" title={order.status === 'CANCEL_PENDING' ? '주문 취소를 처리하고 있어요' : '결제 확인이 늦어 자동 취소하고 있어요'}>취소 결과가 확정되면 주문 상태에 반영돼요.</Alert>
+      return (
+        <Alert
+          type="info"
+          title={
+            order.status === 'CANCEL_PENDING'
+              ? '주문 취소를 처리하고 있어요'
+              : '결제 확인이 늦어 자동 취소하고 있어요'
+          }
+        >
+          취소 결과가 확정되면 주문 상태에 반영돼요.
+        </Alert>
+      )
     case 'PARTIALLY_REFUNDED':
-      return <Alert type="info" title="일부 금액이 환불되었어요">환불된 상품과 금액은 주문 상세의 환불 내역에서 확인할 수 있어요.</Alert>
+      return (
+        <Alert type="info" title="일부 금액이 환불되었어요">
+          환불된 상품과 금액은 주문 상세의 환불 내역에서 확인할 수 있어요.
+        </Alert>
+      )
     case 'PAID':
       return (
         <Alert type="success" title="결제가 완료되었어요">
@@ -179,7 +202,9 @@ function StatusAlert({ order, remaining }: { order: Order; remaining: number | n
     default:
       return (
         <Alert type="warning" title="아직 결제가 시작되지 않았어요">
-          {order.groupNumber ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문 상세에서 상태를 확인하고 새로 주문해 주세요.' : '결제하기를 누르면 결제를 요청해요. 결제 전 주문은 취소할 수 있어요.'}
+          {order.groupNumber
+            ? '이 주문은 예전 결제 방식이라 결제할 수 없어요. 주문 상세에서 상태를 확인하고 새로 주문해 주세요.'
+            : '결제하기를 누르면 결제를 요청해요. 결제 전 주문은 취소할 수 있어요.'}
           {order.expiresAt && remaining !== null && (
             <>
               <br />
