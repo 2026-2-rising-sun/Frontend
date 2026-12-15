@@ -115,12 +115,14 @@ test('구매자 처리 중 환불은 느린 조회를 중복하지 않고 MAX_PO
   await buyerSheet(page, 1, () => [{ ...target(1), refundable: false, unavailableReason: 'ALREADY_REQUESTED' }], async () => {
     requests++
     if (slow) await delayed
-    return [buyerRefund('PROCESSING')]
+    // 서버가 내부 재시도 정보를 내려도 구매자 화면은 숨긴다(hideRecovery).
+    return [{ ...buyerRefund('PROCESSING'), recovery: { retryCount: 2, retryExhausted: false, nextActionAt: '2026-10-17T01:00:00Z' } }]
   })
   await page.clock.install()
   await page.goto('/order-sheets/OS-R')
   const history = page.getByRole('region', { name: '환불 내역' })
   await expect(history.getByRole('heading', { name: '환불 처리 중', exact: true })).toBeVisible()
+  await expect(history.getByText(/추가 재시도|다음 처리 대상 시각/)).toHaveCount(0)
   const initialRequests = requests; slow = true
   await page.clock.fastForward(3100)
   await expect.poll(() => requests).toBe(initialRequests + 1)
