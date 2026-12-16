@@ -21,10 +21,18 @@ export function SellerLayout() {
   const session = useSession()
   const location = useLocation()
   // 판매자 화면은 기록하지 않는다. 구매자 화면의 직전 경로 기억만 비운다.
-  useEffect(() => { resetPageView() }, [])
+  useEffect(() => {
+    resetPageView()
+  }, [])
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (session.role !== 'SELLER') return <ResultState type="error" title="판매자만 접근할 수 있어요."
-    action={<ButtonLink to="/login">다른 계정으로 로그인</ButtonLink>} />
+  if (session.role !== 'SELLER')
+    return (
+      <ResultState
+        type="error"
+        title="판매자만 접근할 수 있어요."
+        action={<ButtonLink to="/login">다른 계정으로 로그인</ButtonLink>}
+      />
+    )
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -34,7 +42,13 @@ export function SellerLayout() {
         </Link>
         <nav className={styles.nav} aria-label="관리 메뉴">
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className={({ isActive }) => [styles.link, isActive && styles.active].filter(Boolean).join(' ')}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                [styles.link, isActive && styles.active].filter(Boolean).join(' ')
+              }
+            >
               {item.label}
             </NavLink>
           ))}

@@ -9,7 +9,16 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 }
 
 /** Input 과 같은 상태(Default · Focus · Error · Disabled)를 갖는 여러 줄 입력. maxLength 가 있으면 글자 수를 보여준다. */
-export function Textarea({ label, helper, error, id, maxLength, value, className, ...rest }: TextareaProps) {
+export function Textarea({
+  label,
+  helper,
+  error,
+  id,
+  maxLength,
+  value,
+  className,
+  ...rest
+}: TextareaProps) {
   const autoId = useId()
   const textareaId = id ?? autoId
   const describedBy = error || helper ? `${textareaId}-desc` : undefined

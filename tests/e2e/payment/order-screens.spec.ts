@@ -25,8 +25,8 @@ async function pendingSheet(page: Page, request: APIRequestContext, paymentKeyPr
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')
   await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  const created = page.waitForResponse(r =>
-    r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/order-sheets'),
+  const created = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/order-sheets'),
   )
   await page.getByRole('button', { name: '결제하기', exact: true }).click()
   const response = await created
@@ -38,7 +38,10 @@ async function pendingSheet(page: Page, request: APIRequestContext, paymentKeyPr
   return { number, server }
 }
 
-test('결제 대기 주문: 마이페이지 진행 중 주문 → 주문 내역 안내·카드 → 주문 취소 → 취소·환불 내역 "취소" 탭', async ({ page, request }) => {
+test('결제 대기 주문: 마이페이지 진행 중 주문 → 주문 내역 안내·카드 → 주문 취소 → 취소·환불 내역 "취소" 탭', async ({
+  page,
+  request,
+}) => {
   const sheet = await pendingSheet(page, request)
   const sheetPath = `/order-sheets/${sheet.number}`
 
@@ -46,34 +49,49 @@ test('결제 대기 주문: 마이페이지 진행 중 주문 → 주문 내역 
   await page.goto('/account')
   const active = page.getByRole('region', { name: '진행 중 주문' })
   await expect(active.getByText('결제 대기', { exact: true })).toBeVisible()
-  await expect(active.getByRole('link', { name: '이어서 결제', exact: true }))
-    .toHaveAttribute('href', sheetPath)
+  await expect(active.getByRole('link', { name: '이어서 결제', exact: true })).toHaveAttribute(
+    'href',
+    sheetPath,
+  )
   await expect(active.getByRole('button', { name: '주문 취소', exact: true })).toBeVisible()
   const shopping = page.getByRole('region', { name: '나의 쇼핑' })
-  await expect(shopping.getByRole('link', { name: /주문 내역/ }))
-    .toHaveAttribute('href', '/orders/lookup')
-  await expect(shopping.getByRole('link', { name: /취소·환불 내역/ }))
-    .toHaveAttribute('href', '/orders/claims')
+  await expect(shopping.getByRole('link', { name: /주문 내역/ })).toHaveAttribute(
+    'href',
+    '/orders/lookup',
+  )
+  await expect(shopping.getByRole('link', { name: /취소·환불 내역/ })).toHaveAttribute(
+    'href',
+    '/orders/claims',
+  )
 
   // 주문 내역: 맨 위 진행 중 결제 안내와 카드의 이어서 결제 / 주문 취소
   await shopping.getByRole('link', { name: /주문 내역/ }).click()
   await expect(page.getByRole('heading', { name: '주문 내역', exact: true })).toBeVisible()
   await expect(page.getByText('결제 중인 주문이 있어요', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '이어서 결제하기', exact: true }))
-    .toHaveAttribute('href', sheetPath)
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: /주문 상세/ }) })
+  await expect(page.getByRole('link', { name: '이어서 결제하기', exact: true })).toHaveAttribute(
+    'href',
+    sheetPath,
+  )
+  const card = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: /주문 상세/ }) })
   await expect(card).toHaveCount(1)
   await expect(card.getByText('결제 대기', { exact: true })).toBeVisible()
-  await expect(card.getByRole('link', { name: '이어서 결제', exact: true }))
-    .toHaveAttribute('href', sheetPath)
+  await expect(card.getByRole('link', { name: '이어서 결제', exact: true })).toHaveAttribute(
+    'href',
+    sheetPath,
+  )
   await card.getByRole('button', { name: '주문 취소', exact: true }).click()
-  await expect(card.getByText('이 주문을 취소할까요? 취소한 주문은 되돌릴 수 없어요.')).toBeVisible()
+  await expect(
+    card.getByText('이 주문을 취소할까요? 취소한 주문은 되돌릴 수 없어요.'),
+  ).toBeVisible()
   await card.getByRole('button', { name: '돌아가기', exact: true }).click()
   await expect(card.getByRole('link', { name: '이어서 결제', exact: true })).toBeVisible()
   await card.getByRole('button', { name: '주문 취소', exact: true }).click()
-  const cancelled = page.waitForResponse(r =>
-    r.request().method() === 'POST' &&
-    new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet.number}/cancel`),
+  const cancelled = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet.number}/cancel`),
   )
   await card.getByRole('button', { name: '주문 취소하기', exact: true }).click()
   expect((await cancelled).ok()).toBe(true)
@@ -89,10 +107,14 @@ test('결제 대기 주문: 마이페이지 진행 중 주문 → 주문 내역 
   const claim = page.getByRole('listitem')
   await expect(claim).toHaveCount(1)
   await expect(claim.getByText('주문 취소', { exact: true })).toBeVisible()
-  await expect(claim.getByRole('link', { name: '취소 상세', exact: true }))
-    .toHaveAttribute('href', sheetPath)
-  await expect(claim.getByRole('link', { name: '재구매', exact: true }))
-    .toHaveAttribute('href', `/products/${productId()}`)
+  await expect(claim.getByRole('link', { name: '취소 상세', exact: true })).toHaveAttribute(
+    'href',
+    sheetPath,
+  )
+  await expect(claim.getByRole('link', { name: '재구매', exact: true })).toHaveAttribute(
+    'href',
+    `/products/${productId()}`,
+  )
   await page.getByRole('tab', { name: '환불', exact: true }).click()
   await expect(page.getByText('환불한 주문이 없어요', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: '전체', exact: true }).click()
@@ -101,11 +123,15 @@ test('결제 대기 주문: 마이페이지 진행 중 주문 → 주문 내역 
 
   // 마이페이지 진행 중 주문은 비었다.
   await page.goto('/account')
-  await expect(page.getByRole('region', { name: '진행 중 주문' }).getByText('진행 중인 주문이 없어요.'))
-    .toBeVisible()
+  await expect(
+    page.getByRole('region', { name: '진행 중 주문' }).getByText('진행 중인 주문이 없어요.'),
+  ).toBeVisible()
 })
 
-test('결제 시도가 FAILED로 끝난 주문서는 돈이 오간 흔적이 없으면 주문 내역·취소·환불 내역에 보이지 않는다', async ({ page, request }) => {
+test('결제 시도가 FAILED로 끝난 주문서는 돈이 오간 흔적이 없으면 주문 내역·취소·환불 내역에 보이지 않는다', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120000)
   // Infra#122 가짜 토스: pk-mismatch는 승인 금액이 달라 주문서가 결제 실패로 끝난다.
   const sheet = await pendingSheet(page, request, 'pk-mismatch')
@@ -143,5 +169,7 @@ test('결제 시도가 FAILED로 끝난 주문서는 돈이 오간 흔적이 없
   // 직접 열면 결제 실패 문구(‘실패’ 없이)로 보인다.
   await page.goto(`/order-sheets/${sheet.number}`)
   await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
-  await expect(page.getByText('결제가 완료되지 않아 주문이 취소되었어요', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('결제가 완료되지 않아 주문이 취소되었어요', { exact: true }),
+  ).toBeVisible()
 })

@@ -8,14 +8,14 @@
 
 최초 계약은 Core `cf79be0a2766964075f0e6cef67ebcd8a0841cee`의 OpenAPI와 `OrderPaymentRelayController`다. 단건 견적의 명시적 `skuId`와 새 active 조회는 `7a64bbbd11cc37f2960854886de18f4750241cf0`에서 추가됐다. 새 active의 과거 policy2 미연결 주문 누락은 Backend 담당이 별도 수정했으며, 아래 실행 SHA와 구분한다.
 
-| 작업 | 호출과 보존 값 |
-|---|---|
-| 새 주문 | POST `/v1/order-sheets`, SKU/수량 또는 Cart ID/version, 구매자 정보, 쿠폰 적용 SKU, 할인 후 expectedAmount, 생성 요청키 |
-| 준비 복구 | POST `/{number}/payment`. 승인 요청이 아니다 |
-| 결제창 | POST `/{number}/payment/checkouts`. 새로 받은 pgOrderId만 사용한다 |
-| 인증 후 승인 | POST `/{number}/payment/approval`, 인증 paymentKey/orderId→pgOrderId/amount와 별도 고정 요청키 |
-| 상태·취소 | GET `/{number}`, PENDING의 POST `/{number}/cancel` |
-| 재진입 | GET `/v1/order-sheets/active`로 진행 중 주문서 확인(옛 결제 방식 제거 전에는 `payment-groups/active`도 확인) |
+| 작업         | 호출과 보존 값                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 새 주문      | POST `/v1/order-sheets`, SKU/수량 또는 Cart ID/version, 구매자 정보, 쿠폰 적용 SKU, 할인 후 expectedAmount, 생성 요청키 |
+| 준비 복구    | POST `/{number}/payment`. 승인 요청이 아니다                                                                            |
+| 결제창       | POST `/{number}/payment/checkouts`. 새로 받은 pgOrderId만 사용한다                                                      |
+| 인증 후 승인 | POST `/{number}/payment/approval`, 인증 paymentKey/orderId→pgOrderId/amount와 별도 고정 요청키                          |
+| 상태·취소    | GET `/{number}`, PENDING의 POST `/{number}/cancel`                                                                      |
+| 재진입       | GET `/v1/order-sheets/active`로 진행 중 주문서 확인(옛 결제 방식 제거 전에는 `payment-groups/active`도 확인)            |
 
 위 `/{number}` 경로의 접두어는 `/v1/order-sheets`다. 성공 응답은 raw `{order,payment}` 또는 payment 객체이며 HTTP200 자체를 결제 성공으로 해석하지 않는다.
 
@@ -58,26 +58,26 @@ npm install 뒤 audit는 개발 도구 계열13건을 보고했다. lock 변경�
 
 2026-11-16 실행 환경이다. 지금은 이 포트·jar·대역 구성을 쓰지 않는다(위 안내 참고).
 
-| 구분 | 기준 |
-|---|---|
-| 최초 Core |7a64bbbd11cc37f2960854886de18f4750241cf0 불변 jar |
-| Payment |수정 없는 팀원2c6aa250c106ce471b0335e3ad0ec8bdcc3a3dd9 불변 jar |
-| 포트 |Vite5379, Core57038, Payment57039, PostgreSQL57036, Kafka57037 |
-| 명시적 대역 |PG/인증57040, Member·Notification57041 |
-| 자원 소유 |Backend 담당이 서버/DB/Kafka/대역을 소유하고 제어한다. Frontend는 HTTP/UI만 조작하고 자체 Vite만 정리한다 |
+| 구분        | 기준                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| 최초 Core   | 7a64bbbd11cc37f2960854886de18f4750241cf0 불변 jar                                                         |
+| Payment     | 수정 없는 팀원2c6aa250c106ce471b0335e3ad0ec8bdcc3a3dd9 불변 jar                                           |
+| 포트        | Vite5379, Core57038, Payment57039, PostgreSQL57036, Kafka57037                                            |
+| 명시적 대역 | PG/인증57040, Member·Notification57041                                                                    |
+| 자원 소유   | Backend 담당이 서버/DB/Kafka/대역을 소유하고 제어한다. Frontend는 HTTP/UI만 조작하고 자체 Vite만 정리한다 |
 
 실행 manifest는 `/tmp/order331-followup-browser/manifest.json`, 브라우저 증거는 `/tmp/frontend-order-sheet-20261116/`이다. Core 응답을 intercept하지 않는다. 인증 헤더/JWT/실 paymentKey를 보고서에 넣지 않는다. 아래 성공과 실패를 각각 보존한다.
 
-| 실행 | 결과와 범위 |
-|---|---|
-| Cart 최초 |화면 준비 전 연속 진입/reload 뒤 로그인 화면으로 돌아가 합계 미표시로 실패. 주문/승인0, 본인 Cart 정리. 회전 refreshToken 대역의 복원 구간을 별도 probe로 확인했고 화면 준비를 기다려 재실행 |
-| Cart 재검증 |Frontend 앱50f129cbfd7e34c407fd81e054bda3b952342e14, 하네스의 화면준비 wait1줄 미커밋 차이. 1건24.4초(전체25.6초) 통과. 실제 Product73001/SKU93001/4000원과73002/93002/3000원, 수량3+1 총15000/쿠폰2000/실지불13000. PENDING 준비→202/PROCESSING→새로고침PAID·승인1회·쿠폰USED. 변경 Cart는수량4/새version으로보존, 같은version의다른Cart삭제. 본인잔여Cart만삭제 |
-| 단건 최초 |Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. SKU/쿠폰/인증취소·실패/서로다른창3개/202→PAID까지 확인했으나 후속 별도 주문 취소UI가5초안에확인되지않아 테스트전체실패. finally 본인PENDING취소204 뒤GET CANCELLED/newactive204 확인. 취소HTTP를처음에는보존하지못해최초원인은단정하지않음 |
-| 취소 관측기 최초 |응답 observer가204/탐색중 body를JSON으로읽어검사중단. 주문생성전실패. 상태관측기는200 body만안전하게읽도록수정 |
-| 취소 관측 재검증 |Frontend0097f418fad6ed542106fcbd272decaae3c00973. 1건13.1초(전체14.2초) 통과. 취소HTTP204→GET CANCELLED→UI표시를함께확인 |
-| 단건 재검증 |Frontend0097f418fad6ed542106fcbd272decaae3c00973. 새쿠폰으로1건46.8초(전체47.7초) 통과. 첫USED쿠폰을되돌리지않음. SKU93001/쿠폰2000/실지불6000, 취소/실패인증은PENDING·원래기한유지/승인0, 새창3개→승인202/기한→PAID·재진입/승인1회, 후속본인PENDING취소204/UI CANCELLED/newactive204 |
-| legacy 재진입 |과거 기록(옛 결제 방식 제거 전): Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. 1건8.0초(전체8.9초) 통과. newactive204/legacyactive200, 기존번호/기한유지. 신규주문POST0/결제실행0. 원래주문취소/연장없음 |
-| 늦은 승인 |Frontend0097f418fad6ed542106fcbd272decaae3c00973, 같은Core jar를복구조회false로재기동한별도환경. 1건통과. Backend소유자가해당처리기한만앞당겨EXPIRED를확인한뒤PG대역해제. 실제Kafka뒤EXPIRED유지/환불REQUESTED/재진입표시/승인버튼없음. 실제환불완료아님 |
+| 실행             | 결과와 범위                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cart 최초        | 화면 준비 전 연속 진입/reload 뒤 로그인 화면으로 돌아가 합계 미표시로 실패. 주문/승인0, 본인 Cart 정리. 회전 refreshToken 대역의 복원 구간을 별도 probe로 확인했고 화면 준비를 기다려 재실행                                                                                                                                                                      |
+| Cart 재검증      | Frontend 앱50f129cbfd7e34c407fd81e054bda3b952342e14, 하네스의 화면준비 wait1줄 미커밋 차이. 1건24.4초(전체25.6초) 통과. 실제 Product73001/SKU93001/4000원과73002/93002/3000원, 수량3+1 총15000/쿠폰2000/실지불13000. PENDING 준비→202/PROCESSING→새로고침PAID·승인1회·쿠폰USED. 변경 Cart는수량4/새version으로보존, 같은version의다른Cart삭제. 본인잔여Cart만삭제 |
+| 단건 최초        | Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. SKU/쿠폰/인증취소·실패/서로다른창3개/202→PAID까지 확인했으나 후속 별도 주문 취소UI가5초안에확인되지않아 테스트전체실패. finally 본인PENDING취소204 뒤GET CANCELLED/newactive204 확인. 취소HTTP를처음에는보존하지못해최초원인은단정하지않음                                                                      |
+| 취소 관측기 최초 | 응답 observer가204/탐색중 body를JSON으로읽어검사중단. 주문생성전실패. 상태관측기는200 body만안전하게읽도록수정                                                                                                                                                                                                                                                    |
+| 취소 관측 재검증 | Frontend0097f418fad6ed542106fcbd272decaae3c00973. 1건13.1초(전체14.2초) 통과. 취소HTTP204→GET CANCELLED→UI표시를함께확인                                                                                                                                                                                                                                          |
+| 단건 재검증      | Frontend0097f418fad6ed542106fcbd272decaae3c00973. 새쿠폰으로1건46.8초(전체47.7초) 통과. 첫USED쿠폰을되돌리지않음. SKU93001/쿠폰2000/실지불6000, 취소/실패인증은PENDING·원래기한유지/승인0, 새창3개→승인202/기한→PAID·재진입/승인1회, 후속본인PENDING취소204/UI CANCELLED/newactive204                                                                             |
+| legacy 재진입    | 과거 기록(옛 결제 방식 제거 전): Frontend303e7b5f022c30e1f474bd59f711348733f66a2a. 1건8.0초(전체8.9초) 통과. newactive204/legacyactive200, 기존번호/기한유지. 신규주문POST0/결제실행0. 원래주문취소/연장없음                                                                                                                                                      |
+| 늦은 승인        | Frontend0097f418fad6ed542106fcbd272decaae3c00973, 같은Core jar를복구조회false로재기동한별도환경. 1건통과. Backend소유자가해당처리기한만앞당겨EXPIRED를확인한뒤PG대역해제. 실제Kafka뒤EXPIRED유지/환불REQUESTED/재진입표시/승인버튼없음. 실제환불완료아님                                                                                                          |
 
 Cart PG-f8f8eba6-739d-4e45-be84-1de0c14250b4/paymentId1의 PaymentApproved는 eventId e1ba6f1c-f1d1-413a-baa9-050bd22906d3, topic payment.execution-results.v1 partition0/offset0, Core committedoffset1이다. 발행·소비는 확인했지만 HTTP 복구 조회도 켜져 있어 최초 PAID가 Kafka만의 결과라고 단정하지 않는다.
 
@@ -90,7 +90,6 @@ Cart PG-f8f8eba6-739d-4e45-be84-1de0c14250b4/paymentId1의 PaymentApproved는 ev
 `e2e:cart-backend`는 CART_E2E_BACKEND_SHA/FRONTEND_SHA/PRODUCT_IDS/COUPON_ID/COUPON_DISCOUNT와격리로그인입력을요구한다. `e2e:order-sheet-backend`는 ORDER_SHEET_E2E_BACKEND_SHA/FRONTEND_SHA/EMAIL/PASSWORD/PRODUCT_ID/SKU_ID와선택된시나리오의COUPON_ID/COUPON_DISCOUNT/LEGACY_GROUP/LATE_SIGNAL_FILE을요구한다. late는Backend소유자와협의해정확그주문만제어하며일반브라우저에제어API/token을노출하지않는다.
 
 최신 Backend 고정 SHA의 SDK 인터페이스 대역 Redirect 콜백→실 Core 승인 검증 결과는 아래에 기록했다. 이 검사는 실제 SDK 원격 구현·실 PG·실 환불 완료를 입증하지 않는다. 고객키 공급원과 상점 설정은 별도 제공이 필요하다(2026-12-11 #108에서 공개키 환경 변수와 ANONYMOUS 고객키로 연결, 실제 키 결제는 미실행). merge/ready/배포는 하지 않는다.
-
 
 ## 최신 SDK 콜백 실API 결과와 최종 인계
 

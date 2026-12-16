@@ -1,14 +1,32 @@
 import { test, expect, type Page } from '@playwright/test'
-async function fixture(page: Page, snapshot: () => { status?: string; videoStatus: string | null; failed?: boolean }) {
-  await page.route(/\/api\/(member|commercecore|catalog|notification|live)\//, async route => {
+async function fixture(
+  page: Page,
+  snapshot: () => { status?: string; videoStatus: string | null; failed?: boolean },
+) {
+  await page.route(/\/api\/(member|commercecore|catalog|notification|live)\//, async (route) => {
     const path = new URL(route.request().url()).pathname
     let data: unknown
     if (path.endsWith('/broadcasts/42')) {
       const value = snapshot()
       if (value.failed) return route.fulfill({ status: 503 })
-      data = { id: 42, title: '영상 상태 검증', status: value.status ?? 'LIVE', videoStatus: value.videoStatus, scheduledAt: new Date().toISOString(), playbackUrl: '/stub.m3u8', playbackAllowed: true }
-    } else if (path.includes('/viewers')) data = { broadcastId: 42, total: 2, measuredAt: new Date().toISOString(), expiresAfterSeconds: 60 }
-    else if (path.endsWith('/products') || path.endsWith('/chats') || path.endsWith('/promotions')) data = []
+      data = {
+        id: 42,
+        title: '영상 상태 검증',
+        status: value.status ?? 'LIVE',
+        videoStatus: value.videoStatus,
+        scheduledAt: new Date().toISOString(),
+        playbackUrl: '/stub.m3u8',
+        playbackAllowed: true,
+      }
+    } else if (path.includes('/viewers'))
+      data = {
+        broadcastId: 42,
+        total: 2,
+        measuredAt: new Date().toISOString(),
+        expiresAfterSeconds: 60,
+      }
+    else if (path.endsWith('/products') || path.endsWith('/chats') || path.endsWith('/promotions'))
+      data = []
     else if (path.endsWith('/likes')) data = { broadcastId: 42, total: 0, version: 0 }
     else return route.fulfill({ status: 401 })
     return route.fulfill({ json: { success: true, data } })
@@ -17,9 +35,18 @@ async function fixture(page: Page, snapshot: () => { status?: string; videoStatu
   await page.addInitScript(() => {
     const operations = { src: 0, load: 0 }
     Object.defineProperty(window, 'videoOperations', { value: operations })
-    Object.defineProperty(HTMLMediaElement.prototype, 'load', { value: () => { operations.load++ } })
+    Object.defineProperty(HTMLMediaElement.prototype, 'load', {
+      value: () => {
+        operations.load++
+      },
+    })
     Object.defineProperty(HTMLMediaElement.prototype, 'canPlayType', { value: () => 'probably' })
-    Object.defineProperty(HTMLMediaElement.prototype, 'src', { get: () => '', set: () => { operations.src++ } })
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+      get: () => '',
+      set: () => {
+        operations.src++
+      },
+    })
   })
 }
 test('신호 없음·조회 장애·정상·종료를 구분하고 다시 확인해 복구한다', async ({ page }) => {
@@ -69,12 +96,16 @@ test('신호 상태가 없는 기존 응답과 예정 방송도 유지한다', a
   await expect(page.locator('video')).toHaveCount(0)
 })
 
-test('상태 확인 실패와 복구는 재생 연결을 유지하고 영상 오류 재시도만 다시 연결한다', async ({ page }) => {
+test('상태 확인 실패와 복구는 재생 연결을 유지하고 영상 오류 재시도만 다시 연결한다', async ({
+  page,
+}) => {
   let failed = false
   await fixture(page, () => ({ videoStatus: 'UNAVAILABLE', failed }))
   await page.goto('/lives/42')
   await expect(page.locator('video')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'videoOperations').src)).toBeGreaterThan(0)
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'videoOperations').src))
+    .toBeGreaterThan(0)
   const operations = await page.evaluate(() => Reflect.get(window, 'videoOperations'))
   failed = true
   await page.getByRole('button', { name: '영상 상태 다시 확인', exact: true }).click()
@@ -89,5 +120,7 @@ test('상태 확인 실패와 복구는 재생 연결을 유지하고 영상 오
   const afterFailure = await page.evaluate(() => Reflect.get(window, 'videoOperations'))
   await page.getByRole('button', { name: '다시 시도', exact: true }).click()
   await expect(page.locator('video')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'videoOperations').src)).toBeGreaterThan(afterFailure.src)
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'videoOperations').src))
+    .toBeGreaterThan(afterFailure.src)
 })

@@ -51,16 +51,33 @@ export interface Product {
 }
 
 export type DeliveryType = 'DAWN' | 'TODAY'
-export interface NetContent { amount: number; unit: 'g' | 'ml' | '개' }
+export interface NetContent {
+  amount: number
+  unit: 'g' | 'ml' | '개'
+}
 
 /** 라이브 할인. discount 는 베리특가에서 빼는 금액(원), 기간은 양 끝 포함이다. */
-export interface LiveDeal { broadcastId: string; broadcastTitle: string; discount: number; startsAt: string; endsAt: string }
+export interface LiveDeal {
+  broadcastId: string
+  broadcastTitle: string
+  discount: number
+  startsAt: string
+  endsAt: string
+}
 
 /** 옵션 묶음 하나. 값마다 기본 가격에 더할 금액(음수 가능)과 품절 여부가 있다. */
-export interface ProductOptionGroup { name: string; values: { label: string; extraPrice: number; soldOut: boolean }[] }
+export interface ProductOptionGroup {
+  name: string
+  values: { label: string; extraPrice: number; soldOut: boolean }[]
+}
 
 /** 리뷰 만족도 4단계(매우 만족해요, 만족해요, 아쉬워요, 매우 아쉬워요)별 인원 */
-export interface Satisfaction { veryGood: number; good: number; bad: number; veryBad: number }
+export interface Satisfaction {
+  veryGood: number
+  good: number
+  bad: number
+  veryBad: number
+}
 
 /** Catalog 공개 목록의 1단계 상품 분류 (catalog-service.yaml ProductCategory) */
 export type ProductCategory = 'FASHION' | 'BEAUTY' | 'FOOD' | 'LIVING' | 'DIGITAL' | 'KIDS' | 'ETC'
@@ -73,9 +90,19 @@ export const PRODUCT_CATEGORIES: { value: ProductCategory; label: string }[] = [
   { value: 'FASHION', label: '패션' },
 ]
 /** 분류 이름. 미분류(null)나 화면에서 쓰지 않는 분류면 null. */
-export const categoryLabel = (value: ProductCategory | null | undefined) => PRODUCT_CATEGORIES.find(category => category.value === value)?.label ?? null
-const CONTRACT_CATEGORIES: readonly string[] = ['FASHION', 'BEAUTY', 'FOOD', 'LIVING', 'DIGITAL', 'KIDS', 'ETC']
-export const isProductCategory = (value: string | null | undefined): value is ProductCategory => CONTRACT_CATEGORIES.includes(value ?? '')
+export const categoryLabel = (value: ProductCategory | null | undefined) =>
+  PRODUCT_CATEGORIES.find((category) => category.value === value)?.label ?? null
+const CONTRACT_CATEGORIES: readonly string[] = [
+  'FASHION',
+  'BEAUTY',
+  'FOOD',
+  'LIVING',
+  'DIGITAL',
+  'KIDS',
+  'ETC',
+]
+export const isProductCategory = (value: string | null | undefined): value is ProductCategory =>
+  CONTRACT_CATEGORIES.includes(value ?? '')
 
 /** 상품 정렬. LATEST, PRICE_ASC, PRICE_DESC 만 계약에 있고 RANKING(기본), SALES, REVIEWS 는 아직 화면 확인용이다. */
 export type ProductSort = 'RANKING' | 'SALES' | 'REVIEWS' | 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC'
@@ -235,8 +262,21 @@ export interface SellerLive extends LiveDetail {
   products: Product[]
 }
 
-export interface CartSelection { itemId: string; version: number }
-export interface CartCheckoutItem extends CartSelection {
-  productId: string; productName: string; quantity: number; unitPrice: number; totalAmount: number
+export interface CartSelection {
+  itemId: string
+  version: number
 }
-export interface CartCheckout { items: CartCheckoutItem[]; totalAmount: number; discountAmount?: number; payableAmount?: number; couponId?: string | null }
+export interface CartCheckoutItem extends CartSelection {
+  productId: string
+  productName: string
+  quantity: number
+  unitPrice: number
+  totalAmount: number
+}
+export interface CartCheckout {
+  items: CartCheckoutItem[]
+  totalAmount: number
+  discountAmount?: number
+  payableAmount?: number
+  couponId?: string | null
+}

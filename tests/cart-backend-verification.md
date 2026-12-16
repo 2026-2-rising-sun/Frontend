@@ -13,16 +13,16 @@
 
 Backend `3b44a879de878d96e536dec647271f927e1f3283`의 격리 Core API와 전용 PostgreSQL·실제 ProductQuery/SKU 원본을 사용했다. Frontend Vite5369가 Core58131로 proxy했으며 Core 요청을 mock/intercept하지 않았다. 로그인·세션복원·알림만 소유한 로컬 Member/Notification HTTP fixture를 사용해 Backend 담당이 제공한 JWT를 전달했다. 실제 Member 서비스/운영 인증·결제 제공자 E2E로 확대하지 않는다.
 
-| 단계 | 관측 |
-|---|---|
-| API로 Cart 생성 |Product101/SKU501/Cart1 수량2, Product102/SKU502/Cart2 수량1, HTTP201|
-| 새로고침·표시 |그룹 응답의 단가4000/3000, 합계11000. Catalog 조회로 현재가를 덮지 않음|
-| 선택·수량 변경 |두번째 해제→합계8000. 첫 Cart1 PATCH200→수량3/version1·합계12000|
-| 삭제·새로고침 |Cart2 DELETE204, Cart1 선택 유지/재조회 뒤 수량3·가격12000|
-| 견적 |POST `/cart/checkout`200, items=[{itemId:1,version:1}]. Product/SKU ID로 대체하지 않음|
-| 실제 보유쿠폰 선택 |유효쿠폰2000, 같은 견적 API와 couponId 호출200|
-| 주문 생성 |POST `/cart/orders`201, expectedTotalAmount12000·동일 CartID/version. 총액12000/할인2000/실지불10000|
-| 정리 |생성한 미결제 묶음만 취소204로 선점 해제, 자신이 만든 Cart 행만 삭제. 결제 API 호출0|
+| 단계               | 관측                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| API로 Cart 생성    | Product101/SKU501/Cart1 수량2, Product102/SKU502/Cart2 수량1, HTTP201                                |
+| 새로고침·표시      | 그룹 응답의 단가4000/3000, 합계11000. Catalog 조회로 현재가를 덮지 않음                              |
+| 선택·수량 변경     | 두번째 해제→합계8000. 첫 Cart1 PATCH200→수량3/version1·합계12000                                     |
+| 삭제·새로고침      | Cart2 DELETE204, Cart1 선택 유지/재조회 뒤 수량3·가격12000                                           |
+| 견적               | POST `/cart/checkout`200, items=[{itemId:1,version:1}]. Product/SKU ID로 대체하지 않음               |
+| 실제 보유쿠폰 선택 | 유효쿠폰2000, 같은 견적 API와 couponId 호출200                                                       |
+| 주문 생성          | POST `/cart/orders`201, expectedTotalAmount12000·동일 CartID/version. 총액12000/할인2000/실지불10000 |
+| 정리               | 생성한 미결제 묶음만 취소204로 선점 해제, 자신이 만든 Cart 행만 삭제. 결제 API 호출0                 |
 
 최초 쿠폰 미선택 실행1건10.2초, 쿠폰 선택 실행1건7.7초가 통과했다. Backend 재기동/새 JWT 뒤 JSON 증거 저장을 보강한 같은 쿠폰 시나리오1건을7.5초에 재검증했다. 세 실행을 세 개의 서로 다른 시나리오로 세지 않는다. 마지막 결과의 실제 wire/calls JSON과 desktop/mobile·생성 주문 캡처는 `test-results/cart-backend/`에 생성되며 저장소에는 추적하지 않는다. JWT·인증 헤더는 증거 JSON에 넣지 않는다.
 

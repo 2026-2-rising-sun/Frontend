@@ -18,7 +18,14 @@ interface PagedViewProps<T> {
  * - "더 보기" 실패는 이미 불러온 목록을 유지한 채 재시도만 안내한다.
  * - infinite 면 버튼 대신 목록 끝 감지로 이어서 불러오고, 실패했을 때만 "다시 시도" 버튼을 보여 준다.
  */
-export function PagedView<T>({ state, skeleton, emptyTitle, emptyMessage, children, infinite }: PagedViewProps<T>) {
+export function PagedView<T>({
+  state,
+  skeleton,
+  emptyTitle,
+  emptyMessage,
+  children,
+  infinite,
+}: PagedViewProps<T>) {
   if (state.loading) return <>{skeleton}</>
   if (state.error && state.items.length === 0) {
     return (
@@ -34,22 +41,47 @@ export function PagedView<T>({ state, skeleton, emptyTitle, emptyMessage, childr
       />
     )
   }
-  if (state.items.length === 0 && !state.hasNext) return <ResultState type="empty" title={emptyTitle} message={emptyMessage} />
+  if (state.items.length === 0 && !state.hasNext)
+    return <ResultState type="empty" title={emptyTitle} message={emptyMessage} />
 
-  if (infinite) return <>{children(state.items)}<InfiniteLoader state={state} /></>
+  if (infinite)
+    return (
+      <>
+        {children(state.items)}
+        <InfiniteLoader state={state} />
+      </>
+    )
 
   return (
     <>
       {children(state.items)}
       {state.moreError && (
-        <p role="alert" style={{ textAlign: 'center', color: 'var(--danger-text)', font: '400 12px/18px var(--font-sans)' }}>
+        <p
+          role="alert"
+          style={{
+            textAlign: 'center',
+            color: 'var(--danger-text)',
+            font: '400 12px/18px var(--font-sans)',
+          }}
+        >
           {state.moreError.message}
         </p>
       )}
       {(state.hasNext || state.moreError) && (
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Button variant="secondary" size="L" onClick={state.loadMore} disabled={state.loadingMore}>
-            {state.loadingMore ? '불러오는 중…' : state.moreError ? '다시 시도' : state.totalCount < 0 ? '더 보기' : `더 보기 (${state.items.length}/${state.totalCount})`}
+          <Button
+            variant="secondary"
+            size="L"
+            onClick={state.loadMore}
+            disabled={state.loadingMore}
+          >
+            {state.loadingMore
+              ? '불러오는 중…'
+              : state.moreError
+                ? '다시 시도'
+                : state.totalCount < 0
+                  ? '더 보기'
+                  : `더 보기 (${state.items.length}/${state.totalCount})`}
           </Button>
         </div>
       )}
@@ -68,15 +100,41 @@ function InfiniteLoader<T>({ state }: { state: PagedState<T> }) {
   useEffect(() => {
     const node = ref.current
     if (!node || !ready) return
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) loadMore() }, { rootMargin: '0px 0px 400px 0px' })
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore()
+      },
+      { rootMargin: '0px 0px 400px 0px' },
+    )
     observer.observe(node)
     return () => observer.disconnect()
   }, [ready, loadMore, state.items.length])
-  return <div ref={ref} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)', minHeight: 1, padding: state.hasNext || state.moreError ? 'var(--space-4) 0' : 0 }}>
-    {state.loadingMore && <Spinner size={28} label="상품을 더 불러오는 중" />}
-    {state.moreError && <>
-      <p role="alert" style={{ color: 'var(--danger-text)', font: '400 12px/18px var(--font-sans)' }}>{state.moreError.message}</p>
-      <Button variant="secondary" onClick={loadMore}>다시 시도</Button>
-    </>}
-  </div>
+  return (
+    <div
+      ref={ref}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 'var(--space-3)',
+        minHeight: 1,
+        padding: state.hasNext || state.moreError ? 'var(--space-4) 0' : 0,
+      }}
+    >
+      {state.loadingMore && <Spinner size={28} label="상품을 더 불러오는 중" />}
+      {state.moreError && (
+        <>
+          <p
+            role="alert"
+            style={{ color: 'var(--danger-text)', font: '400 12px/18px var(--font-sans)' }}
+          >
+            {state.moreError.message}
+          </p>
+          <Button variant="secondary" onClick={loadMore}>
+            다시 시도
+          </Button>
+        </>
+      )}
+    </div>
+  )
 }

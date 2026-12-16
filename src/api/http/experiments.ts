@@ -6,7 +6,10 @@ import type { HttpClient } from './client'
 export function createExperiments(request: HttpClient): ExperimentsPort {
   return {
     async assignment(experimentKey, visitorId) {
-      const dto = await request<{ experimentKey?: string; group?: unknown } | undefined>(`/catalog/v1/experiments/${encodeURIComponent(experimentKey)}/assignment`, { query: { visitorId } })
+      const dto = await request<{ experimentKey?: string; group?: unknown } | undefined>(
+        `/catalog/v1/experiments/${encodeURIComponent(experimentKey)}/assignment`,
+        { query: { visitorId } },
+      )
       if (!isCopyGroup(dto?.group)) throw new ApiError('UNKNOWN', '실험 그룹을 확인하지 못했어요.')
       return dto.group
     },

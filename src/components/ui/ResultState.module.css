@@ -18,7 +18,16 @@
   color: var(--emphasis-default);
 }
 
-.iconError { background: var(--danger-subtle); color: var(--danger-default); }
+.iconError {
+  background: var(--danger-subtle);
+  color: var(--danger-default);
+}
 
-.title { font: 700 16px/24px var(--font-sans); }
-.message { max-width: 360px; font: 400 14px/22px var(--font-sans); color: var(--text-secondary); }
+.title {
+  font: 700 16px/24px var(--font-sans);
+}
+.message {
+  max-width: 360px;
+  font: 400 14px/22px var(--font-sans);
+  color: var(--text-secondary);
+}

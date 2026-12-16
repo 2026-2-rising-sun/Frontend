@@ -38,7 +38,7 @@ export function LiveWatchPage() {
   const [tab, setTab] = useState<PanelTab>('products')
   const [likesTarget, setLikesTarget] = useState<HTMLDivElement | null>(null)
   const [promotionRevision, setPromotionRevision] = useState(0)
-  const reloadPromotions = useCallback(() => setPromotionRevision(value => value + 1), [])
+  const reloadPromotions = useCallback(() => setPromotionRevision((value) => value + 1), [])
   const live = useAsync(() => api.lives.get(liveId), [api, liveId])
   const products = useAsync(() => api.lives.listProducts(liveId), [api, liveId])
 
@@ -49,7 +49,10 @@ export function LiveWatchPage() {
   useEffect(() => {
     if (!liveStatus || liveStatus === 'ENDED') return
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') { reloadProducts(); reloadLive() }
+      if (document.visibilityState === 'visible') {
+        reloadProducts()
+        reloadLive()
+      }
     }, PRODUCT_REFRESH_MS)
     return () => clearInterval(timer)
   }, [liveStatus, reloadProducts, reloadLive])
@@ -58,10 +61,20 @@ export function LiveWatchPage() {
     <PageContainer className={styles.page}>
       <div className={styles.layout}>
         <div className={styles.main}>
-          <AsyncView state={live} skeleton={<Skeleton height={0} style={{ aspectRatio: '16 / 9', height: 'auto' }} radius={20} />}>
+          <AsyncView
+            state={live}
+            skeleton={
+              <Skeleton height={0} style={{ aspectRatio: '16 / 9', height: 'auto' }} radius={20} />
+            }
+          >
             {(l) => (
               <>
-                <LivePlayer live={l} onRefresh={live.reload} refreshing={live.loading} refreshFailed={!!live.error} />
+                <LivePlayer
+                  live={l}
+                  onRefresh={live.reload}
+                  refreshing={live.loading}
+                  refreshFailed={!!live.error}
+                />
                 {l.status === 'READY' && <AlertSubscription kind="broadcast" targetId={liveId} />}
                 <PromotionBanner liveId={liveId} status={l.status} refreshKey={promotionRevision} />
                 <div className={styles.info}>
@@ -73,7 +86,11 @@ export function LiveWatchPage() {
                     <div ref={setLikesTarget} className={styles.likesSlot} />
                   </div>
                   <p className={styles.host}>
-{l.status === 'LIVE' ? '지금 방송 중' : l.status === 'READY' ? `${formatDateTime(l.scheduledAt)} 시작 예정` : '방송 종료'}
+                    {l.status === 'LIVE'
+                      ? '지금 방송 중'
+                      : l.status === 'READY'
+                        ? `${formatDateTime(l.scheduledAt)} 시작 예정`
+                        : '방송 종료'}
                   </p>
                 </div>
               </>
@@ -87,7 +104,9 @@ export function LiveWatchPage() {
             <div className={styles.refresh}>
               <span>
                 {products.updatedAt ? `${formatTime(products.updatedAt)} 기준` : '불러오는 중'}
-                {liveStatus && liveStatus !== 'ENDED' ? ` · ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신` : ''}
+                {liveStatus && liveStatus !== 'ENDED'
+                  ? ` · ${PRODUCT_REFRESH_MS / 1000}초마다 자동 갱신`
+                  : ''}
               </span>
               <Button variant="tonal" size="S" onClick={products.reload}>
                 새로고침
@@ -124,7 +143,17 @@ export function LiveWatchPage() {
           ) : (
             <p className={styles.about}>아래 채팅에서 함께 이야기해 보세요.</p>
           )}
-          {live.data && <LiveInteraction key={liveId} liveId={liveId} liveStatus={live.data.status} likesTarget={likesTarget} showChat={tab === 'chat'} onEnded={live.reload} onPromotion={reloadPromotions} />}
+          {live.data && (
+            <LiveInteraction
+              key={liveId}
+              liveId={liveId}
+              liveStatus={live.data.status}
+              likesTarget={likesTarget}
+              showChat={tab === 'chat'}
+              onEnded={live.reload}
+              onPromotion={reloadPromotions}
+            />
+          )}
         </aside>
       </div>
     </PageContainer>

@@ -5,7 +5,9 @@ import { expect, type APIRequestContext } from '@playwright/test'
 export async function signUpBuyer(request: APIRequestContext) {
   const email = `e2e-${randomUUID()}@local.test`
   const password = randomUUID()
-  const response = await request.post('/api/member/v1/auth/signup', { data: { email, password, displayName: 'e2e 구매자' } })
+  const response = await request.post('/api/member/v1/auth/signup', {
+    data: { email, password, displayName: 'e2e 구매자' },
+  })
   expect(response.status(), '구매자 회원가입').toBeLessThan(300)
   return { email, password }
 }

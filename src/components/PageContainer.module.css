@@ -8,8 +8,13 @@
   gap: var(--space-6);
 }
 
-.narrow { max-width: 560px; }
+.narrow {
+  max-width: 560px;
+}
 
 @media (min-width: 768px) {
-  .container { padding: var(--space-10) var(--space-6) var(--space-16); gap: var(--space-8); }
+  .container {
+    padding: var(--space-10) var(--space-6) var(--space-16);
+    gap: var(--space-8);
+  }
 }

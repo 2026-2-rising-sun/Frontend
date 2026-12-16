@@ -32,7 +32,10 @@ async function newProduct(request: APIRequestContext) {
   return { seller, productId, name }
 }
 
-test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크로 조회한다', async ({ page, request }) => {
+test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크로 조회한다', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120000)
   const f = await newProduct(request)
   const member = await newBuyer(request)
@@ -41,7 +44,10 @@ test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크�
   await page.goto(`/checkout?productId=${f.productId}&quantity=1`)
   const groupNumber = await payNewSheet(page)
   const refund = await requestItemRefund(page, '1,200원')
-  await page.getByRole('region', { name: '환불 내역', exact: true }).getByRole('link', { name: '환불 상세 보기', exact: true }).click()
+  await page
+    .getByRole('region', { name: '환불 내역', exact: true })
+    .getByRole('link', { name: '환불 상세 보기', exact: true })
+    .click()
   await expect(page).toHaveURL(new RegExp(`/refunds/${refund.id}$`))
   await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
   // 환불 상세는 내부 환불 id를 접근성 이름에도 쓰지 않는다.
@@ -52,11 +58,17 @@ test('kind: 구매자 환불 상세를 실제 결제·환불 후 직접 링크�
   await expect(card).toContainText(f.name)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  const actual = await request.get(`/api/commercecore/v1/payment-groups/${groupNumber}/refunds/${refund.id}`, { headers: member.headers })
+  const actual = await request.get(
+    `/api/commercecore/v1/payment-groups/${groupNumber}/refunds/${refund.id}`,
+    { headers: member.headers },
+  )
   expect(actual.ok(), await actual.text()).toBeTruthy()
   expect((await actual.json()).data.refundAmount).toBe(1200)
   const other = await newBuyer(request)
-  const forbidden = await request.get(`/api/commercecore/v1/payment-groups/${groupNumber}/refunds/${refund.id}`, { headers: other.headers })
+  const forbidden = await request.get(
+    `/api/commercecore/v1/payment-groups/${groupNumber}/refunds/${refund.id}`,
+    { headers: other.headers },
+  )
   expect([403, 404]).toContain(forbidden.status())
   await expect(page.getByText(/결제 묶음|환불 번호/)).toHaveCount(0)
   await page.getByRole('link', { name: '주문 상세', exact: true }).click()

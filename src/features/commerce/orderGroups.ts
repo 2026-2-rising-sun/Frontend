@@ -31,9 +31,9 @@ export function groupOrders(orders: Order[]): OrderGroup[] {
       key,
       groupNumber,
       orders: items,
-      closed: items.every(order => CLOSED.includes(order.status)),
-      refunded: items.some(order =>
-        order.status === 'REFUNDED' || order.status === 'PARTIALLY_REFUNDED',
+      closed: items.every((order) => CLOSED.includes(order.status)),
+      refunded: items.some(
+        (order) => order.status === 'REFUNDED' || order.status === 'PARTIALLY_REFUNDED',
       ),
       path: `/order-sheets/${encodeURIComponent(key)}`,
     }
@@ -86,8 +86,8 @@ export function itemActions(
 
 /** 이 항목의 환불: 처리 중인 것이 있으면 그것, 없으면 가장 최근 것. 옛 완료 건이 새 처리 중 건을 가리지 않게 한다. */
 export function itemRefund(history: Refund[] | undefined, orderItemId: number): Refund | undefined {
-  const mine = (history ?? []).filter(refund =>
-    refund.targets.some(target => target.orderId === String(orderItemId)),
+  const mine = (history ?? []).filter((refund) =>
+    refund.targets.some((target) => target.orderId === String(orderItemId)),
   )
   const latest = (list: Refund[]) =>
     list.reduce<Refund | undefined>((last, refund) => {
@@ -123,7 +123,7 @@ export function isFullRefund(targets: RefundableTarget[], selected: Record<strin
     }
     return picked >= (target.refundableQuantity ?? (target.refundable ? target.quantity : 0))
   }
-  return Object.values(selected).some(quantity => quantity > 0) && targets.every(done)
+  return Object.values(selected).some((quantity) => quantity > 0) && targets.every(done)
 }
 
 /** 환불 요청 펼침에서 예상 환불 금액 아래 한 줄. 쿠폰을 안 쓴 주문이면 null. */

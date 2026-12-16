@@ -28,17 +28,39 @@ export function HourlyRanking() {
   const hour = rankingHour(now)
   const ranking = useAsync(() => loadRanking(api, undefined, SIZE), [api, now])
 
-  return <section className={styles.section} aria-labelledby="hourly-heading">
-    <div className={styles.subHead}>
-      <h2 id="hourly-heading" className={styles.subTitle}>오늘 {hour}시 기준 판매 인기</h2>
-      <InfoTip id="hourly-info" label="판매 인기 기준 안내">{INFO}</InfoTip>
-    </div>
-    {!ranking.data && !ranking.error ? <ProductGridSkeleton count={SIZE} />
-      : ranking.error && !ranking.data ? <div className={styles.empty}><p>판매 인기 상품을 불러오지 못했어요.</p><Button variant="secondary" size="S" onClick={ranking.reload}>순위 다시 조회</Button></div>
-        : !ranking.data?.length ? <p className={styles.empty}>순위에 올릴 상품이 아직 없어요.</p>
-          : <ol className={styles.ranking}>{ranking.data.map((product, index) => <li key={product.id} className={styles.item}>
-            <span className={styles.rank} aria-label={`${index + 1}위`}>{index + 1}</span>
-            <ProductCard product={product} variant="random" />
-          </li>)}</ol>}
-  </section>
+  return (
+    <section className={styles.section} aria-labelledby="hourly-heading">
+      <div className={styles.subHead}>
+        <h2 id="hourly-heading" className={styles.subTitle}>
+          오늘 {hour}시 기준 판매 인기
+        </h2>
+        <InfoTip id="hourly-info" label="판매 인기 기준 안내">
+          {INFO}
+        </InfoTip>
+      </div>
+      {!ranking.data && !ranking.error ? (
+        <ProductGridSkeleton count={SIZE} />
+      ) : ranking.error && !ranking.data ? (
+        <div className={styles.empty}>
+          <p>판매 인기 상품을 불러오지 못했어요.</p>
+          <Button variant="secondary" size="S" onClick={ranking.reload}>
+            순위 다시 조회
+          </Button>
+        </div>
+      ) : !ranking.data?.length ? (
+        <p className={styles.empty}>순위에 올릴 상품이 아직 없어요.</p>
+      ) : (
+        <ol className={styles.ranking}>
+          {ranking.data.map((product, index) => (
+            <li key={product.id} className={styles.item}>
+              <span className={styles.rank} aria-label={`${index + 1}위`}>
+                {index + 1}
+              </span>
+              <ProductCard product={product} variant="random" />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
 }

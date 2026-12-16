@@ -22,7 +22,12 @@ import styles from './OrderSheetPage.module.css'
 const MAX_POLLS = 20
 
 /** 결제가 끝난 주문서(결제 완료·부분 환불·환불 완료). completed면 결제 직후 완료 화면, 아니면 주문 상세. */
-export function SettledSheet({ view, completed, warning, reload }: {
+export function SettledSheet({
+  view,
+  completed,
+  warning,
+  reload,
+}: {
   view: SheetView
   completed: boolean
   warning: string
@@ -64,7 +69,7 @@ export function SettledSheet({ view, completed, warning, reload }: {
   useEffect(() => {
     if (!pending || history.loading || polls >= MAX_POLLS) return
     const timer = setTimeout(() => {
-      setPolls(n => n + 1)
+      setPolls((n) => n + 1)
       reloadHistory()
       reload()
     }, 3000)
@@ -85,11 +90,15 @@ export function SettledSheet({ view, completed, warning, reload }: {
   useEffect(() => {
     if (panelReady) panel.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [panelReady, refundFor])
-  const setRefund = (orderItemId: number | null) => setParams(old => {
-    if (orderItemId === null) old.delete('refund')
-    else old.set('refund', String(orderItemId))
-    return old
-  }, { replace: true })
+  const setRefund = (orderItemId: number | null) =>
+    setParams(
+      (old) => {
+        if (orderItemId === null) old.delete('refund')
+        else old.set('refund', String(orderItemId))
+        return old
+      },
+      { replace: true },
+    )
   const refundPath = (id: string) =>
     `/payment-groups/${encodeURIComponent(number)}/refunds/${encodeURIComponent(id)}`
   const refreshAll = () => {
@@ -106,170 +115,202 @@ export function SettledSheet({ view, completed, warning, reload }: {
   const pollingStopped = pending && polls >= MAX_POLLS
   const hasStaleHistory = history.error && history.data
 
-  return <PageContainer narrow>
-    {completed ? (
-      <div className={styles.hero}>
-        <span className={styles.heroIcon}><CheckCircleIcon size={32} /></span>
-        <h1 className="t-h2">주문이 완료되었어요</h1>
-        <p className={styles.heroText}>결제한 내용은 주문 내역에서 언제든 볼 수 있어요.</p>
-      </div>
-    ) : (
-      <>
-        <Link to="/orders/lookup" className={styles.back}>← 주문 내역</Link>
-        <h1 className="t-h1">주문 상세</h1>
-        {order.createdAt && (
-          <p className={styles.orderDate}>{formatOrderDate(order.createdAt)} 주문</p>
-        )}
-      </>
-    )}
-    {warning && <Alert type="warning" title="최신 상태를 확인하지 못했어요">{warning}</Alert>}
-    {/* 완료 화면은 큰 제목이 같은 말을 하므로 상태 줄을 생략한다. */}
-    {!completed && <p className={styles.sheetStatus}>{sheetMessage(payment)}</p>}
-
-    <section className={styles.block} aria-labelledby="items-heading">
-      <h2 id="items-heading" className="t-h4">주문 상품 {order.items.length}개</h2>
-      {showTargetsError && (
-        <Alert type="warning" title="환불 가능 여부를 확인하지 못했어요">
-          아래 새로고침으로 다시 확인해 주세요.
+  return (
+    <PageContainer narrow>
+      {completed ? (
+        <div className={styles.hero}>
+          <span className={styles.heroIcon}>
+            <CheckCircleIcon size={32} />
+          </span>
+          <h1 className="t-h2">주문이 완료되었어요</h1>
+          <p className={styles.heroText}>결제한 내용은 주문 내역에서 언제든 볼 수 있어요.</p>
+        </div>
+      ) : (
+        <>
+          <Link to="/orders/lookup" className={styles.back}>
+            ← 주문 내역
+          </Link>
+          <h1 className="t-h1">주문 상세</h1>
+          {order.createdAt && (
+            <p className={styles.orderDate}>{formatOrderDate(order.createdAt)} 주문</p>
+          )}
+        </>
+      )}
+      {warning && (
+        <Alert type="warning" title="최신 상태를 확인하지 못했어요">
+          {warning}
         </Alert>
       )}
-      {order.items.map(item => {
-        const refund = itemRefund(history.data, item.orderItemId)
-        const target = targets.data?.find(row => row.orderId === String(item.orderItemId))
-        const isRefunding = !!refund && refundPending(refund)
-        const isCouponItem = item.orderItemId === order.couponOrderItemId && item.discountAmount > 0
-        return (
-          <OrderItemBlock
-            key={item.orderItemId}
-            status={isRefunding ? '환불 처리 중' : ITEM_STATUS_LABEL[item.status]}
-            orderItemId={item.orderItemId}
-            productId={item.productId}
-            detailPath={path}
-            actions={completed ? [] : itemActions(item, target, !!refund)}
-            onRefund={() => openRefund(item.orderItemId)}
-            refundDetail={refund && refundPath(refund.id)}
-            row={
-              <OrderItemRow
-                name={item.productName}
-                image={item.mainImageUrl}
-                options={item.selectedOptions}
-                quantity={item.quantity}
-                refundedQuantity={target?.succeededQuantity}
-                amount={item.payableAmount}
-                note={isCouponItem ? `쿠폰 적용 -${formatPrice(item.discountAmount)}` : undefined}
-              />
-            }
-          />
-        )
-      })}
-    </section>
+      {/* 완료 화면은 큰 제목이 같은 말을 하므로 상태 줄을 생략한다. */}
+      {!completed && <p className={styles.sheetStatus}>{sheetMessage(payment)}</p>}
 
-    {!completed && refundFor && (
-      <div ref={panel}>
-        {panelReady ? (
-          <ItemRefundRequest
-            key={refundFor}
-            groupNumber={number}
-            targets={targets.data!}
-            history={history.data!}
-            initial={refundFor}
-            disabled={history.loading || targets.loading}
-            hasCoupon={couponUsed}
-            onClose={() => setRefund(null)}
-            onSubmitted={refund => {
-              setMessage(
-                refund.status === 'SUCCESS'
-                  ? '환불이 완료됐어요.'
-                  : refund.status === 'FAILED'
-                    ? '환불이 완료되지 않았어요. 환불 내역을 확인해 주세요.'
-                    : '환불 요청이 접수됐어요. 결과는 환불 내역에서 확인해 주세요.',
-              )
-              setRefund(null)
-              refreshAll()
-            }}
-          />
-        ) : panelFailed ? (
-          <Alert type="warning" title="환불 요청을 열지 못했어요">
-            환불 가능 여부를 확인하지 못했어요. 아래 새로고침으로 다시 확인해 주세요.
-            <div style={{ marginTop: 8 }}>
-              <Button size="S" variant="secondary" onClick={() => setRefund(null)}>닫기</Button>
-            </div>
-          </Alert>
-        ) : (
-          <Skeleton height={200} radius={14} />
-        )}
-      </div>
-    )}
-    {message && <Alert type="info" title={message} />}
-
-    <section className={styles.block} aria-labelledby="payment-heading">
-      <h2 id="payment-heading" className="t-h4">결제 정보</h2>
-      <dl className={styles.payment}>
-        <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
-        {order.discountAmount > 0 && (
-          <div>
-            <dt>
-              {order.couponId ? (
-                <>
-                  쿠폰 할인
-                  {coupon && <span className={styles.couponName}> {coupon.name}</span>}
-                </>
-              ) : '할인 금액'}
-            </dt>
-            <dd>-{formatPrice(order.discountAmount)}</dd>
-          </div>
-        )}
-        <div className={styles.paymentTotal}>
-          <dt>결제 금액</dt>
-          <dd>{formatPrice(order.payableAmount)}</dd>
-        </div>
-      </dl>
-    </section>
-
-    {completed ? (
-      <div className={styles.actions}>
-        <ButtonLink size="L" fullWidth to={path}>주문 상세 보기</ButtonLink>
-        <ButtonLink size="L" variant="secondary" fullWidth to="/">쇼핑 계속하기</ButtonLink>
-      </div>
-    ) : (
-      <section className={styles.block} aria-labelledby="refund-heading">
-        <div className={styles.blockHeading}>
-          <h2 id="refund-heading" className="t-h4">환불 내역</h2>
-          <Button size="S" variant="secondary" onClick={refreshAll} disabled={history.loading}>
-            새로고침
-          </Button>
-        </div>
-        <CouponReturnNotice
-          sheetStatus={payment.orderStatus}
-          couponId={order.couponId}
-          coupon={coupon}
-        />
-        {pollingStopped && (
-          <Alert type="info" title="환불 결과를 자동으로 확인하는 것을 멈췄어요">
-            새로고침으로 다시 확인해 주세요.
+      <section className={styles.block} aria-labelledby="items-heading">
+        <h2 id="items-heading" className="t-h4">
+          주문 상품 {order.items.length}개
+        </h2>
+        {showTargetsError && (
+          <Alert type="warning" title="환불 가능 여부를 확인하지 못했어요">
+            아래 새로고침으로 다시 확인해 주세요.
           </Alert>
         )}
-        {hasStaleHistory && (
-          <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요">
-            새로고침으로 다시 확인해 주세요.
-          </Alert>
-        )}
-        <AsyncView state={history} skeleton={<Skeleton height={120} />}>
-          {refunds => refunds.length ? (
-            <>
-              {refunds.map(refund => (
-                <div key={refund.id} className={styles.refund}>
-                  <RefundDetails refund={refund} hideRecovery />
-                  <Link to={refundPath(refund.id)}>환불 상세 보기</Link>
-                </div>
-              ))}
-            </>
-          ) : (
-            <ResultState type="empty" title="환불 내역이 없어요" />
-          )}
-        </AsyncView>
+        {order.items.map((item) => {
+          const refund = itemRefund(history.data, item.orderItemId)
+          const target = targets.data?.find((row) => row.orderId === String(item.orderItemId))
+          const isRefunding = !!refund && refundPending(refund)
+          const isCouponItem =
+            item.orderItemId === order.couponOrderItemId && item.discountAmount > 0
+          return (
+            <OrderItemBlock
+              key={item.orderItemId}
+              status={isRefunding ? '환불 처리 중' : ITEM_STATUS_LABEL[item.status]}
+              orderItemId={item.orderItemId}
+              productId={item.productId}
+              detailPath={path}
+              actions={completed ? [] : itemActions(item, target, !!refund)}
+              onRefund={() => openRefund(item.orderItemId)}
+              refundDetail={refund && refundPath(refund.id)}
+              row={
+                <OrderItemRow
+                  name={item.productName}
+                  image={item.mainImageUrl}
+                  options={item.selectedOptions}
+                  quantity={item.quantity}
+                  refundedQuantity={target?.succeededQuantity}
+                  amount={item.payableAmount}
+                  note={isCouponItem ? `쿠폰 적용 -${formatPrice(item.discountAmount)}` : undefined}
+                />
+              }
+            />
+          )
+        })}
       </section>
-    )}
-    <footer className={styles.orderNumber}><OrderNumber value={number} /></footer>
-  </PageContainer>
+
+      {!completed && refundFor && (
+        <div ref={panel}>
+          {panelReady ? (
+            <ItemRefundRequest
+              key={refundFor}
+              groupNumber={number}
+              targets={targets.data!}
+              history={history.data!}
+              initial={refundFor}
+              disabled={history.loading || targets.loading}
+              hasCoupon={couponUsed}
+              onClose={() => setRefund(null)}
+              onSubmitted={(refund) => {
+                setMessage(
+                  refund.status === 'SUCCESS'
+                    ? '환불이 완료됐어요.'
+                    : refund.status === 'FAILED'
+                      ? '환불이 완료되지 않았어요. 환불 내역을 확인해 주세요.'
+                      : '환불 요청이 접수됐어요. 결과는 환불 내역에서 확인해 주세요.',
+                )
+                setRefund(null)
+                refreshAll()
+              }}
+            />
+          ) : panelFailed ? (
+            <Alert type="warning" title="환불 요청을 열지 못했어요">
+              환불 가능 여부를 확인하지 못했어요. 아래 새로고침으로 다시 확인해 주세요.
+              <div style={{ marginTop: 8 }}>
+                <Button size="S" variant="secondary" onClick={() => setRefund(null)}>
+                  닫기
+                </Button>
+              </div>
+            </Alert>
+          ) : (
+            <Skeleton height={200} radius={14} />
+          )}
+        </div>
+      )}
+      {message && <Alert type="info" title={message} />}
+
+      <section className={styles.block} aria-labelledby="payment-heading">
+        <h2 id="payment-heading" className="t-h4">
+          결제 정보
+        </h2>
+        <dl className={styles.payment}>
+          <div>
+            <dt>상품 금액</dt>
+            <dd>{formatPrice(order.totalAmount)}</dd>
+          </div>
+          {order.discountAmount > 0 && (
+            <div>
+              <dt>
+                {order.couponId ? (
+                  <>
+                    쿠폰 할인
+                    {coupon && <span className={styles.couponName}> {coupon.name}</span>}
+                  </>
+                ) : (
+                  '할인 금액'
+                )}
+              </dt>
+              <dd>-{formatPrice(order.discountAmount)}</dd>
+            </div>
+          )}
+          <div className={styles.paymentTotal}>
+            <dt>결제 금액</dt>
+            <dd>{formatPrice(order.payableAmount)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {completed ? (
+        <div className={styles.actions}>
+          <ButtonLink size="L" fullWidth to={path}>
+            주문 상세 보기
+          </ButtonLink>
+          <ButtonLink size="L" variant="secondary" fullWidth to="/">
+            쇼핑 계속하기
+          </ButtonLink>
+        </div>
+      ) : (
+        <section className={styles.block} aria-labelledby="refund-heading">
+          <div className={styles.blockHeading}>
+            <h2 id="refund-heading" className="t-h4">
+              환불 내역
+            </h2>
+            <Button size="S" variant="secondary" onClick={refreshAll} disabled={history.loading}>
+              새로고침
+            </Button>
+          </div>
+          <CouponReturnNotice
+            sheetStatus={payment.orderStatus}
+            couponId={order.couponId}
+            coupon={coupon}
+          />
+          {pollingStopped && (
+            <Alert type="info" title="환불 결과를 자동으로 확인하는 것을 멈췄어요">
+              새로고침으로 다시 확인해 주세요.
+            </Alert>
+          )}
+          {hasStaleHistory && (
+            <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요">
+              새로고침으로 다시 확인해 주세요.
+            </Alert>
+          )}
+          <AsyncView state={history} skeleton={<Skeleton height={120} />}>
+            {(refunds) =>
+              refunds.length ? (
+                <>
+                  {refunds.map((refund) => (
+                    <div key={refund.id} className={styles.refund}>
+                      <RefundDetails refund={refund} hideRecovery />
+                      <Link to={refundPath(refund.id)}>환불 상세 보기</Link>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <ResultState type="empty" title="환불 내역이 없어요" />
+              )
+            }
+          </AsyncView>
+        </section>
+      )}
+      <footer className={styles.orderNumber}>
+        <OrderNumber value={number} />
+      </footer>
+    </PageContainer>
+  )
 }

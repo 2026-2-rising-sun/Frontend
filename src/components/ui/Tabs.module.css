@@ -1,4 +1,7 @@
-.root { display: flex; border-bottom: 1px solid var(--border-default); }
+.root {
+  display: flex;
+  border-bottom: 1px solid var(--border-default);
+}
 
 .tab {
   padding: var(--space-3) var(--space-4);
@@ -11,7 +14,14 @@
   cursor: pointer;
 }
 
-.tab:hover { color: var(--text-primary); border-bottom-color: var(--border-strong); }
+.tab:hover {
+  color: var(--text-primary);
+  border-bottom-color: var(--border-strong);
+}
 
 .active,
-.active:hover { color: var(--text-brand); font-weight: 500; border-bottom-color: var(--emphasis-default); }
+.active:hover {
+  color: var(--text-brand);
+  font-weight: 500;
+  border-bottom-color: var(--emphasis-default);
+}

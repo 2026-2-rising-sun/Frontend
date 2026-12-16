@@ -5,10 +5,12 @@ import styles from './BottomNav.module.css'
 
 const ITEMS = [
   { to: '/', label: '홈', end: true, Icon: ShoppingIcon },
-  ...(liveEnabled ? [
-    { to: '/today', label: '오특', end: false, Icon: VideoIcon },
-    { to: '/lives', label: '라이브', end: false, Icon: VideoIcon },
-  ] : []),
+  ...(liveEnabled
+    ? [
+        { to: '/today', label: '오특', end: false, Icon: VideoIcon },
+        { to: '/lives', label: '라이브', end: false, Icon: VideoIcon },
+      ]
+    : []),
   { to: '/ranking', label: '랭킹', end: false, Icon: RankingIcon },
   { to: '/account', label: '마이페이지', end: false, Icon: UserIcon },
 ] as const
@@ -18,7 +20,14 @@ export function BottomNav() {
   return (
     <nav className={styles.nav} aria-label="하단 메뉴">
       {ITEMS.map(({ to, label, end, Icon }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => [styles.item, isActive && styles.active].filter(Boolean).join(' ')}>
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            [styles.item, isActive && styles.active].filter(Boolean).join(' ')
+          }
+        >
           <Icon size={22} />
           <span>{label}</span>
         </NavLink>

@@ -21,11 +21,22 @@ export function LiveCard({ live }: { live: LiveSummary }) {
         <StatusBadge status={liveBadge(live.status)} className={styles.badge} />
       </Thumbnail>
       <div className={styles.info}>
-        <span className={[styles.avatar, live.status === 'LIVE' && styles.avatarLive].filter(Boolean).join(' ')} aria-hidden="true">
+        <span
+          className={[styles.avatar, live.status === 'LIVE' && styles.avatarLive]
+            .filter(Boolean)
+            .join(' ')}
+          aria-hidden="true"
+        >
           <UserIcon size={18} />
         </span>
         <div className={styles.text}>
-          <p className={[styles.title, live.status === 'ENDED' && styles.ended].filter(Boolean).join(' ')}>{live.title}</p>
+          <p
+            className={[styles.title, live.status === 'ENDED' && styles.ended]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {live.title}
+          </p>
           <p className={styles.meta}>
             {live.hostName} · {metaOf(live)}
           </p>

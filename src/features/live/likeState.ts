@@ -12,15 +12,24 @@ export interface LikeState {
 
 /** 전체 집계와 회원별 상태의 갱신 시점은 독립적이다. 더 최신인 집계도 감소할 수 있다. */
 export function mergeLike(state: LikeState, incoming: LikeTotal | MyLike): LikeState {
-  const aggregate = !state.aggregate || incoming.version >= state.aggregate.version ? incoming : state.aggregate
-  const personal = 'liked' in incoming && (!state.personal || incoming.stateVersion >= state.personal.stateVersion)
-    ? incoming : state.personal
+  const aggregate =
+    !state.aggregate || incoming.version >= state.aggregate.version ? incoming : state.aggregate
+  const personal =
+    'liked' in incoming && (!state.personal || incoming.stateVersion >= state.personal.stateVersion)
+      ? incoming
+      : state.personal
   return { ...state, aggregate, personal }
 }
 
 function withTimeout<T>(request: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new ApiError('NETWORK', '응답이 지연되고 있어요. 같은 요청으로 다시 확인해 주세요.')), timeoutMs)
+    const timer = setTimeout(
+      () =>
+        reject(
+          new ApiError('NETWORK', '응답이 지연되고 있어요. 같은 요청으로 다시 확인해 주세요.'),
+        ),
+      timeoutMs,
+    )
     request.then(resolve, reject).finally(() => clearTimeout(timer))
   })
 }
@@ -40,13 +49,23 @@ export function createLikeState(
   const publish = (next: LikeState) => {
     if (disposed) return
     state = next
-    listeners.forEach(listener => listener())
+    listeners.forEach((listener) => listener())
   }
-  const accept = (value: LikeTotal | MyLike) => { if (!disposed) publish(mergeLike(state, value)) }
+  const accept = (value: LikeTotal | MyLike) => {
+    if (!disposed) publish(mergeLike(state, value))
+  }
   return {
     getSnapshot: () => state,
-    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
-    dispose() { disposed = true; listeners.clear() },
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    dispose() {
+      disposed = true
+      listeners.clear()
+    },
     accept,
     async refresh() {
       const sequence = ++refreshSequence
@@ -57,11 +76,16 @@ export function createLikeState(
       if (disposed) return
       for (const result of results) if (result.status === 'fulfilled') accept(result.value)
       if (sequence !== refreshSequence) return
-      const failure = results.find(result => result.status === 'rejected')
-      publish({ ...state, loading: false, error: failure ? '최신 좋아요 상태를 확인하지 못했어요.' : state.pending ? state.error : '' })
+      const failure = results.find((result) => result.status === 'rejected')
+      publish({
+        ...state,
+        loading: false,
+        error: failure ? '최신 좋아요 상태를 확인하지 못했어요.' : state.pending ? state.error : '',
+      })
     },
     async toggle(live: boolean) {
-      if (disposed || !authenticated || state.busy || !state.personal || (!live && !state.pending)) return
+      if (disposed || !authenticated || state.busy || !state.personal || (!live && !state.pending))
+        return
       const pending = state.pending ?? { liked: !state.personal.liked, key: newKey() }
       publish({ ...state, busy: true, error: '', pending })
       try {
@@ -74,9 +98,14 @@ export function createLikeState(
       } catch (error) {
         if (disposed) return
         // 네트워크·5xx 오류여도 반영됐을 수 있으므로 같은 요청 의도와 키를 유지한다.
-        const uncertain = !(error instanceof ApiError) || error.code === 'NETWORK' || error.code === 'UNKNOWN'
-        publish({ ...state, busy: false, pending: uncertain ? pending : undefined,
-          error: error instanceof Error ? error.message : '좋아요 상태를 변경하지 못했어요.' })
+        const uncertain =
+          !(error instanceof ApiError) || error.code === 'NETWORK' || error.code === 'UNKNOWN'
+        publish({
+          ...state,
+          busy: false,
+          pending: uncertain ? pending : undefined,
+          error: error instanceof Error ? error.message : '좋아요 상태를 변경하지 못했어요.',
+        })
       }
     },
   }

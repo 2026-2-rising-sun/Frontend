@@ -8,16 +8,17 @@ export const SATISFACTION_LEVELS = [
   { key: 'veryBad', label: '매우 아쉬워요', stars: 1 },
 ] as const satisfies readonly { key: keyof Satisfaction; label: string; stars: number }[]
 
-export const reviewCount = (s: Satisfaction | null | undefined) => s ? s.veryGood + s.good + s.bad + s.veryBad : 0
+export const reviewCount = (s: Satisfaction | null | undefined) =>
+  s ? s.veryGood + s.good + s.bad + s.veryBad : 0
 
 /** "매우 만족해요"와 "만족해요"를 고른 비율(%). 리뷰가 없으면 null. */
 export function satisfiedPercent(s: Satisfaction | null | undefined) {
   const total = reviewCount(s)
-  return s && total ? Math.round((s.veryGood + s.good) / total * 100) : null
+  return s && total ? Math.round(((s.veryGood + s.good) / total) * 100) : null
 }
 
 /** 단계별 비율(%). 리뷰가 없으면 모두 0. */
 export const levelPercent = (s: Satisfaction, key: keyof Satisfaction) => {
   const total = reviewCount(s)
-  return total ? Math.round(s[key] / total * 100) : 0
+  return total ? Math.round((s[key] / total) * 100) : 0
 }

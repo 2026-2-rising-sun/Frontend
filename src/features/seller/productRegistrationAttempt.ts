@@ -27,9 +27,16 @@ export class UnresolvedProductRegistrationError extends Error {
 export async function registrationFingerprint(payload: unknown, file: File): Promise<string> {
   const metadata = JSON.stringify([payload, file.name, file.type])
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-  const bytes = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-  const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([metadata, bytes])))
-  return Array.from(new Uint8Array(fingerprint), byte => byte.toString(16).padStart(2, '0')).join('')
+  const bytes = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
+  const fingerprint = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify([metadata, bytes])),
+  )
+  return Array.from(new Uint8Array(fingerprint), (byte) => byte.toString(16).padStart(2, '0')).join(
+    '',
+  )
 }
 
 /**
@@ -47,16 +54,31 @@ export function createProductRegistrationAttempt(storage: AttemptStorage, seller
     // 손상된 기록을 새 키로 덮어쓰면 이미 접수된 등록이 중복 생성될 수 있다.
     try {
       const value: unknown = JSON.parse(raw)
-      if (typeof value === 'object' && value !== null && 'fingerprint' in value && 'key' in value
-        && typeof value.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(value.fingerprint)
-        && typeof value.key === 'string' && /^[a-f0-9-]{36}$/.test(value.key)) {
-        return { fingerprint: value.fingerprint, key: value.key,
+      if (
+        typeof value === 'object' &&
+        value !== null &&
+        'fingerprint' in value &&
+        'key' in value &&
+        typeof value.fingerprint === 'string' &&
+        /^[a-f0-9]{64}$/.test(value.fingerprint) &&
+        typeof value.key === 'string' &&
+        /^[a-f0-9-]{36}$/.test(value.key)
+      ) {
+        return {
+          fingerprint: value.fingerprint,
+          key: value.key,
           payload: 'payload' in value ? value.payload : undefined,
-          filename: 'filename' in value && typeof value.filename === 'string' ? value.filename : undefined,
-          result: 'result' in value ? value.result : undefined }
+          filename:
+            'filename' in value && typeof value.filename === 'string' ? value.filename : undefined,
+          result: 'result' in value ? value.result : undefined,
+        }
       }
-    } catch { /* 아래에서 복구가 필요한 기록으로 안내한다. */ }
-    throw new Error('이전 상품 등록 기록을 읽지 못했어요. 등록 결과를 확인한 뒤 다시 진행해 주세요.')
+    } catch {
+      /* 아래에서 복구가 필요한 기록으로 안내한다. */
+    }
+    throw new Error(
+      '이전 상품 등록 기록을 읽지 못했어요. 등록 결과를 확인한 뒤 다시 진행해 주세요.',
+    )
   }
 
   return {
@@ -71,7 +93,10 @@ export function createProductRegistrationAttempt(storage: AttemptStorage, seller
       }
       const key = crypto.randomUUID()
       // 저장 실패 시 POST를 시작할 키를 반환하지 않는다.
-      storage.setItem(storageKey, JSON.stringify({ fingerprint, key, payload, filename: file.name }))
+      storage.setItem(
+        storageKey,
+        JSON.stringify({ fingerprint, key, payload, filename: file.name }),
+      )
       return key
     },
     finish(key: string) {

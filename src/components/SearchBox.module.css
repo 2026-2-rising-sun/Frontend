@@ -9,9 +9,16 @@
   border-radius: var(--radius-full);
 }
 
-.root:focus-within { background: var(--bg-surface); border-color: var(--border-focus); box-shadow: var(--focus-ring); }
+.root:focus-within {
+  background: var(--bg-surface);
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
+}
 
-.icon { color: var(--text-tertiary); flex: none; }
+.icon {
+  color: var(--text-tertiary);
+  flex: none;
+}
 
 .input {
   flex: 1;
@@ -23,4 +30,6 @@
   font: 400 14px/22px var(--font-sans);
 }
 
-.input::placeholder { color: var(--text-tertiary); }
+.input::placeholder {
+  color: var(--text-tertiary);
+}

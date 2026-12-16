@@ -9,7 +9,9 @@
   cursor: pointer;
 }
 
-.chip:hover { background: var(--bg-muted); }
+.chip:hover {
+  background: var(--bg-muted);
+}
 
 .selected,
 .selected:hover {

@@ -22,8 +22,12 @@
   font: 500 11px/16px var(--font-sans);
 }
 
-.active { color: var(--text-brand); }
+.active {
+  color: var(--text-brand);
+}
 
 @media (min-width: 768px) {
-  .nav { display: none; }
+  .nav {
+    display: none;
+  }
 }

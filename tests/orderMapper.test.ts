@@ -4,9 +4,17 @@ import { order, type OrderDto } from '../src/api/http/mappers'
 import { ApiError } from '../src/domain/errors'
 
 const dto: OrderDto = {
-  orderNumber: 'OI-1', groupNumber: 'PG-1', productName: '상품', unitPrice: 1000, quantity: 2,
-  totalAmount: 2000, discountAmount: 500, payableAmount: 1500,
-  createdAt: '2026-12-12T00:00:00Z', expiresAt: null, status: 'PAID',
+  orderNumber: 'OI-1',
+  groupNumber: 'PG-1',
+  productName: '상품',
+  unitPrice: 1000,
+  quantity: 2,
+  totalAmount: 2000,
+  discountAmount: 500,
+  payableAmount: 1500,
+  createdAt: '2026-12-12T00:00:00Z',
+  expiresAt: null,
+  status: 'PAID',
 }
 
 test('주문 매퍼는 취소·만료를 CANCELED로 합치고 환불 완료는 그대로 둔다', () => {

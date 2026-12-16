@@ -3,7 +3,10 @@ import type { LivesPort } from '../../domain/ports'
 import { createLikeState } from './likeState'
 
 export function useLiveLikes(api: LivesPort, liveId: string, memberId?: string) {
-  const store = useMemo(() => createLikeState(api, liveId, memberId !== undefined), [api, liveId, memberId])
+  const store = useMemo(
+    () => createLikeState(api, liveId, memberId !== undefined),
+    [api, liveId, memberId],
+  )
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
   useEffect(() => {
     void store.refresh()

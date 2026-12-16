@@ -3,4 +3,6 @@ interface ImportMetaEnv {
   /** 토스 결제위젯 공개키(`test_gck_`). 값은 저장소에 넣지 않는다. */
   readonly VITE_TOSS_WIDGET_CLIENT_KEY?: string
 }
-interface ImportMeta { readonly env: ImportMetaEnv }
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}

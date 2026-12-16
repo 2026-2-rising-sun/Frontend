@@ -20,9 +20,9 @@ async function removeFaults(request: APIRequestContext) {
 }
 async function remainingFaults(request: APIRequestContext) {
   const { mappings } = await (await request.get(`${tossAdmin}/mappings`)).json()
-  return (mappings as { metadata?: Record<string, string> }[])
-    .filter(m => m.metadata?.e2e === marker.e2e)
-    .length
+  return (mappings as { metadata?: Record<string, string> }[]).filter(
+    (m) => m.metadata?.e2e === marker.e2e,
+  ).length
 }
 /** 새 구매자로 API 주문서를 만든다. 결제창(checkout)은 호출하는 쪽이 연다. */
 async function apiSheet(request: APIRequestContext, productId: string) {
@@ -62,13 +62,18 @@ async function apiSheet(request: APIRequestContext, productId: string) {
   }
 }
 
-test.beforeAll(async ({ request }) => { await removeFaults(request) })
+test.beforeAll(async ({ request }) => {
+  await removeFaults(request)
+})
 test.afterAll(async ({ request }) => {
   await removeFaults(request)
   expect(await remainingFaults(request), '토스 Mock 장애 stub 정리').toBe(0)
 })
 
-test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제해 PAID가 되고, 장애가 풀리면 다시 TOSS로 돌아온다', async ({ page, request }) => {
+test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제해 PAID가 되고, 장애가 풀리면 다시 TOSS로 돌아온다', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(300000)
   const productId = process.env.SHOPPING_E2E_PRODUCT_ID
   if (!productId) throw new Error('격리 환경의 SHOPPING_E2E_PRODUCT_ID 값을 지정하세요.')
@@ -80,8 +85,8 @@ test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제�
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')
   await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  const created = page.waitForResponse(r =>
-    r.request().method() === 'POST' && new URL(r.url()).pathname === `${core}/order-sheets`,
+  const created = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `${core}/order-sheets`,
   )
   await page.getByRole('button', { name: '결제하기', exact: true }).click()
   const sheet: string = (await (await created).json()).order.orderNumber
@@ -118,13 +123,15 @@ test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제�
   expect(opened, `승인 실패 ${failedApprovals}건 뒤 MOCK_2 결제창`).toBe(true)
 
   // 2. 화면 구매자: 결제창 MOCK_2 → 앱 안 MOCK_2 확인 화면 → 결제 → payment-return 콜백 → 승인 → PAID
-  const checkout = page.waitForResponse(r =>
-    r.request().method() === 'POST' &&
-    new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet}/payment/checkouts`),
+  const checkout = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet}/payment/checkouts`),
   )
-  const approval = page.waitForRequest(r =>
-    r.method() === 'POST' &&
-    new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet}/payment/approval`),
+  const approval = page.waitForRequest(
+    (r) =>
+      r.method() === 'POST' &&
+      new URL(r.url()).pathname.endsWith(`/order-sheets/${sheet}/payment/approval`),
   )
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
   const opening = await (await checkout).json()
@@ -135,7 +142,9 @@ test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제�
   const body = (await approval).postDataJSON()
   expect(body).toMatchObject({ pgOrderId: opening.pgOrderId, amount: opening.amount })
   expect(body.paymentKey).toMatch(/^mock2-/)
-  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   await expect(page).toHaveURL(new RegExp(`/order-sheets/${sheet}\\?completed=1$`))
   const token = (
     await (await request.post('/api/member/v1/auth/login', { data: { email, password } })).json()

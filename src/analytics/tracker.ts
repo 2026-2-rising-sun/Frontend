@@ -10,7 +10,12 @@ export type BannerSlot = 'HOME_HERO' | 'HOME_BRAND_TOP' | 'HOME_BRAND_BOTTOM' | 
 /** position 은 자리 안에서 화면에 보인 순서(1~99, 1부터). */
 export type BannerProperties = { bannerId: string; slot: BannerSlot; position: number }
 /** 상품 카드 문구 A/B(R4). group 은 배정 API 가 준 그룹, productId 는 문구가 붙은 카드의 상품이다. */
-export type CopyProperties = { experimentKey: string; group: 'A' | 'B'; copyId: string; productId: number }
+export type CopyProperties = {
+  experimentKey: string
+  group: 'A' | 'B'
+  copyId: string
+  productId: number
+}
 
 /** eventType마다 붙는 항목. */
 export interface EventProperties {
@@ -24,7 +29,14 @@ export interface EventProperties {
 }
 export type EventType = keyof EventProperties
 
-type BehaviorEvent = { eventId: string; eventType: EventType; occurredAt: string; visitorId: string; sessionId: string; screen: Screen } & Record<string, unknown>
+type BehaviorEvent = {
+  eventId: string
+  eventType: EventType
+  occurredAt: string
+  visitorId: string
+  sessionId: string
+  screen: Screen
+} & Record<string, unknown>
 type Queued = { event: BehaviorEvent; attempts: number }
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -42,13 +54,29 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function keyValue(storage: KeyValueStorage | null) {
   const memory = new Map<string, string>()
   return {
-    read: (key: string) => { try { return storage?.getItem(key) ?? memory.get(key) ?? null } catch { return memory.get(key) ?? null } },
-    write: (key: string, value: string) => { memory.set(key, value); try { storage?.setItem(key, value) } catch { /* 메모리만 쓴다 */ } },
+    read: (key: string) => {
+      try {
+        return storage?.getItem(key) ?? memory.get(key) ?? null
+      } catch {
+        return memory.get(key) ?? null
+      }
+    },
+    write: (key: string, value: string) => {
+      memory.set(key, value)
+      try {
+        storage?.setItem(key, value)
+      } catch {
+        /* 메모리만 쓴다 */
+      }
+    },
   }
 }
 
 /** 브라우저마다 하나. 로그인, 기록 켜짐과 관계없다. 문구 배정(R4)도 이 값으로 사람을 가린다. */
-export function visitorIdIn({ read, write }: ReturnType<typeof keyValue>, uuid: () => string = randomUuid): string {
+export function visitorIdIn(
+  { read, write }: ReturnType<typeof keyValue>,
+  uuid: () => string = randomUuid,
+): string {
   const saved = read(VISITOR_KEY)
   if (saved && UUID.test(saved)) return saved
   const id = uuid()
@@ -71,7 +99,7 @@ export function randomUuid(): string {
   const b = crypto.getRandomValues(new Uint8Array(16))
   b[6] = (b[6] & 0x0f) | 0x40
   b[8] = (b[8] & 0x3f) | 0x80
-  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
@@ -80,10 +108,19 @@ const expired = (token: string, at: number) => {
   try {
     const exp = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp
     return typeof exp === 'number' && exp * 1000 <= at
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
 
-export function createTracker({ endpoint, accessToken, fetch, storage, now = Date.now, uuid = randomUuid }: TrackerOptions) {
+export function createTracker({
+  endpoint,
+  accessToken,
+  fetch,
+  storage,
+  now = Date.now,
+  uuid = randomUuid,
+}: TrackerOptions) {
   let queue: Queued[] = []
   let sending = false
   /** 일반 전송 중인 묶음. 그 사이 화면이 닫히면 이 묶음도 keepalive로 다시 보낸다(서버가 eventId로 중복을 거른다). */
@@ -96,21 +133,36 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
   const sessionId = (at: number) => {
     let id: string | undefined
     try {
-      const saved = JSON.parse(read(SESSION_KEY) ?? 'null') as { id?: string; lastAt?: number } | null
-      if (saved?.id && UUID.test(saved.id) && typeof saved.lastAt === 'number' && at - saved.lastAt <= SESSION_IDLE_MS) id = saved.id
-    } catch { /* 깨진 값은 새 방문으로 본다 */ }
+      const saved = JSON.parse(read(SESSION_KEY) ?? 'null') as {
+        id?: string
+        lastAt?: number
+      } | null
+      if (
+        saved?.id &&
+        UUID.test(saved.id) &&
+        typeof saved.lastAt === 'number' &&
+        at - saved.lastAt <= SESSION_IDLE_MS
+      )
+        id = saved.id
+    } catch {
+      /* 깨진 값은 새 방문으로 본다 */
+    }
     id ??= uuid()
     write(SESSION_KEY, JSON.stringify({ id, lastAt: at }))
     return id
   }
 
   const post = async (events: BehaviorEvent[], keepalive: boolean) => {
-    const send = (token: string | undefined) => fetch(endpoint, {
-      method: 'POST',
-      keepalive,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ events }),
-    })
+    const send = (token: string | undefined) =>
+      fetch(endpoint, {
+        method: 'POST',
+        keepalive,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ events }),
+      })
     const current = accessToken()
     const token = current && !expired(current, now()) ? current : undefined
     let response = await send(token)
@@ -119,13 +171,30 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
     return response
   }
 
-  function track<T extends EventType>(eventType: T, screen: Screen, properties: EventProperties[T]): void {
+  function track<T extends EventType>(
+    eventType: T,
+    screen: Screen,
+    properties: EventProperties[T],
+  ): void {
     try {
       const at = now()
-      queue.push({ attempts: 0, event: { ...properties, eventId: uuid(), eventType, occurredAt: new Date(at).toISOString(), visitorId: visitorId(), sessionId: sessionId(at), screen } })
+      queue.push({
+        attempts: 0,
+        event: {
+          ...properties,
+          eventId: uuid(),
+          eventType,
+          occurredAt: new Date(at).toISOString(),
+          visitorId: visitorId(),
+          sessionId: sessionId(at),
+          screen,
+        },
+      })
       if (queue.length > QUEUE_LIMIT) queue = queue.slice(queue.length - QUEUE_LIMIT)
       if (queue.length >= BATCH_SIZE) void flush()
-    } catch { /* 기록 실패는 화면 동작에 영향을 주지 않는다 */ }
+    } catch {
+      /* 기록 실패는 화면 동작에 영향을 주지 않는다 */
+    }
   }
 
   /** 앞에서부터 최대 20건을 보낸다. 실패한 묶음은 다음 전송에 한 번 더 넣고, 그래도 실패하면 버린다. */
@@ -135,11 +204,14 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
     const batch = queue.splice(0, BATCH_SIZE)
     inflight = batch
     try {
-      const response = await post(batch.map(item => item.event), false)
+      const response = await post(
+        batch.map((item) => item.event),
+        false,
+      )
       // 400은 다시 보내도 같으므로 버린다.
       if (!response.ok && response.status !== 400) throw new Error(String(response.status))
     } catch {
-      const retry = batch.filter(item => ++item.attempts < MAX_ATTEMPTS)
+      const retry = batch.filter((item) => ++item.attempts < MAX_ATTEMPTS)
       queue = [...retry, ...queue].slice(-QUEUE_LIMIT)
     } finally {
       sending = false
@@ -154,11 +226,14 @@ export function createTracker({ endpoint, accessToken, fetch, storage, now = Dat
   function flushOnHide(): void {
     const all = [...inflight, ...queue]
     if (all.length === 0) return
-    const batch = all.slice(-BATCH_SIZE).map(item => item.event)
+    const batch = all.slice(-BATCH_SIZE).map((item) => item.event)
     queue = []
     inflight = []
-    while (batch.length > 1 && JSON.stringify({ events: batch }).length > KEEPALIVE_BODY_LIMIT) batch.shift()
-    post(batch, true).catch(() => { /* 닫히는 중이라 다시 보내지 않는다 */ })
+    while (batch.length > 1 && JSON.stringify({ events: batch }).length > KEEPALIVE_BODY_LIMIT)
+      batch.shift()
+    post(batch, true).catch(() => {
+      /* 닫히는 중이라 다시 보내지 않는다 */
+    })
   }
 
   return { track, flush, flushOnHide, visitorId, pending: () => queue.length }

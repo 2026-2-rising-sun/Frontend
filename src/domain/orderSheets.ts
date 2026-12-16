@@ -15,21 +15,39 @@ export type SheetStatus =
   | 'COMPENSATION_PENDING'
 export type PgProvider = 'TOSS' | 'MOCK_2'
 export interface SheetCompensation {
-  requestId: string; status: 'REQUESTED' | 'UNKNOWN' | 'COMPLETED' | 'FAILED'
-  outcome: 'UNKNOWN' | 'SUCCEEDED' | 'FAILED' | 'NO_CHARGE' | null; completedAt: string | null
+  requestId: string
+  status: 'REQUESTED' | 'UNKNOWN' | 'COMPLETED' | 'FAILED'
+  outcome: 'UNKNOWN' | 'SUCCEEDED' | 'FAILED' | 'NO_CHARGE' | null
+  completedAt: string | null
 }
 export interface SheetPayment {
-  orderNumber: string; orderStatus: SheetStatus; paymentId: number | null; paymentStatus: string
-  pgOrderId: string | null; pgProvider: PgProvider | null; amount: number
-  expiresAt: string; processingExpiresAt: string | null
+  orderNumber: string
+  orderStatus: SheetStatus
+  paymentId: number | null
+  paymentStatus: string
+  pgOrderId: string | null
+  pgProvider: PgProvider | null
+  amount: number
+  expiresAt: string
+  processingExpiresAt: string | null
   refundStatus: 'REQUESTED' | 'UNKNOWN' | 'COMPLETED' | 'SUCCEEDED' | 'FAILED' | null
   compensation?: SheetCompensation | null
 }
 export interface SheetItem {
-  orderItemId: number; skuId: number; productId: number; productName: string; sellerId: string
-  mainImageUrl: string | null; selectedOptions: string | null; quantity: number; unitPrice: number
-  totalAmount: number; discountAmount: number; payableAmount: number
-  sourceCartItemId: number | null; sourceCartVersion: number | null
+  orderItemId: number
+  skuId: number
+  productId: number
+  productName: string
+  sellerId: string
+  mainImageUrl: string | null
+  selectedOptions: string | null
+  quantity: number
+  unitPrice: number
+  totalAmount: number
+  discountAmount: number
+  payableAmount: number
+  sourceCartItemId: number | null
+  sourceCartVersion: number | null
   status:
     | 'PENDING_PAYMENT'
     | 'PAYMENT_CONFIRMING'
@@ -43,17 +61,40 @@ export interface SheetItem {
     | 'COMPENSATION_PENDING'
 }
 export interface OrderSheet {
-  orderNumber: string; status: SheetStatus; failureReason: string | null; totalAmount: number
-  discountAmount: number; payableAmount: number; expiresAt: string; processingExpiresAt: string | null
-  paymentId: number | null; couponId: string | null; couponOrderItemId: number | null; items: SheetItem[]
+  orderNumber: string
+  status: SheetStatus
+  failureReason: string | null
+  totalAmount: number
+  discountAmount: number
+  payableAmount: number
+  expiresAt: string
+  processingExpiresAt: string | null
+  paymentId: number | null
+  couponId: string | null
+  couponOrderItemId: number | null
+  items: SheetItem[]
   /** 주문 일시. Backend#508 머지 전 응답에는 없다. */
   createdAt?: string
 }
-export interface SheetView { order: OrderSheet; payment: SheetPayment }
-export type SheetInput = ({ items: { skuId: string; quantity: number }[]; cartItems?: never } | { cartItems: CartSelection[]; items?: never }) & {
-  buyerName: string; buyerPhone: string; expectedAmount: number; couponId?: string; couponSkuId?: string
+export interface SheetView {
+  order: OrderSheet
+  payment: SheetPayment
 }
-export interface AuthenticatedPayment { paymentKey: string; pgOrderId: string; amount: number }
+export type SheetInput = (
+  | { items: { skuId: string; quantity: number }[]; cartItems?: never }
+  | { cartItems: CartSelection[]; items?: never }
+) & {
+  buyerName: string
+  buyerPhone: string
+  expectedAmount: number
+  couponId?: string
+  couponSkuId?: string
+}
+export interface AuthenticatedPayment {
+  paymentKey: string
+  pgOrderId: string
+  amount: number
+}
 export interface OrderSheetsPort {
   create(input: SheetInput, key: string): Promise<SheetView>
   active(): Promise<SheetView | null>
@@ -83,7 +124,7 @@ export const isPgProvider = (value: unknown): value is PgProvider =>
 export const authenticationFor = (
   authentications: PaymentAuthentications | null,
   pgProvider: unknown,
-) => (isPgProvider(pgProvider) ? authentications?.[pgProvider] ?? null : null)
+) => (isPgProvider(pgProvider) ? (authentications?.[pgProvider] ?? null) : null)
 /** 결제창(checkouts) 응답으로 이번에 열 인증을 고른다. 시작할 수 없으면 화면에 보일 이유를 돌려준다. */
 export function checkoutAuthentication(
   ready: SheetPayment,
@@ -103,7 +144,8 @@ export function checkoutAuthentication(
     return { error: '최신 결제 준비 상태를 다시 확인해 주세요.' }
   }
   const authentication = authenticationFor(authentications, ready.pgProvider)
-  if (!authentication) return { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' }
+  if (!authentication)
+    return { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' }
   return { authentication, pgOrderId: ready.pgOrderId, pgProvider: ready.pgProvider }
 }
 const SHEET_MESSAGE: Record<SheetStatus, string> = {
@@ -160,5 +202,10 @@ export function needsSheetRefresh(p: SheetPayment) {
   const isRefundSettled =
     p.refundStatus === 'SUCCEEDED' || p.refundStatus === 'FAILED' || p.refundStatus === 'COMPLETED'
   if (isRefundSettled) return false
-  return p.orderStatus === 'PROCESSING' || p.refundStatus === 'REQUESTED' || ['UNKNOWN', 'APPROVING', 'PENDING'].includes(p.paymentStatus) || (p.orderStatus === 'PENDING' && p.paymentStatus === 'PREPARING')
+  return (
+    p.orderStatus === 'PROCESSING' ||
+    p.refundStatus === 'REQUESTED' ||
+    ['UNKNOWN', 'APPROVING', 'PENDING'].includes(p.paymentStatus) ||
+    (p.orderStatus === 'PENDING' && p.paymentStatus === 'PREPARING')
+  )
 }

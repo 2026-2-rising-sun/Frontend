@@ -12,12 +12,16 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const showBottomNav = !HIDE_BOTTOM_NAV.test(pathname)
   // 구매자 화면만 이 레이아웃을 쓰므로 판매자 화면은 기록되지 않는다.
-  useEffect(() => { trackPageView(pathname) }, [pathname])
+  useEffect(() => {
+    trackPageView(pathname)
+  }, [pathname])
 
   return (
     <div className={styles.root}>
       <Header />
-      <main className={[styles.main, showBottomNav && styles.withBottomNav].filter(Boolean).join(' ')}>
+      <main
+        className={[styles.main, showBottomNav && styles.withBottomNav].filter(Boolean).join(' ')}
+      >
         <Outlet />
       </main>
       <footer className={styles.footer}>

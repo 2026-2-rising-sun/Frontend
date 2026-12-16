@@ -28,19 +28,21 @@ export function OrderItemRow({
   note?: string
 }) {
   const isPartlyRefunded = refundedQuantity > 0 && refundedQuantity < quantity
-  return <div className={styles.row}>
-    {/* 상품명이 바로 옆에 글자(또는 링크)로 있어 썸네일은 장식이다. */}
-    <Thumbnail src={image} alt="" className={styles.thumb} />
-    <div className={styles.text}>
-      <p className={styles.name}>{to ? <Link to={to}>{name}</Link> : name}</p>
-      <p className={styles.meta}>
-        {options ? `${options} / ` : ''}{quantity}개
-        {isPartlyRefunded && ` (${refundedQuantity}개 환불)`}
-      </p>
-      <strong className={styles.price}>{formatPrice(amount)}</strong>
-      {note && <span className={styles.note}>{note}</span>}
+  return (
+    <div className={styles.row}>
+      {/* 상품명이 바로 옆에 글자(또는 링크)로 있어 썸네일은 장식이다. */}
+      <Thumbnail src={image} alt="" className={styles.thumb} />
+      <div className={styles.text}>
+        <p className={styles.name}>{to ? <Link to={to}>{name}</Link> : name}</p>
+        <p className={styles.meta}>
+          {options ? `${options} / ` : ''}
+          {quantity}개{isPartlyRefunded && ` (${refundedQuantity}개 환불)`}
+        </p>
+        <strong className={styles.price}>{formatPrice(amount)}</strong>
+        {note && <span className={styles.note}>{note}</span>}
+      </div>
     </div>
-  </div>
+  )
 }
 
 /** 상품행 아래 같은 너비의 가로 버튼 줄 */
@@ -70,11 +72,13 @@ export function OrderItemBlock({
   /** 환불 상세로 갈 주소. 없으면 주문 상세로 간다. */
   refundDetail?: string
 }) {
-  const buttons = actions.map(action => {
+  const buttons = actions.map((action) => {
     switch (action) {
       case 'refund':
         return onRefund ? (
-          <Button key={action} variant="secondary" onClick={onRefund}>환불 요청</Button>
+          <Button key={action} variant="secondary" onClick={onRefund}>
+            환불 요청
+          </Button>
         ) : (
           <ButtonLink key={action} variant="secondary" to={`${detailPath}?refund=${orderItemId}`}>
             환불 요청
@@ -87,9 +91,17 @@ export function OrderItemBlock({
           </ButtonLink>
         )
       case 'cancelDetail':
-        return <ButtonLink key={action} variant="secondary" to={detailPath}>취소 상세</ButtonLink>
+        return (
+          <ButtonLink key={action} variant="secondary" to={detailPath}>
+            취소 상세
+          </ButtonLink>
+        )
       case 'windowExpired':
-        return <p key={action} className={styles.notice}>환불 가능 기간이 지났어요</p>
+        return (
+          <p key={action} className={styles.notice}>
+            환불 가능 기간이 지났어요
+          </p>
+        )
       case 'rebuy':
         return (
           <ButtonLink key={action} variant="secondary" to={`/products/${productId}`}>
@@ -98,15 +110,21 @@ export function OrderItemBlock({
         )
     }
   })
-  return <div className={styles.block}>
-    <p className={styles.status}>{status}</p>
-    {row}
-    {buttons.length > 0 && <ActionRow>{buttons}</ActionRow>}
-  </div>
+  return (
+    <div className={styles.block}>
+      <p className={styles.status}>{status}</p>
+      {row}
+      {buttons.length > 0 && <ActionRow>{buttons}</ActionRow>}
+    </div>
+  )
 }
 
 /** 결제 전 주문서: "이어서 결제" + "주문 취소"(같은 화면 안에서 한 번 더 확인). */
-export function PendingActions({ path, onCancel, couponUsed = false }: {
+export function PendingActions({
+  path,
+  onCancel,
+  couponUsed = false,
+}: {
   path: string
   onCancel: () => Promise<void>
   couponUsed?: boolean
@@ -124,32 +142,50 @@ export function PendingActions({ path, onCancel, couponUsed = false }: {
       await onCancel()
       setConfirming(false)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '주문을 취소하지 못했어요. 다시 시도해 주세요.')
+      setError(
+        cause instanceof Error ? cause.message : '주문을 취소하지 못했어요. 다시 시도해 주세요.',
+      )
     } finally {
       inFlight.current = false
       setBusy(false)
     }
   }
-  return <>
-    {confirming ? (
-      <div className={styles.confirm} role="region" aria-label="주문 취소 확인">
-        <p>이 주문을 취소할까요? 취소한 주문은 되돌릴 수 없어요.</p>
-        {couponUsed && <p>사용한 쿠폰은 바로 다시 쓸 수 있어요.</p>}
+  return (
+    <>
+      {confirming ? (
+        <div className={styles.confirm} role="region" aria-label="주문 취소 확인">
+          <p>이 주문을 취소할까요? 취소한 주문은 되돌릴 수 없어요.</p>
+          {couponUsed && <p>사용한 쿠폰은 바로 다시 쓸 수 있어요.</p>}
+          <ActionRow>
+            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+              돌아가기
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                void cancel()
+              }}
+              disabled={busy}
+            >
+              {busy ? '취소하는 중…' : '주문 취소하기'}
+            </Button>
+          </ActionRow>
+        </div>
+      ) : (
         <ActionRow>
-          <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
-            돌아가기
-          </Button>
-          <Button variant="danger" onClick={() => { void cancel() }} disabled={busy}>
-            {busy ? '취소하는 중…' : '주문 취소하기'}
+          <ButtonLink variant="secondary" to={path}>
+            이어서 결제
+          </ButtonLink>
+          <Button variant="secondary" onClick={() => setConfirming(true)}>
+            주문 취소
           </Button>
         </ActionRow>
-      </div>
-    ) : (
-      <ActionRow>
-        <ButtonLink variant="secondary" to={path}>이어서 결제</ButtonLink>
-        <Button variant="secondary" onClick={() => setConfirming(true)}>주문 취소</Button>
-      </ActionRow>
-    )}
-    {error && <Alert type="warning" title="주문을 취소하지 못했어요">{error}</Alert>}
-  </>
+      )}
+      {error && (
+        <Alert type="warning" title="주문을 취소하지 못했어요">
+          {error}
+        </Alert>
+      )}
+    </>
+  )
 }

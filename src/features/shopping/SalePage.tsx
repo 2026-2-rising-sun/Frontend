@@ -24,25 +24,46 @@ const SORTS: { value: SaleSort; label: string; enabled: boolean }[] = [
 export function SalePage() {
   const api = useApi()
   const [params, setParams] = useSearchParams()
-  const sort = (SORTS.find(s => s.enabled && s.value === params.get('sort'))?.value ?? 'LATEST') as ProductSort
+  const sort = (SORTS.find((s) => s.enabled && s.value === params.get('sort'))?.value ??
+    'LATEST') as ProductSort
   const sale = usePaged((page, cursor) => fetchSalePage(api, sort, page, cursor), [api, sort])
 
-  return <PageContainer>
-    <div className={styles.head}>
-      <h1 className="t-h1">세일</h1>
-      <p className={styles.caption}>지금 쿠폰 할인을 받을 수 있는 상품이에요.</p>
-    </div>
-    <div className={styles.sorts} role="group" aria-label="정렬 기준">
-      {SORTS.map(item => <Chip key={item.value} selected={item.value === sort} disabled={!item.enabled} onClick={() => setParams(item.value === 'LATEST' ? {} : { sort: item.value })}>
-        {item.label}{!item.enabled && <span className={styles.soon}> 준비 중</span>}
-      </Chip>)}
-    </div>
-    <PagedView infinite state={sale} skeleton={<ProductGridSkeleton />} emptyTitle="지금 세일 중인 상품이 없어요" emptyMessage="쿠폰 행사가 열리면 이곳에 모아 보여드려요.">
-      {items => <ul className={styles.grid}>
-        {items.map(({ product, discount }) => <li key={product.id} className={styles.item}>
-          <ProductCard product={product} variant="deal" couponDiscount={discount} />
-        </li>)}
-      </ul>}
-    </PagedView>
-  </PageContainer>
+  return (
+    <PageContainer>
+      <div className={styles.head}>
+        <h1 className="t-h1">세일</h1>
+        <p className={styles.caption}>지금 쿠폰 할인을 받을 수 있는 상품이에요.</p>
+      </div>
+      <div className={styles.sorts} role="group" aria-label="정렬 기준">
+        {SORTS.map((item) => (
+          <Chip
+            key={item.value}
+            selected={item.value === sort}
+            disabled={!item.enabled}
+            onClick={() => setParams(item.value === 'LATEST' ? {} : { sort: item.value })}
+          >
+            {item.label}
+            {!item.enabled && <span className={styles.soon}> 준비 중</span>}
+          </Chip>
+        ))}
+      </div>
+      <PagedView
+        infinite
+        state={sale}
+        skeleton={<ProductGridSkeleton />}
+        emptyTitle="지금 세일 중인 상품이 없어요"
+        emptyMessage="쿠폰 행사가 열리면 이곳에 모아 보여드려요."
+      >
+        {(items) => (
+          <ul className={styles.grid}>
+            {items.map(({ product, discount }) => (
+              <li key={product.id} className={styles.item}>
+                <ProductCard product={product} variant="deal" couponDiscount={discount} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </PagedView>
+    </PageContainer>
+  )
 }

@@ -1,7 +1,13 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { mockProducts, readContent } from '../scripts/mockCatalog'
-import { CARD_VARIANTS, dealRemaining, discountRate, randomCardVariant, unitPriceLabel } from '../src/features/shopping/productCardInfo'
+import {
+  CARD_VARIANTS,
+  dealRemaining,
+  discountRate,
+  randomCardVariant,
+  unitPriceLabel,
+} from '../src/features/shopping/productCardInfo'
 
 const at = (iso: string) => Date.parse(iso)
 
@@ -28,24 +34,48 @@ test('단위가격은 g, ml 은 100 단위, 개는 1개 단위로 나눈다', ()
 })
 
 test('모의 상품은 이름에서 총 내용량과 묶음 수를 읽는다', () => {
-  assert.deepEqual(readContent('바른 도가니탕 500g X 4팩'), { netContent: { amount: 2000, unit: 'g' }, packCount: 4 })
-  assert.deepEqual(readContent('콜드브루 원액 1L 1+1'), { netContent: { amount: 2000, unit: 'ml' }, packCount: 2 })
-  assert.deepEqual(readContent('호텔 수건 5장'), { netContent: { amount: 5, unit: '개' }, packCount: 5 })
+  assert.deepEqual(readContent('바른 도가니탕 500g X 4팩'), {
+    netContent: { amount: 2000, unit: 'g' },
+    packCount: 4,
+  })
+  assert.deepEqual(readContent('콜드브루 원액 1L 1+1'), {
+    netContent: { amount: 2000, unit: 'ml' },
+    packCount: 2,
+  })
+  assert.deepEqual(readContent('호텔 수건 5장'), {
+    netContent: { amount: 5, unit: '개' },
+    packCount: 5,
+  })
   assert.deepEqual(readContent('세척되는 크레파스 24색'), { netContent: null, packCount: null })
-  assert.deepEqual(readContent('고속 충전 보조배터리 20000mAh'), { netContent: null, packCount: null })
+  assert.deepEqual(readContent('고속 충전 보조배터리 20000mAh'), {
+    netContent: null,
+    packCount: null,
+  })
 })
 
 test('모의 상품마다 카드 종류별 표시값이 있고, 빠른 배송은 식품이 새벽도착, 나머지가 오늘출발이다', () => {
   const products = mockProducts()
-  assert.ok(products.every(p => p.category === 'FOOD' ? p.deliveryType !== 'TODAY' : p.deliveryType !== 'DAWN'))
-  assert.ok(products.some(p => p.deliveryType === 'DAWN') && products.some(p => p.deliveryType === 'TODAY'))
-  assert.ok(products.some(p => p.freeReturn) && products.some(p => !p.freeReturn))
-  assert.ok(products.filter(p => p.category === 'FOOD' && p.netContent).length >= 5)
+  assert.ok(
+    products.every((p) =>
+      p.category === 'FOOD' ? p.deliveryType !== 'TODAY' : p.deliveryType !== 'DAWN',
+    ),
+  )
+  assert.ok(
+    products.some((p) => p.deliveryType === 'DAWN') &&
+      products.some((p) => p.deliveryType === 'TODAY'),
+  )
+  assert.ok(products.some((p) => p.freeReturn) && products.some((p) => !p.freeReturn))
+  assert.ok(products.filter((p) => p.category === 'FOOD' && p.netContent).length >= 5)
 })
 
 test('카드 종류는 상품 번호로 섞어 고르고, 같은 상품은 늘 같은 카드다', () => {
-  const ids = mockProducts().map(p => String(p.productId))
+  const ids = mockProducts().map((p) => String(p.productId))
   assert.deepEqual(ids.map(randomCardVariant), ids.map(randomCardVariant))
-  const counts = CARD_VARIANTS.map(variant => ids.filter(id => randomCardVariant(id) === variant).length)
-  assert.ok(counts.every(n => n >= ids.length / 8), `카드 종류가 한쪽으로 몰렸다: ${counts}`)
+  const counts = CARD_VARIANTS.map(
+    (variant) => ids.filter((id) => randomCardVariant(id) === variant).length,
+  )
+  assert.ok(
+    counts.every((n) => n >= ids.length / 8),
+    `카드 종류가 한쪽으로 몰렸다: ${counts}`,
+  )
 })

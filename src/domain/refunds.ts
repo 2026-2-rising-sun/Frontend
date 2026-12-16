@@ -17,7 +17,9 @@ export interface RefundSummary {
   targets: RefundTarget[]
   recovery: { retryCount: number; retryExhausted: boolean; nextActionAt: string } | null
 }
-export interface Refund extends RefundSummary { paymentGroupNumber: string }
+export interface Refund extends RefundSummary {
+  paymentGroupNumber: string
+}
 export interface RefundableTarget {
   orderId: string
   cartItemId: string | null
@@ -53,7 +55,11 @@ export interface RefundsPort {
   listSeller(params?: { page?: number; size?: number }): Promise<RefundSummary[]>
   getSeller(id: string): Promise<RefundSummary>
 }
-export const refundPending = (refund: RefundSummary) => refund.status === 'PROCESSING' || refund.status === 'UNKNOWN'
+export const refundPending = (refund: RefundSummary) =>
+  refund.status === 'PROCESSING' || refund.status === 'UNKNOWN'
 export const REFUND_STATUS_LABEL: Record<RefundStatus, string> = {
-  PROCESSING: '환불 처리 중', UNKNOWN: '환불 결과 확인 중', SUCCESS: '환불 완료', FAILED: '환불 실패',
+  PROCESSING: '환불 처리 중',
+  UNKNOWN: '환불 결과 확인 중',
+  SUCCESS: '환불 완료',
+  FAILED: '환불 실패',
 }

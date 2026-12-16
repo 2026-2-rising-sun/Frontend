@@ -10,13 +10,50 @@ import type { CouponDropsPort } from './couponDrops'
 import type { ExhibitionsPort } from './exhibitions'
 import type { BannersPort } from './banners'
 import type { ExperimentsPort } from './experiments'
-import type { SellerLive, SellerProduct, SellerProductListParams, LiveInput, LiveDetail, LiveStatus, LiveSummary, Order, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
-export interface ChatMessage { messageId: string; broadcastId: number; displayName: string; content: string; createdAt: string }
-export interface LikeTotal { broadcastId: number; total: number; version: number }
-export interface ViewerTotal { broadcastId: number; total: number; measuredAt: string; expiresAfterSeconds: number }
-export interface MyLike extends LikeTotal { liked: boolean; stateVersion: number }
+import type {
+  SellerLive,
+  SellerProduct,
+  SellerProductListParams,
+  LiveInput,
+  LiveDetail,
+  LiveStatus,
+  LiveSummary,
+  Order,
+  PageParams,
+  Paged,
+  Product,
+  ProductBasicInput,
+  ProductListParams,
+  SaleAction,
+  SaleInfoInput,
+} from './types'
+export interface ChatMessage {
+  messageId: string
+  broadcastId: number
+  displayName: string
+  content: string
+  createdAt: string
+}
+export interface LikeTotal {
+  broadcastId: number
+  total: number
+  version: number
+}
+export interface ViewerTotal {
+  broadcastId: number
+  total: number
+  measuredAt: string
+  expiresAfterSeconds: number
+}
+export interface MyLike extends LikeTotal {
+  liked: boolean
+  stateVersion: number
+}
 export interface CartItem {
-  id: string; productId: string; quantity: number; version: number
+  id: string
+  productId: string
+  quantity: number
+  version: number
   skuId?: string | null
   productName?: string | null
   mainImageUrl?: string | null
@@ -29,7 +66,10 @@ export interface CartItem {
 export interface ProductsPort {
   list(params?: ProductListParams): Promise<Paged<Product>>
   get(id: string): Promise<Product>
-  check(id: string, quantity: number): Promise<{ orderable: boolean; reason: string | null; maxQuantity: number; unitPrice: number }>
+  check(
+    id: string,
+    quantity: number,
+  ): Promise<{ orderable: boolean; reason: string | null; maxQuantity: number; unitPrice: number }>
 }
 export interface LivesPort {
   list(params?: PageParams & { status?: LiveStatus }): Promise<Paged<LiveSummary>>
@@ -45,7 +85,23 @@ export interface LivesPort {
   eventsUrl(id: string): string
 }
 export interface OrdersPort {
-  checkout(id: string, quantity: number, couponId?: string): Promise<{ productId?: number; productName?: string; available?: number; skuId?: number; unitPrice: number; totalAmount: number; orderable: boolean; reason: string | null; discountAmount?: number; payableAmount?: number; couponId?: string | null }>
+  checkout(
+    id: string,
+    quantity: number,
+    couponId?: string,
+  ): Promise<{
+    productId?: number
+    productName?: string
+    available?: number
+    skuId?: number
+    unitPrice: number
+    totalAmount: number
+    orderable: boolean
+    reason: string | null
+    discountAmount?: number
+    payableAmount?: number
+    couponId?: string | null
+  }>
   list(params?: PageParams): Promise<Paged<Order>>
 }
 export interface CartPort {
@@ -59,7 +115,10 @@ export interface SellerProductsPort {
   list(params?: SellerProductListParams): Promise<Paged<SellerProduct>>
   get(id: string): Promise<SellerProduct>
   create(input: ProductCreateInput): Promise<ProductCreateResult>
-  updateBasicInfo(id: string, input: ProductBasicInput & { version: number }): Promise<SellerProduct>
+  updateBasicInfo(
+    id: string,
+    input: ProductBasicInput & { version: number },
+  ): Promise<SellerProduct>
   setSaleInfo(id: string, input: SaleInfoInput): Promise<SellerProduct>
   changePrice(id: string, price: number): Promise<SellerProduct>
   adjustStock(id: string, delta: number): Promise<SellerProduct>

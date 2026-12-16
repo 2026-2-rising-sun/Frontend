@@ -16,7 +16,11 @@ export function SearchBox({ className }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={submit} className={[styles.root, className].filter(Boolean).join(' ')}>
+    <form
+      role="search"
+      onSubmit={submit}
+      className={[styles.root, className].filter(Boolean).join(' ')}
+    >
       <SearchIcon size={18} className={styles.icon} />
       <input
         type="search"
