@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "preview": "vite preview",
     "dev:api": "vite --mode api",
     "test": "tsx --test tests/*.test.ts",
@@ -23,7 +25,8 @@
     "local:down": "node scripts/kind-local.mjs down",
     "e2e:cart-backend": "playwright test --config playwright.cart-backend.config.ts",
     "e2e:order-sheet-backend": "playwright test --config playwright.order-sheet-backend.config.ts",
-    "e2e:product-registration-backend": "playwright test --config playwright.product-registration-backend.config.ts"
+    "e2e:product-registration-backend": "playwright test --config playwright.product-registration-backend.config.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@tosspayments/tosspayments-sdk": "2.10.0",
@@ -39,9 +42,15 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
     "oxlint": "^1.81.0",
+    "prettier": "3.10.3",
     "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,json,css,md}": "prettier --write"
   }
 }

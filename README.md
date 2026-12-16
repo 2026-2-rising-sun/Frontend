@@ -6,9 +6,12 @@ React·TypeScript·Vite 프론트엔드. `mocking-branch`에서 현재 백엔드
 npm ci
 npm run dev
 npm run lint
+npm run format
 npm run test
 npm run build
 ```
+
+코드 서식은 Prettier가 정합니다(`.prettierrc.json`). `npm run format`으로 저장소 전체를 정렬하고, 커밋할 때는 husky와 lint-staged가 스테이징된 파일을 자동으로 정렬합니다. PR이 `format:check`로 실패하면 `npm run format` 후 커밋합니다.
 
 로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문서 승인·조회와 기존 주문·환불 API를 사용합니다.
 
