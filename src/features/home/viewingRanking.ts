@@ -9,7 +9,10 @@ const SCAN_SIZE = 50
 
 /** 지금 보고 있는 사람이 많은 순서. 수가 같으면 원래 순서를 지킨다. 보는 사람 수가 없는 상품은 뺀다. */
 export function byViewing(products: Product[], size = TRENDING_PER_PAGE * TRENDING_PAGES) {
-  return products.filter(product => (product.viewingCount ?? 0) > 0).toSorted((a, b) => (b.viewingCount ?? 0) - (a.viewingCount ?? 0)).slice(0, size)
+  return products
+    .filter((product) => (product.viewingCount ?? 0) > 0)
+    .toSorted((a, b) => (b.viewingCount ?? 0) - (a.viewingCount ?? 0))
+    .slice(0, size)
 }
 
 /**

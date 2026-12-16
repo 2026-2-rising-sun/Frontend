@@ -15,7 +15,9 @@ export const IMAGE_MAX_BYTES = 5 * 1024 * 1024
 /** 이미지 파일이 허용 기준에 맞는지 확인한다. 통과하면 null, 아니면 사용자에게 보여줄 안내 문구. */
 export const validateImageFile = (file: { type: string; size: number }): string | null => {
   if (file.size === 0) return '빈 파일은 등록할 수 없어요.'
-  if (!(IMAGE_ACCEPTED_TYPES as readonly string[]).includes(file.type)) return 'JPG, PNG 이미지만 등록할 수 있어요.'
-  if (file.size > IMAGE_MAX_BYTES) return `이미지는 ${IMAGE_MAX_BYTES / 1024 / 1024}MB 이하만 등록할 수 있어요.`
+  if (!(IMAGE_ACCEPTED_TYPES as readonly string[]).includes(file.type))
+    return 'JPG, PNG 이미지만 등록할 수 있어요.'
+  if (file.size > IMAGE_MAX_BYTES)
+    return `이미지는 ${IMAGE_MAX_BYTES / 1024 / 1024}MB 이하만 등록할 수 있어요.`
   return null
 }

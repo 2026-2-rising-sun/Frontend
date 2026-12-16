@@ -1,4 +1,8 @@
-.root { position: relative; display: inline-block; min-width: 160px; }
+.root {
+  position: relative;
+  display: inline-block;
+  min-width: 160px;
+}
 
 .select {
   appearance: none;
@@ -13,7 +17,21 @@
   cursor: pointer;
 }
 
-.select:focus-visible { border-color: var(--border-focus); box-shadow: var(--focus-ring); }
-.select:disabled { background: var(--disabled-bg); color: var(--text-disabled); cursor: not-allowed; }
+.select:focus-visible {
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
+}
+.select:disabled {
+  background: var(--disabled-bg);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
 
-.icon { position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+.icon {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}

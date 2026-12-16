@@ -1,21 +1,37 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=', 'base64')
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=',
+  'base64',
+)
 const result = {
-  productId: 42, mainImageId: 9, mainImageUrl: '/image', saleEnabled: true,
-  skus: [{ skuId: 81, optionLabel: '검정', price: 1200, available: 7, reserved: 0, status: 'ON_SALE' },
-    { skuId: 82, optionLabel: '흰색', price: 1400, available: 0, reserved: 0, status: 'SOLD_OUT' }],
+  productId: 42,
+  mainImageId: 9,
+  mainImageUrl: '/image',
+  saleEnabled: true,
+  skus: [
+    { skuId: 81, optionLabel: '검정', price: 1200, available: 7, reserved: 0, status: 'ON_SALE' },
+    { skuId: 82, optionLabel: '흰색', price: 1400, available: 0, reserved: 0, status: 'SOLD_OUT' },
+  ],
 }
 const image = { name: 'product.png', mimeType: 'image/png', buffer: png }
 
 async function setup(page: Page, register: (route: Route) => Promise<void>) {
-  await page.route(/\/api\/(member|commercecore|notification|catalog|live)\//, async route => {
+  await page.route(/\/api\/(member|commercecore|notification|catalog|live)\//, async (route) => {
     const path = new URL(route.request().url()).pathname
     const json = (data: unknown) => route.fulfill({ json: { success: true, data } })
     if (path.endsWith('/seller/products/registrations')) return register(route)
-    if (path.endsWith('/members/me')) return json({ memberId: 'seller', email: 'seller@test.dev', displayName: '판매자', roles: ['SELLER'] })
-    if (path.includes('/auth/')) return json({ accessToken: 'test-token', refreshToken: 'test-refresh' })
-    if (path.endsWith('/seller/products')) return json({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+    if (path.endsWith('/members/me'))
+      return json({
+        memberId: 'seller',
+        email: 'seller@test.dev',
+        displayName: '판매자',
+        roles: ['SELLER'],
+      })
+    if (path.includes('/auth/'))
+      return json({ accessToken: 'test-token', refreshToken: 'test-refresh' })
+    if (path.endsWith('/seller/products'))
+      return json({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
     if (path.includes('/notification/')) return json({ unreadCount: 0 })
     // 생성 완료가 GET 성공에 의존하면 이 응답으로 실패한다.
     return route.fulfill({ status: 503, json: { message: '조회 반영 지연' } })
@@ -46,9 +62,11 @@ async function fill(page: Page, multiple = true) {
 
 const submit = (page: Page) => page.getByRole('button', { name: '상품 등록', exact: true }).click()
 
-test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침에도 성공 결과를 유지한다', async ({ page }) => {
+test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침에도 성공 결과를 유지한다', async ({
+  page,
+}) => {
   let count = 0
-  await setup(page, async route => {
+  await setup(page, async (route) => {
     count++
     if (count === 2) return route.abort('failed')
     expect(route.request().headers()['content-type']).toContain('multipart/form-data; boundary=')
@@ -67,7 +85,9 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
   await expect(options).toContainText('SKU ID 81')
   await expect(options).toContainText('SKU ID 82')
   await expect(options.getByText('품절', { exact: true })).toBeVisible()
-  await expect(page.getByText('여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요.', { exact: false })).toBeVisible()
+  await expect(
+    page.getByText('여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요.', { exact: false }),
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: '판매 시작', exact: true })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: '상품 등록 완료', exact: true })).toBeVisible()
@@ -78,26 +98,37 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
   await page.getByRole('button', { name: '다른 상품 등록', exact: true }).click()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('')
   await fill(page, false)
-  await page.getByLabel('대표 이미지', { exact: true }).setInputFiles({ ...image, name: 'second.png' })
+  await page
+    .getByLabel('대표 이미지', { exact: true })
+    .setInputFiles({ ...image, name: 'second.png' })
   await submit(page)
-  await expect(page.getByRole('button', { name: '같은 요청으로 재시도', exact: true })).toBeEnabled()
+  await expect(
+    page.getByRole('button', { name: '같은 요청으로 재시도', exact: true }),
+  ).toBeEnabled()
   await expect(page.getByText('이전 이미지(second.png)를', { exact: false })).toBeVisible()
 })
 
 test('응답 유실 후 입력을 복구하고 같은 파일로 같은 키를 재전송한다', async ({ page }) => {
   const keys: string[] = []
-  await setup(page, async route => {
+  await setup(page, async (route) => {
     keys.push(route.request().headers()['x-idempotency-key'])
     if (keys.length === 1) return route.abort('failed')
-    await route.fulfill({ status: 201, json: { success: true, data: { ...result, skus: [result.skus[0]] } } })
+    await route.fulfill({
+      status: 201,
+      json: { success: true, data: { ...result, skus: [result.skus[0]] } },
+    })
   })
   await fill(page, false)
   await submit(page)
-  await expect(page.getByRole('button', { name: '같은 요청으로 재시도', exact: true })).toBeEnabled()
+  await expect(
+    page.getByRole('button', { name: '같은 요청으로 재시도', exact: true }),
+  ).toBeEnabled()
   await page.reload()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('통합 등록 상품')
   await expect(page.getByLabel('판매 가격 1(원)', { exact: true })).toBeDisabled()
-  await page.getByLabel('대표 이미지', { exact: true }).setInputFiles({ ...image, buffer: Buffer.from('different') })
+  await page
+    .getByLabel('대표 이미지', { exact: true })
+    .setInputFiles({ ...image, buffer: Buffer.from('different') })
   await page.getByRole('button', { name: '같은 요청으로 재시도', exact: true }).click()
   expect(keys).toHaveLength(1)
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles(image)
@@ -110,14 +141,16 @@ test('응답 유실 후 입력을 복구하고 같은 파일로 같은 키를 �
 test('같은 이벤트 루프에서 두 번 제출해도 생성 요청을 한 번만 보낸다', async ({ page }) => {
   let count = 0
   let release!: () => void
-  const gate = new Promise<void>(resolve => { release = resolve })
-  await setup(page, async route => {
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await setup(page, async (route) => {
     count++
     await gate
     await route.fulfill({ status: 201, json: { success: true, data: result } })
   })
   await fill(page)
-  await page.locator('form').evaluate(form => {
+  await page.locator('form').evaluate((form) => {
     ;(form as HTMLFormElement).requestSubmit()
     ;(form as HTMLFormElement).requestSubmit()
   })
@@ -130,7 +163,10 @@ test('같은 이벤트 루프에서 두 번 제출해도 생성 요청을 한 �
 
 test('입력·옵션 중복·파일 오류를 서버 호출 전에 안내한다', async ({ page }) => {
   let count = 0
-  await setup(page, async route => { count++; await route.fulfill({ status: 500, json: {} }) })
+  await setup(page, async (route) => {
+    count++
+    await route.fulfill({ status: 500, json: {} })
+  })
   await submit(page)
   await expect(page.getByRole('alert')).toContainText('상품명')
   await fill(page)
@@ -145,7 +181,9 @@ test('입력·옵션 중복·파일 오류를 서버 호출 전에 안내한다'
   await page.getByLabel('판매 가격 2(원)', { exact: true }).fill('1.5')
   await submit(page)
   await expect(page.getByRole('alert')).toContainText('가격')
-  await page.getByLabel('대표 이미지', { exact: true }).setInputFiles({ name: 'wrong.gif', mimeType: 'image/gif', buffer: png })
+  await page
+    .getByLabel('대표 이미지', { exact: true })
+    .setInputFiles({ name: 'wrong.gif', mimeType: 'image/gif', buffer: png })
   await expect(page.getByText('JPG, PNG 이미지만 등록할 수 있어요.')).toBeVisible()
   expect(count).toBe(0)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -154,10 +192,13 @@ test('입력·옵션 중복·파일 오류를 서버 호출 전에 안내한다'
 
 test('서버 입력 거절은 수정 가능하고 키 충돌은 기존 요청을 보존한다', async ({ page }) => {
   const keys: string[] = []
-  await setup(page, async route => {
+  await setup(page, async (route) => {
     keys.push(route.request().headers()['x-idempotency-key'])
     return keys.length === 1
-      ? route.fulfill({ status: 400, json: { code: 'INVALID_REQUEST', message: '입력값을 확인해 주세요.' } })
+      ? route.fulfill({
+          status: 400,
+          json: { code: 'INVALID_REQUEST', message: '입력값을 확인해 주세요.' },
+        })
       : route.fulfill({ status: 409, json: { code: 'CONFLICT', message: '다른 등록 내용' } })
   })
   await fill(page)
@@ -174,21 +215,44 @@ test('서버 입력 거절은 수정 가능하고 키 충돌은 기존 요청을
 })
 
 test('기존 상품의 이미지·기본정보·가격·재고·판매 상태 수정을 유지한다', async ({ page }) => {
-  let price = 1200; let stock = 7; let status = 'READY'; let uploads = 0; let name = '기존 상품'
+  let price = 1200
+  let stock = 7
+  let status = 'READY'
+  let uploads = 0
+  let name = '기존 상품'
   const mutations: string[] = []
-  await setup(page, async () => { throw new Error('기존 상품 수정에서 통합 생성 호출 금지') })
-  await page.route('**/api/commercecore/**', async route => {
+  await setup(page, async () => {
+    throw new Error('기존 상품 수정에서 통합 생성 호출 금지')
+  })
+  await page.route('**/api/commercecore/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     const method = route.request().method()
     const json = (data: unknown) => route.fulfill({ json: { success: true, data } })
     if (method !== 'GET') mutations.push(path)
-    if (path.endsWith('/seller/product-images')) { uploads++; return json({ imageId: 10 }) }
-    if (path.endsWith('/seller/products/42')) {
-      if (method === 'PATCH') { name = route.request().postDataJSON().name; return route.fulfill({ status: 204 }) }
-      return json({ productId: 42, name, description: '설명', mainImageUrl: '/image', version: 1, salesStatus: status, price, available: stock })
+    if (path.endsWith('/seller/product-images')) {
+      uploads++
+      return json({ imageId: 10 })
     }
-    if (path.endsWith('/orders/checkout')) return json({ productId: 42, salesId: 81, unitPrice: price, salesStatus: status })
-    if (method === 'GET' && path.endsWith('/sales/81/stock')) return json({ available: stock, reserved: 0 })
+    if (path.endsWith('/seller/products/42')) {
+      if (method === 'PATCH') {
+        name = route.request().postDataJSON().name
+        return route.fulfill({ status: 204 })
+      }
+      return json({
+        productId: 42,
+        name,
+        description: '설명',
+        mainImageUrl: '/image',
+        version: 1,
+        salesStatus: status,
+        price,
+        available: stock,
+      })
+    }
+    if (path.endsWith('/orders/checkout'))
+      return json({ productId: 42, salesId: 81, unitPrice: price, salesStatus: status })
+    if (method === 'GET' && path.endsWith('/sales/81/stock'))
+      return json({ available: stock, reserved: 0 })
     if (method === 'PATCH') {
       const body = route.request().postDataJSON()
       if (path.endsWith('/price')) price = body.price
@@ -210,7 +274,9 @@ test('기존 상품의 이미지·기본정보·가격·재고·판매 상태 �
   await page.getByLabel(/^판매 가격\(원\)/).fill('1500')
   await page.getByRole('button', { name: '가격 변경', exact: true }).click()
   // 입력값은 저장 전부터 1500이다. 서버 재조회로 현재 가격이 반영된 뒤 다음 편집을 시작한다.
-  await expect(page.getByRole('region', { name: '판매 설정', exact: true })).toContainText('현재 1,500원')
+  await expect(page.getByRole('region', { name: '판매 설정', exact: true })).toContainText(
+    '현재 1,500원',
+  )
   await page.getByLabel(/^재고 증감량/).fill('2')
   await page.getByRole('button', { name: '재고 수정', exact: true }).click()
   await expect(page.getByText('재고를 수정했어요.', { exact: true })).toBeVisible()
@@ -223,22 +289,28 @@ test('기존 상품의 이미지·기본정보·가격·재고·판매 상태 �
   await page.getByRole('button', { name: '공개 재개', exact: true }).click()
   await expect(page.getByRole('button', { name: '비공개로 전환', exact: true })).toBeEnabled()
   expect(status).toBe('ON_SALE')
-  expect(mutations.some(path => path.endsWith('/registrations'))).toBe(false)
+  expect(mutations.some((path) => path.endsWith('/registrations'))).toBe(false)
 })
 
 for (const failure of ['서버 실패', '잘못된 성공 응답']) {
   test(`${failure} 뒤에도 새 키 없이 동일 요청으로 복구한다`, async ({ page }) => {
     const keys: string[] = []
-    await setup(page, async route => {
+    await setup(page, async (route) => {
       keys.push(route.request().headers()['x-idempotency-key'])
-      if (keys.length === 1) return failure === '서버 실패'
-        ? route.fulfill({ status: 500, json: { message: '저장 결과를 확인하지 못했어요.' } })
-        : route.fulfill({ status: 201, json: { success: true, data: { productId: 42 } } })
-      return route.fulfill({ status: 201, json: { success: true, data: { ...result, skus: [result.skus[0]] } } })
+      if (keys.length === 1)
+        return failure === '서버 실패'
+          ? route.fulfill({ status: 500, json: { message: '저장 결과를 확인하지 못했어요.' } })
+          : route.fulfill({ status: 201, json: { success: true, data: { productId: 42 } } })
+      return route.fulfill({
+        status: 201,
+        json: { success: true, data: { ...result, skus: [result.skus[0]] } },
+      })
     })
     await fill(page, false)
     await page.getByLabel('초기 재고 1(개)', { exact: true }).press('Enter')
-    await expect(page.getByRole('button', { name: '같은 요청으로 재시도', exact: true })).toBeEnabled()
+    await expect(
+      page.getByRole('button', { name: '같은 요청으로 재시도', exact: true }),
+    ).toBeEnabled()
     await page.getByRole('button', { name: '같은 요청으로 재시도', exact: true }).click()
     await expect(page.getByRole('heading', { name: '상품 등록 완료', exact: true })).toBeVisible()
     expect(keys).toHaveLength(2)

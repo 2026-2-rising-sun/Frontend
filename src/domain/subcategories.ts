@@ -47,6 +47,9 @@ export const SUBCATEGORIES: Partial<Record<ProductCategory, { value: string; lab
   ],
 }
 
-export const subcategoriesOf = (category: ProductCategory | null | undefined) => (category && SUBCATEGORIES[category]) || []
-export const subcategoryLabel = (category: ProductCategory | null | undefined, value: string | null | undefined) =>
-  subcategoriesOf(category).find(item => item.value === value)?.label ?? null
+export const subcategoriesOf = (category: ProductCategory | null | undefined) =>
+  (category && SUBCATEGORIES[category]) || []
+export const subcategoryLabel = (
+  category: ProductCategory | null | undefined,
+  value: string | null | undefined,
+) => subcategoriesOf(category).find((item) => item.value === value)?.label ?? null

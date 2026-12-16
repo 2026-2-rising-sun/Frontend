@@ -38,11 +38,11 @@ async function openSheet(
     buyer?: { email: string; password: string }
   } = {},
 ) {
-  const buyer = options.buyer ?? await signUpBuyer(request)
+  const buyer = options.buyer ?? (await signUpBuyer(request))
   const headers = await bearer(request, buyer.email, buyer.password)
   const approvals: Request[] = []
   const checkouts: Request[] = []
-  page.on('request', r => {
+  page.on('request', (r) => {
     if (isPath(r, 'POST', '/payment/approval')) approvals.push(r)
     if (isPath(r, 'POST', '/payment/checkouts')) checkouts.push(r)
   })
@@ -62,7 +62,7 @@ async function openSheet(
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')
   await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  const created = page.waitForResponse(r => isPath(r.request(), 'POST', '/order-sheets'))
+  const created = page.waitForResponse((r) => isPath(r.request(), 'POST', '/order-sheets'))
   await page.getByRole('button', { name: '결제하기', exact: true }).click()
   const result = await created
   expect(result.status()).toBe(201)
@@ -70,10 +70,9 @@ async function openSheet(
   await expect(page).toHaveURL(new RegExp(`/order-sheets/${view.order.orderNumber}$`))
   const number: string = view.order.orderNumber
   const server = async (): Promise<SheetPayment> => {
-    const response = await request.get(
-      `${core}/order-sheets/${encodeURIComponent(number)}`,
-      { headers },
-    )
+    const response = await request.get(`${core}/order-sheets/${encodeURIComponent(number)}`, {
+      headers,
+    })
     expect(response.status()).toBe(200)
     const body = await response.json()
     return (body.data ?? body).payment // 주문서 API는 envelope 없이 응답한다
@@ -83,19 +82,25 @@ async function openSheet(
 const authenticate = (page: Page) =>
   page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
 const approvalResponse = (page: Page) =>
-  page.waitForResponse(r => isPath(r.request(), 'POST', '/payment/approval'))
+  page.waitForResponse((r) => isPath(r.request(), 'POST', '/payment/approval'))
 const savedApprovalKeys = (page: Page, number: string) =>
   page.evaluate(
-    n => Object.keys(sessionStorage).filter(
-      k => k.endsWith(`:${n}:approval`) || k.endsWith(`:sheet-approval:${n}`),
-    ),
+    (n) =>
+      Object.keys(sessionStorage).filter(
+        (k) => k.endsWith(`:${n}:approval`) || k.endsWith(`:sheet-approval:${n}`),
+      ),
     number,
   )
 
-test('상품 상세 → 바로 구매 주문서 → 결제 인증 → 완료 화면 → 주문 상세', async ({ page, request }) => {
+test('상품 상세 → 바로 구매 주문서 → 결제 인증 → 완료 화면 → 주문 상세', async ({
+  page,
+  request,
+}) => {
   const sheet = await openSheet(page, request, { fromDetail: true })
   await authenticate(page)
-  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   await expect(page).toHaveURL(new RegExp(`/order-sheets/${sheet.number}\\?completed=1$`))
   // 완료 화면은 큰 제목이 상태를 말하므로 상태 줄이 없다.
   await expect(page.getByText('결제가 완료되었어요', { exact: true })).toHaveCount(0)
@@ -114,15 +119,20 @@ test('상품 상세 → 바로 구매 주문서 → 결제 인증 → 완료 화
   await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
   await expect(page.getByText('결제가 완료되었어요', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '주문 상품 1개' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '재구매', exact: true }))
-    .toHaveAttribute('href', `/products/${productId()}`)
+  await expect(page.getByRole('link', { name: '재구매', exact: true })).toHaveAttribute(
+    'href',
+    `/products/${productId()}`,
+  )
   const footer = page.locator('footer').filter({ hasText: '주문번호' })
   await expect(footer).toContainText(sheet.number)
   await expect(page.getByRole('button', { name: /복사/ })).toHaveCount(0)
   expect(sheet.approvals).toHaveLength(1)
 })
 
-test('쿠폰 적용 주문서는 할인 후 금액으로 결제창·승인을 보내고 PAID가 된다', async ({ page, request }) => {
+test('쿠폰 적용 주문서는 할인 후 금액으로 결제창·승인을 보내고 PAID가 된다', async ({
+  page,
+  request,
+}) => {
   const seller = await bearer(request, 'seller@local.test', 'seller')
   const now = Date.now()
   const coupon = await request.post(`${core}/seller/coupons`, {
@@ -152,10 +162,12 @@ test('쿠폰 적용 주문서는 할인 후 금액으로 결제창·승인을 �
     discountAmount: 1000,
     payableAmount: order.totalAmount - 1000,
   })
-  const checkout = page.waitForResponse(r => isPath(r.request(), 'POST', '/payment/checkouts'))
+  const checkout = page.waitForResponse((r) => isPath(r.request(), 'POST', '/payment/checkouts'))
   await authenticate(page)
   expect((await (await checkout).json()).amount).toBe(order.payableAmount)
-  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   expect(sheet.approvals[0].postDataJSON().amount).toBe(order.payableAmount)
   expect(await sheet.server()).toMatchObject({
     orderStatus: 'PAID',
@@ -164,7 +176,10 @@ test('쿠폰 적용 주문서는 할인 후 금액으로 결제창·승인을 �
   })
 })
 
-test('카드 거절은 인증 결과를 지우고, 새 결제창·새 승인 키로 다시 결제하면 PAID가 된다', async ({ page, request }) => {
+test('카드 거절은 인증 결과를 지우고, 새 결제창·새 승인 키로 다시 결제하면 PAID가 된다', async ({
+  page,
+  request,
+}) => {
   const sheet = await openSheet(page, request, { paymentKeyPrefix: 'pk-decline' })
   const first = approvalResponse(page)
   await authenticate(page)
@@ -174,7 +189,9 @@ test('카드 거절은 인증 결과를 지우고, 새 결제창·새 승인 키
     pgOrderId: null,
     pgProvider: null,
   })
-  const declinedTitle = page.getByText('카드 승인이 거절됐어요. 다시 결제해 주세요.', { exact: true })
+  const declinedTitle = page.getByText('카드 승인이 거절됐어요. 다시 결제해 주세요.', {
+    exact: true,
+  })
   await expect(declinedTitle).toBeVisible()
   await expect(page.getByRole('button', { name: '같은 인증 결과로 승인 다시 확인' })).toHaveCount(0)
   expect(await savedApprovalKeys(page, sheet.number)).toEqual([])
@@ -187,7 +204,9 @@ test('카드 거절은 인증 결과를 지우고, 새 결제창·새 승인 키
   await page.unroute(authDouble)
   await installAuthenticationDouble(page)
   await authenticate(page)
-  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   expect(await sheet.server()).toMatchObject({ orderStatus: 'PAID', paymentStatus: 'APPROVED' })
   expect(sheet.approvals).toHaveLength(2)
   expect(sheet.checkouts).toHaveLength(2)
@@ -199,7 +218,9 @@ test('카드 거절은 인증 결과를 지우고, 새 결제창·새 승인 키
 test('결제 인증을 취소하면 승인 요청 없이 PENDING으로 남는다', async ({ page, request }) => {
   const sheet = await openSheet(page, request, { outcome: 'cancelled' })
   await authenticate(page)
-  await expect(page.getByText('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.')).toBeVisible()
+  await expect(
+    page.getByText('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.'),
+  ).toBeVisible()
   await expect(page.getByText('결제 인증을 진행해 주세요', { exact: true })).toBeVisible()
   expect(sheet.approvals).toHaveLength(0)
   expect((await sheet.server()).orderStatus).toBe('PENDING')
@@ -224,13 +245,18 @@ for (const prefix of ['pk-slow', 'pk-5xx']) {
     expect(accepted.status()).toBe(202)
     expect((await accepted.json()).orderStatus).toBe('PROCESSING')
     await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
-    await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 60000 })
+    await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+      timeout: 60000,
+    })
     expect(await sheet.server()).toMatchObject({ orderStatus: 'PAID', paymentStatus: 'APPROVED' })
     expect(sheet.approvals).toHaveLength(1)
   })
 }
 
-test('pk-mismatch: 금액이 다르게 승인되면 서버 최종 상태와 같은 문구를 보여 준다', async ({ page, request }) => {
+test('pk-mismatch: 금액이 다르게 승인되면 서버 최종 상태와 같은 문구를 보여 준다', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120000)
   const sheet = await openSheet(page, request, { paymentKeyPrefix: 'pk-mismatch' })
   await authenticate(page)
@@ -239,12 +265,9 @@ test('pk-mismatch: 금액이 다르게 승인되면 서버 최종 상태와 같�
     .poll(
       async () => {
         final = await sheet.server()
-        return [
-          'PENDING',
-          'PROCESSING',
-          'CANCEL_PENDING',
-          'COMPENSATION_PENDING',
-        ].includes(final.orderStatus)
+        return ['PENDING', 'PROCESSING', 'CANCEL_PENDING', 'COMPENSATION_PENDING'].includes(
+          final.orderStatus,
+        )
       },
       { timeout: 60000 },
     )

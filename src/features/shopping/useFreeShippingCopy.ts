@@ -3,7 +3,11 @@ import { trackCopyClick, trackCopyImpression, visitorId } from '../../analytics'
 import { useApi } from '../../app/apiContext'
 import type { CopyGroup, ExperimentsPort } from '../../domain/experiments'
 import { useSession } from '../auth/useSession'
-import { FREE_SHIPPING_EXPERIMENT, createAssignmentCache, freeShippingLabel } from './copyExperiment'
+import {
+  FREE_SHIPPING_EXPERIMENT,
+  createAssignmentCache,
+  freeShippingLabel,
+} from './copyExperiment'
 
 const VISIBLE_RATIO = 0.5
 const VISIBLE_MS = 1000
@@ -15,13 +19,20 @@ function useFreeShippingGroup(): CopyGroup | undefined {
   const { experiments } = useApi()
   const session = useSession()
   let cache = caches.get(experiments)
-  if (!cache) { cache = createAssignmentCache(experiments, experimentKey); caches.set(experiments, cache) }
+  if (!cache) {
+    cache = createAssignmentCache(experiments, experimentKey)
+    caches.set(experiments, cache)
+  }
   const person = session ? `member:${session.memberId}` : 'visitor'
   const [result, setResult] = useState<{ person: string; group: CopyGroup | undefined }>()
   useEffect(() => {
     let alive = true
-    void cache.get(person, visitorId).then(group => { if (alive) setResult({ person, group }) })
-    return () => { alive = false }
+    void cache.get(person, visitorId).then((group) => {
+      if (alive) setResult({ person, group })
+    })
+    return () => {
+      alive = false
+    }
   }, [cache, person])
   return result?.person === person ? result.group : cache.peek(person)
 }
@@ -38,12 +49,22 @@ export function useFreeShippingCopy(productId: string, shown: boolean) {
   useEffect(() => {
     if (!tracked || !element || typeof IntersectionObserver === 'undefined') return
     let timer: ReturnType<typeof setTimeout> | undefined
-    const observer = new IntersectionObserver(([entry]) => {
-      clearTimeout(timer)
-      if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO) timer = setTimeout(() => trackCopyImpression(experimentKey, tracked, copyId, productId), VISIBLE_MS)
-    }, { threshold: VISIBLE_RATIO })
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(timer)
+        if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO)
+          timer = setTimeout(
+            () => trackCopyImpression(experimentKey, tracked, copyId, productId),
+            VISIBLE_MS,
+          )
+      },
+      { threshold: VISIBLE_RATIO },
+    )
     observer.observe(element)
-    return () => { clearTimeout(timer); observer.disconnect() }
+    return () => {
+      clearTimeout(timer)
+      observer.disconnect()
+    }
   }, [element, tracked, productId])
   return {
     label: freeShippingLabel(group),

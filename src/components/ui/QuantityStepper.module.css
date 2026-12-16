@@ -19,8 +19,13 @@
   cursor: pointer;
 }
 
-.button:hover:not(:disabled) { background: var(--bg-muted); }
-.button:disabled { color: var(--text-disabled); cursor: not-allowed; }
+.button:hover:not(:disabled) {
+  background: var(--bg-muted);
+}
+.button:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
 
 .value {
   min-width: 52px;

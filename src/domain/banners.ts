@@ -1,7 +1,8 @@
 /** 홈 배너 자리. 화면 위에서부터의 순서다. */
 export const BANNER_SLOTS = ['HOME_HERO', 'HOME_BRAND_TOP', 'HOME_BRAND_BOTTOM'] as const
-export type BannerSlot = typeof BANNER_SLOTS[number]
-export const isBannerSlot = (value: unknown): value is BannerSlot => BANNER_SLOTS.includes(value as BannerSlot)
+export type BannerSlot = (typeof BANNER_SLOTS)[number]
+export const isBannerSlot = (value: unknown): value is BannerSlot =>
+  BANNER_SLOTS.includes(value as BannerSlot)
 
 /**
  * 홈 배너. 카탈로그가 게시 기간 안의 배너를 자리마다 준다.

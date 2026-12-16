@@ -27,7 +27,7 @@ export function mock2Authentication(memberId: () => string | undefined): Payment
       dialog.append(title, body, actions)
       document.body.append(dialog)
       dialog.showModal()
-      return new Promise(resolve => {
+      return new Promise((resolve) => {
         const cancel = () => {
           input.signal?.removeEventListener('abort', cancel)
           dialog.remove()
@@ -35,7 +35,7 @@ export function mock2Authentication(memberId: () => string | undefined): Payment
         }
         input.signal?.addEventListener('abort', cancel, { once: true })
         close.onclick = cancel
-        dialog.oncancel = event => {
+        dialog.oncancel = (event) => {
           event.preventDefault()
           if (!pay.disabled) cancel()
         }

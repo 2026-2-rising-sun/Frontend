@@ -1,6 +1,14 @@
-.root { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
 
-.label { font: 500 12px/16px var(--font-sans); color: var(--text-secondary); }
+.label {
+  font: 500 12px/16px var(--font-sans);
+  color: var(--text-secondary);
+}
 
 .field {
   display: flex;
@@ -29,12 +37,30 @@
   color: var(--text-primary);
 }
 
-.input::placeholder { color: var(--text-tertiary); }
+.input::placeholder {
+  color: var(--text-tertiary);
+}
 
-.field:has(.input:disabled) { background: var(--disabled-bg); border-color: var(--border-default); }
-.input:disabled { color: var(--text-disabled); }
+.field:has(.input:disabled) {
+  background: var(--disabled-bg);
+  border-color: var(--border-default);
+}
+.input:disabled {
+  color: var(--text-disabled);
+}
 
-.error { border-color: var(--danger-border); }
-.errorIcon { color: var(--danger-default); flex: none; }
-.helper { font: 400 12px/18px var(--font-sans); color: var(--text-tertiary); }
-.errorText { font: 400 12px/18px var(--font-sans); color: var(--danger-text); }
+.error {
+  border-color: var(--danger-border);
+}
+.errorIcon {
+  color: var(--danger-default);
+  flex: none;
+}
+.helper {
+  font: 400 12px/18px var(--font-sans);
+  color: var(--text-tertiary);
+}
+.errorText {
+  font: 400 12px/18px var(--font-sans);
+  color: var(--danger-text);
+}

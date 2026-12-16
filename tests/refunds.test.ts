@@ -5,9 +5,23 @@ import type { HttpClient } from '../src/api/http/client'
 import { refundPending } from '../src/domain/refunds'
 
 const refund: RefundDto = {
-  id: 51, paymentGroupNumber: 'PG-1', refundAmount: 1900, cumulativeRefundAmount: 0,
-  status: 'PROCESSING', requestedAt: '2026-10-16T00:00:00Z', resolvedAt: null,
-  targets: [{ cartItemId: null, orderId: 301, productId: 1, productName: '상품', quantity: 2, refundAmount: 1900 }],
+  id: 51,
+  paymentGroupNumber: 'PG-1',
+  refundAmount: 1900,
+  cumulativeRefundAmount: 0,
+  status: 'PROCESSING',
+  requestedAt: '2026-10-16T00:00:00Z',
+  resolvedAt: null,
+  targets: [
+    {
+      cartItemId: null,
+      orderId: 301,
+      productId: 1,
+      productName: '상품',
+      quantity: 2,
+      refundAmount: 1900,
+    },
+  ],
   recovery: { retryCount: 0, retryExhausted: false, nextActionAt: '2026-10-16T00:00:00Z' },
 }
 
@@ -34,7 +48,12 @@ test('구매자 목록은 결제 묶음 번호를 인코딩하고 식별자를 �
   }) as HttpClient)
   const [mapped] = await api.list('PG/1')
   assert.equal(mapped.id, '51')
-  assert.deepEqual(mapped.targets[0], { ...refund.targets[0], cartItemId: '101', orderId: '301', productId: '1' })
+  assert.deepEqual(mapped.targets[0], {
+    ...refund.targets[0],
+    cartItemId: '101',
+    orderId: '301',
+    productId: '1',
+  })
   assert.equal(mapped.paymentGroupNumber, 'PG-1')
 })
 
@@ -59,7 +78,26 @@ test('판매자 목록·상세는 판매자 전용 계약과 페이지를 사용
 test('선택 환불 대상은 식별자와 불가 이유를 유지한다', async () => {
   const api = createRefunds((async (path: string) => {
     assert.equal(path, '/commercecore/v1/payment-groups/PG%2F1/refundable-targets')
-    return [{ orderId: 301, cartItemId: 101, productName: '선택 상품', quantity: 2, refundAmount: 900, refundable: true, unavailableReason: null }, { orderId: 302, cartItemId: null, productName: '직접 주문', quantity: 1, refundAmount: 500, refundable: false, unavailableReason: 'CART_ITEM_UNAVAILABLE' }]
+    return [
+      {
+        orderId: 301,
+        cartItemId: 101,
+        productName: '선택 상품',
+        quantity: 2,
+        refundAmount: 900,
+        refundable: true,
+        unavailableReason: null,
+      },
+      {
+        orderId: 302,
+        cartItemId: null,
+        productName: '직접 주문',
+        quantity: 1,
+        refundAmount: 500,
+        refundable: false,
+        unavailableReason: 'CART_ITEM_UNAVAILABLE',
+      },
+    ]
   }) as HttpClient)
   const targets = await api.targets('PG/1')
   assert.equal(targets[0].cartItemId, '101')
@@ -82,11 +120,16 @@ test('수량 환불은 orderId·quantity 본문과 멱등성 키를 보내고 �
     (await api.requestItems('PG-1', [{ orderId: '301', quantity: 1 }], 'item-key')).id,
     '51',
   )
-  const blocked = createRefunds((async () => { throw new Error('서버 호출 금지') }) as HttpClient)
+  const blocked = createRefunds((async () => {
+    throw new Error('서버 호출 금지')
+  }) as HttpClient)
   for (const items of [
     [],
     [{ orderId: '301', quantity: 0 }],
-    [{ orderId: '301', quantity: 1 }, { orderId: '301', quantity: 2 }],
+    [
+      { orderId: '301', quantity: 1 },
+      { orderId: '301', quantity: 2 },
+    ],
     [{ orderId: 'x', quantity: 1 }],
     [{ orderId: '301', quantity: 1.5 }],
   ]) {

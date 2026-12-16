@@ -2,7 +2,7 @@ import type { Product } from './types'
 
 /** 배너 바탕색. 서버가 모르는 값을 주면 기본색을 쓴다. */
 export const EXHIBITION_TONES = ['lavender', 'sky', 'blush', 'mint', 'slate', 'peach'] as const
-export type ExhibitionTone = typeof EXHIBITION_TONES[number]
+export type ExhibitionTone = (typeof EXHIBITION_TONES)[number]
 
 /**
  * 기획전 목록의 분류 칸. 상단바 대표 분류보다 잘게 나눈 기획전 전용 분류다.
@@ -29,8 +29,10 @@ export const EXHIBITION_CATEGORIES = [
   { value: 'men', label: '남성패션' },
   { value: 'fashion-goods', label: '신발/가방/잡화' },
 ] as const
-export type ExhibitionCategory = typeof EXHIBITION_CATEGORIES[number]['value']
-export const isExhibitionCategory = (value: string | null | undefined): value is ExhibitionCategory => EXHIBITION_CATEGORIES.some(category => category.value === value)
+export type ExhibitionCategory = (typeof EXHIBITION_CATEGORIES)[number]['value']
+export const isExhibitionCategory = (
+  value: string | null | undefined,
+): value is ExhibitionCategory => EXHIBITION_CATEGORIES.some((category) => category.value === value)
 
 /**
  * 테마 기획전. 운영자가 주제를 정하고 상품을 골라 기간 동안 묶어 보여 준다. 카탈로그가 관리한다.
@@ -53,8 +55,13 @@ export interface ExhibitionSummary {
   previewProducts: Product[]
 }
 
-export interface ExhibitionSection { title: string; products: Product[] }
-export interface Exhibition extends ExhibitionSummary { sections: ExhibitionSection[] }
+export interface ExhibitionSection {
+  title: string
+  products: Product[]
+}
+export interface Exhibition extends ExhibitionSummary {
+  sections: ExhibitionSection[]
+}
 
 export type ExhibitionState = 'UPCOMING' | 'ACTIVE' | 'ENDED'
 export function exhibitionState(exhibition: ExhibitionSummary, now: number): ExhibitionState {

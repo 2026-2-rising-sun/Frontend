@@ -38,8 +38,14 @@ test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서�
     order('OI-2', null, 'PAID'),
     order('OI-3', 'PG-A', 'PAID'),
   ])
-  assert.deepEqual(groups.map(group => group.key), ['PG-A', 'OI-2'])
-  assert.deepEqual(groups[0].orders.map(item => item.orderNumber), ['OI-1', 'OI-3'])
+  assert.deepEqual(
+    groups.map((group) => group.key),
+    ['PG-A', 'OI-2'],
+  )
+  assert.deepEqual(
+    groups[0].orders.map((item) => item.orderNumber),
+    ['OI-1', 'OI-3'],
+  )
   assert.equal(groups[0].groupNumber, 'PG-A')
   assert.equal(groups[1].groupNumber, null)
   assert.equal(groups[0].path, '/order-sheets/PG-A')
@@ -48,10 +54,13 @@ test('같은 주문서 번호는 카드 한 장으로 묶고 첫 등장 순서�
 
 test('모든 상품 주문이 실패·취소일 때만 closed, 확정 환불이 하나라도 있으면 refunded', () => {
   const [failed, mixed, refunded, partial] = groupOrders([
-    order('OI-1', 'PG-F', 'FAILED'), order('OI-2', 'PG-F', 'CANCELED'),
-    order('OI-3', 'PG-M', 'CANCELED'), order('OI-4', 'PG-M', 'PAID'),
+    order('OI-1', 'PG-F', 'FAILED'),
+    order('OI-2', 'PG-F', 'CANCELED'),
+    order('OI-3', 'PG-M', 'CANCELED'),
+    order('OI-4', 'PG-M', 'PAID'),
     order('OI-5', 'PG-R', 'REFUNDED'),
-    order('OI-6', 'PG-P', 'PAID'), order('OI-7', 'PG-P', 'PARTIALLY_REFUNDED'),
+    order('OI-6', 'PG-P', 'PAID'),
+    order('OI-7', 'PG-P', 'PARTIALLY_REFUNDED'),
   ])
   assert.deepEqual(
     [failed.closed, mixed.closed, refunded.closed, partial.closed],
@@ -82,10 +91,10 @@ test('상품행 버튼 7개 규칙과 취소·환불 내역 분기', () => {
   }
   // 2. 환불 완료, 취소·환불 내역의 부분 환불(남은 수량이 있어도)
   assert.deepEqual(itemActions({ status: 'REFUNDED' }), ['refundDetail', 'rebuy'])
-  assert.deepEqual(
-    itemActions({ status: 'PARTIALLY_REFUNDED' }, target({}), false, true),
-    ['refundDetail', 'rebuy'],
-  )
+  assert.deepEqual(itemActions({ status: 'PARTIALLY_REFUNDED' }, target({}), false, true), [
+    'refundDetail',
+    'rebuy',
+  ])
   // 3. 결제 전
   for (const status of [
     'PENDING_PAYMENT',
@@ -102,10 +111,10 @@ test('상품행 버튼 7개 규칙과 취소·환불 내역 분기', () => {
     ['refund', 'rebuy'],
   )
   // 5. 환불 이력·부분 환불·이미 요청
-  assert.deepEqual(
-    itemActions({ status: 'PAID' }, target({ refundableQuantity: 0 }), true),
-    ['refundDetail', 'rebuy'],
-  )
+  assert.deepEqual(itemActions({ status: 'PAID' }, target({ refundableQuantity: 0 }), true), [
+    'refundDetail',
+    'rebuy',
+  ])
   assert.deepEqual(
     itemActions(
       { status: 'PARTIALLY_REFUNDED' },
@@ -258,7 +267,10 @@ test('쿠폰 안내 문구는 쿠폰 사용 여부·선택·쿠폰 상태에 맞
   assert.equal(couponRefundNote(true, false), '이번 환불로는 쿠폰이 돌아오지 않아요.')
   assert.equal(couponReturnNote('PAID', 'C1', 'AVAILABLE'), null)
   assert.equal(couponReturnNote('REFUNDED', null, undefined), null)
-  assert.equal(couponReturnNote('REFUNDED', 'C1', 'AVAILABLE'), '사용한 쿠폰이 쿠폰함으로 돌아왔어요.')
+  assert.equal(
+    couponReturnNote('REFUNDED', 'C1', 'AVAILABLE'),
+    '사용한 쿠폰이 쿠폰함으로 돌아왔어요.',
+  )
   assert.equal(
     couponReturnNote('REFUNDED', 'C1', 'EXPIRED'),
     '사용한 쿠폰이 쿠폰함으로 돌아왔어요. 유효기간이 지나 다시 쓸 수는 없어요.',
@@ -273,4 +285,3 @@ test('주문 날짜는 한국 시간 yy.mm.dd(요일)로 보인다', () => {
   assert.equal(formatOrderDate('2026-12-14T03:00:00Z'), '26.12.14(월)')
   assert.equal(formatOrderDate('2026-12-12T16:30:00Z'), '26.12.13(일)')
 })
-

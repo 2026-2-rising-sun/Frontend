@@ -9,9 +9,9 @@ export function useOrderCoupon(couponId: string | null) {
     () =>
       couponId
         ? api.coupons.mine().then(
-          list => list.find(coupon => coupon.couponId === couponId),
-          () => undefined,
-        )
+            (list) => list.find((coupon) => coupon.couponId === couponId),
+            () => undefined,
+          )
         : Promise.resolve(undefined),
     [api, couponId],
   )

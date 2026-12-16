@@ -23,7 +23,13 @@ interface ProductPicksDialogProps {
 }
 
 /** 홈 추천 칸의 "더보기" 창. 상품 카드를 4열(모바일 2열)로 보여 주고 X, Esc, 바깥 클릭으로 닫는다. */
-export function ProductPicksDialog({ title, load, emptyTitle, emptyMessage, onClose }: ProductPicksDialogProps) {
+export function ProductPicksDialog({
+  title,
+  load,
+  emptyTitle,
+  emptyMessage,
+  onClose,
+}: ProductPicksDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   // 창을 연 동안 한 번만 불러온다. load 는 부모가 렌더링마다 새로 만들 수 있어 의존성에 넣지 않는다.
   const loadRef = useRef(load)
@@ -34,23 +40,66 @@ export function ProductPicksDialog({ title, load, emptyTitle, emptyMessage, onCl
     if (node && !node.open) node.showModal()
   }, [])
 
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby="product-picks-title" onClose={onClose} onClick={event => { if (event.target === dialog.current) onClose() }}>
-    <div className={styles.head}>
-      <h2 id="product-picks-title" className={styles.title}>{title}</h2>
-      <button type="button" className={styles.close} aria-label="닫기" onClick={onClose}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-      </button>
-    </div>
-    <div className={styles.body}>
-      <AsyncView state={items} skeleton={<div className={styles.grid}>{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={260} radius={8} />)}</div>}
-        isEmpty={data => !data.length} emptyTitle={emptyTitle} emptyMessage={emptyMessage}>
-        {data => <ul className={styles.grid}>
-          {data.map(({ product, tag, strong }, index) => <li key={`${index}-${product.id}`} className={styles.item}>
-            {tag && <span className={[styles.tag, strong && styles.strong].filter(Boolean).join(' ')}>{tag}</span>}
-            <ProductCard product={product} />
-          </li>)}
-        </ul>}
-      </AsyncView>
-    </div>
-  </dialog>
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-labelledby="product-picks-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialog.current) onClose()
+      }}
+    >
+      <div className={styles.head}>
+        <h2 id="product-picks-title" className={styles.title}>
+          {title}
+        </h2>
+        <button type="button" className={styles.close} aria-label="닫기" onClick={onClose}>
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </button>
+      </div>
+      <div className={styles.body}>
+        <AsyncView
+          state={items}
+          skeleton={
+            <div className={styles.grid}>
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} height={260} radius={8} />
+              ))}
+            </div>
+          }
+          isEmpty={(data) => !data.length}
+          emptyTitle={emptyTitle}
+          emptyMessage={emptyMessage}
+        >
+          {(data) => (
+            <ul className={styles.grid}>
+              {data.map(({ product, tag, strong }, index) => (
+                <li key={`${index}-${product.id}`} className={styles.item}>
+                  {tag && (
+                    <span
+                      className={[styles.tag, strong && styles.strong].filter(Boolean).join(' ')}
+                    >
+                      {tag}
+                    </span>
+                  )}
+                  <ProductCard product={product} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </AsyncView>
+      </div>
+    </dialog>
+  )
 }

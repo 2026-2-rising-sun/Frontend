@@ -10,7 +10,12 @@ interface OrderSummaryProps {
 }
 
 /** Figma "Order Summary". 주문서에서 주문 당시 상품명·단가·수량·금액을 보여준다. */
-export function OrderSummary({ productName, unitPrice, quantity, imageUrl = null }: OrderSummaryProps) {
+export function OrderSummary({
+  productName,
+  unitPrice,
+  quantity,
+  imageUrl = null,
+}: OrderSummaryProps) {
   return (
     <div className={styles.root}>
       <div className={styles.product}>

@@ -54,34 +54,41 @@ async function paidSheet(
   await login(page, buyer.email, buyer.password)
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
   await page.goto(`/checkout?productId=${productId()}&quantity=${quantity}`)
-  if (couponId) await page.getByRole('combobox', { name: '사용할 보유 쿠폰' }).selectOption(couponId)
+  if (couponId)
+    await page.getByRole('combobox', { name: '사용할 보유 쿠폰' }).selectOption(couponId)
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')
   await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  const created = page.waitForResponse(r =>
-    r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/order-sheets'),
+  const created = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/order-sheets'),
   )
   await page.getByRole('button', { name: '결제하기', exact: true }).click()
   const view = await (await created).json()
   const number: string = view.order.orderNumber
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
-  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   await page.getByRole('link', { name: '주문 상세 보기', exact: true }).click()
   await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
   const sheet = async () =>
-    (await (await request.get(`${core}/order-sheets/${number}`, { headers })).json())
+    await (await request.get(`${core}/order-sheets/${number}`, { headers })).json()
   return { number, view, headers, couponId, sheet }
 }
 
 /** 환불 요청 펼침에서 확인까지 누르고, 환불 내역에 완료가 보일 때까지 기다린다. */
 async function requestRefund(page: Page, amount: string) {
-  await page.getByRole('region', { name: '환불 요청' })
+  await page
+    .getByRole('region', { name: '환불 요청' })
     .getByRole('button', { name: '환불 요청', exact: true })
     .click()
-  await expect(page.getByText(`선택한 상품 1개, 예상 ${amount}을 환불할까요? 확정된 환불은 되돌릴 수 없어요.`)).toBeVisible()
-  const posted = page.waitForResponse(r =>
-    r.request().method() === 'POST' &&
-    /\/payment-groups\/[^/]+\/refunds$/.test(new URL(r.url()).pathname),
+  await expect(
+    page.getByText(`선택한 상품 1개, 예상 ${amount}을 환불할까요? 확정된 환불은 되돌릴 수 없어요.`),
+  ).toBeVisible()
+  const posted = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      /\/payment-groups\/[^/]+\/refunds$/.test(new URL(r.url()).pathname),
   )
   await page.getByRole('button', { name: '환불 요청하기', exact: true }).click()
   const response = await posted
@@ -91,7 +98,10 @@ async function requestRefund(page: Page, amount: string) {
   return body.data ?? body
 }
 
-test('쿠폰 주문 2개 → 1개 환불(쿠폰 안 돌아옴) → 남은 1개 환불(쿠폰 복원), 환불 상세·취소·환불 내역', async ({ page, request }) => {
+test('쿠폰 주문 2개 → 1개 환불(쿠폰 안 돌아옴) → 남은 1개 환불(쿠폰 복원), 환불 상세·취소·환불 내역', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(180000)
   const order = await paidSheet(page, request, 2, 3000)
   expect(order.view.order).toMatchObject({ discountAmount: 3000, payableAmount: 56980 })
@@ -105,7 +115,9 @@ test('쿠폰 주문 2개 → 1개 환불(쿠폰 안 돌아옴) → 남은 1개 �
     new RegExp(`/order-sheets/${order.number}\\?refund=${item.orderItemId}$`),
   )
   const panel = page.getByRole('region', { name: '환불 요청' })
-  await expect(panel.getByText('결제 후 7일 이내에 요청할 수 있어요. 환불할 상품과 수량을 골라 주세요.')).toBeVisible()
+  await expect(
+    panel.getByText('결제 후 7일 이내에 요청할 수 있어요. 환불할 상품과 수량을 골라 주세요.'),
+  ).toBeVisible()
   await expect(panel.getByText('쿠폰 할인을 뺀, 실제 결제한 금액이 환불돼요.')).toBeVisible()
   await expect(panel.getByRole('checkbox')).toBeChecked()
   await expect(panel.getByText('56,980원').first()).toBeVisible()
@@ -119,7 +131,9 @@ test('쿠폰 주문 2개 → 1개 환불(쿠폰 안 돌아옴) → 남은 1개 �
   await expect(
     history.getByRole('article').filter({ hasText: '환불 완료' }).filter({ hasText: '29,990원' }),
   ).toBeVisible({ timeout: 60000 })
-  await expect(page.getByText('일부 금액이 환불되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText('일부 금액이 환불되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
   await expect(page.getByText('2개 (1개 환불)', { exact: true })).toBeVisible()
   expect((await order.sheet()).payment.orderStatus).toBe('PARTIALLY_REFUNDED')
 
@@ -139,30 +153,38 @@ test('쿠폰 주문 2개 → 1개 환불(쿠폰 안 돌아옴) → 남은 1개 �
   await expect(
     history.getByRole('article').filter({ hasText: '환불 완료' }).filter({ hasText: '26,990원' }),
   ).toBeVisible({ timeout: 60000 })
-  await expect(page.getByText('환불이 완료되었어요', { exact: true })).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText('사용한 쿠폰이 쿠폰함으로 돌아왔어요.', { exact: true }))
-    .toBeVisible({ timeout: 30000 })
-  await expect(page.getByRole('link', { name: '쿠폰함 보기', exact: true }))
-    .toHaveAttribute('href', '/coupons')
+  await expect(page.getByText('환불이 완료되었어요', { exact: true })).toBeVisible({
+    timeout: 30000,
+  })
+  await expect(page.getByText('사용한 쿠폰이 쿠폰함으로 돌아왔어요.', { exact: true })).toBeVisible(
+    { timeout: 30000 },
+  )
+  await expect(page.getByRole('link', { name: '쿠폰함 보기', exact: true })).toHaveAttribute(
+    'href',
+    '/coupons',
+  )
   expect((await order.sheet()).payment.orderStatus).toBe('REFUNDED')
   const coupons = await (
     await request.get(`${core}/me/coupons?page=0&size=20`, { headers: order.headers })
   ).json()
   const list = (coupons.data ?? coupons) as { couponId: string; status: string }[]
-  expect(list.find(coupon => coupon.couponId === order.couponId)?.status).toBe('AVAILABLE')
+  expect(list.find((coupon) => coupon.couponId === order.couponId)?.status).toBe('AVAILABLE')
 
   // 3. 환불 상세(첫 환불): 신청일·주문번호·환불 상품·금액, 내부 번호 없음
   await page.goto(`/payment-groups/${order.number}/refunds/${first.id}`)
   await expect(page.getByRole('heading', { name: '환불 상세', exact: true })).toBeVisible()
-  await expect(page.getByText(`${formatOrderDate(first.requestedAt)} 신청`, { exact: true }))
-    .toBeVisible()
+  await expect(
+    page.getByText(`${formatOrderDate(first.requestedAt)} 신청`, { exact: true }),
+  ).toBeVisible()
   await expect(page.getByText(order.number, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '환불 상품 1개' })).toBeVisible()
   await expect(page.getByText(item.productName, { exact: true })).toBeVisible()
   await expect(page.getByText('29,990원').first()).toBeVisible()
   await expect(page.getByText(/결제 묶음|환불 번호/)).toHaveCount(0)
-  await expect(page.getByRole('link', { name: '주문 상세', exact: true }))
-    .toHaveAttribute('href', `/order-sheets/${order.number}`)
+  await expect(page.getByRole('link', { name: '주문 상세', exact: true })).toHaveAttribute(
+    'href',
+    `/order-sheets/${order.number}`,
+  )
 
   // 4. 취소·환불 내역 "환불" 탭: 환불 완료 카드와 환불 상세
   await page.goto('/orders/claims?tab=refund')
@@ -182,7 +204,10 @@ test('결제 후 7일이 지난 주문은 "환불 가능 기간이 지났어요"
   await expect(page.getByRole('link', { name: '재구매', exact: true })).toBeVisible()
 })
 
-test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복 환불 409, 환불 뒤 재고 복원', async ({ page, request }) => {
+test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복 환불 409, 환불 뒤 재고 복원', async ({
+  page,
+  request,
+}) => {
   test.setTimeout(180000)
   const order = await paidSheet(page, request, 1)
   const item = order.view.order.items[0]
@@ -193,7 +218,9 @@ test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복
   expect(hidden.status()).toBe(404)
 
   const seller = await bearer(request, 'seller@local.test', 'seller')
-  const sale = await request.get(`${core}/orders/checkout?productId=${productId()}&quantity=1`, { headers: seller })
+  const sale = await request.get(`${core}/orders/checkout?productId=${productId()}&quantity=1`, {
+    headers: seller,
+  })
   expect(sale.ok(), await sale.text()).toBe(true)
   const quote = await sale.json()
   const salesId = (quote.data ?? quote).salesId as number
@@ -205,10 +232,11 @@ test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복
   }
   const before = await stock()
 
-  const refund = (key: string) => request.post(`${core}/payment-groups/${order.number}/refunds`, {
-    headers: { ...order.headers, 'Idempotency-Key': key },
-    data: { items: [{ orderId: item.orderItemId, quantity: 1 }] },
-  })
+  const refund = (key: string) =>
+    request.post(`${core}/payment-groups/${order.number}/refunds`, {
+      headers: { ...order.headers, 'Idempotency-Key': key },
+      data: { items: [{ orderId: item.orderItemId, quantity: 1 }] },
+    })
   const created = await refund(randomUUID())
   expect(created.ok(), await created.text()).toBe(true)
   const body = await created.json()
@@ -216,11 +244,19 @@ test('서버: 다른 구매자의 환불 대상 조회 404, 같은 항목 중복
   const duplicate = await refund(randomUUID())
   expect(duplicate.status(), await duplicate.text()).toBe(409)
 
-  await expect.poll(async () => {
-    const state = await request.get(`${core}/payment-groups/${order.number}/refunds/${id}`, { headers: order.headers })
-    const body = await state.json()
-    return (body.data ?? body).status
-  }, { timeout: 60000, intervals: [1000, 2000, 3000] }).toBe('SUCCESS')
-  await expect.poll(stock, { timeout: 30000 })
+  await expect
+    .poll(
+      async () => {
+        const state = await request.get(`${core}/payment-groups/${order.number}/refunds/${id}`, {
+          headers: order.headers,
+        })
+        const body = await state.json()
+        return (body.data ?? body).status
+      },
+      { timeout: 60000, intervals: [1000, 2000, 3000] },
+    )
+    .toBe('SUCCESS')
+  await expect
+    .poll(stock, { timeout: 30000 })
     .toMatchObject({ available: before.available + 1, reserved: before.reserved })
 })

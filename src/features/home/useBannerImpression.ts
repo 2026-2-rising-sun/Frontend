@@ -11,15 +11,27 @@ const VISIBLE_MS = 1000
  */
 export function useBannerImpression(element: Element | null) {
   useEffect(() => {
-    const target = element?.matches('[data-banner-id]') ? element : element?.querySelector('[data-banner-id]')
+    const target = element?.matches('[data-banner-id]')
+      ? element
+      : element?.querySelector('[data-banner-id]')
     if (!(target instanceof HTMLElement) || typeof IntersectionObserver === 'undefined') return
     const { bannerId = '', bannerSlot = '', bannerPosition } = target.dataset
     let timer: ReturnType<typeof setTimeout> | undefined
-    const observer = new IntersectionObserver(([entry]) => {
-      clearTimeout(timer)
-      if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO) timer = setTimeout(() => trackBannerImpression(bannerId, bannerSlot, Number(bannerPosition)), VISIBLE_MS)
-    }, { threshold: VISIBLE_RATIO })
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(timer)
+        if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO)
+          timer = setTimeout(
+            () => trackBannerImpression(bannerId, bannerSlot, Number(bannerPosition)),
+            VISIBLE_MS,
+          )
+      },
+      { threshold: VISIBLE_RATIO },
+    )
     observer.observe(target)
-    return () => { clearTimeout(timer); observer.disconnect() }
+    return () => {
+      clearTimeout(timer)
+      observer.disconnect()
+    }
   }, [element])
 }

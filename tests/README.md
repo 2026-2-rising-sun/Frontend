@@ -27,12 +27,9 @@ E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 npm run e2e:features
 
 `npm run e2e:checkout-ui`는 fixture로 새 주문서 생성·인증 후 승인·응답 유실과 새로고침 복구·위젯 콜백·취소와 늦은 승인 환불 표시, 삭제된 옛 결제 화면 주소의 404를 검사합니다. 실제 새 서비스/DB/Kafka 결과 전달의 증거는 별도 Backend 연동 실행으로 확인해야 합니다. `BACKEND_DIR`는 Prism 실행 시에도 새 서비스 계약 YAML 경로로 사용됩니다.
 
-
 Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productId/skuId/Cart ID·수량·버전·가격과 수정/견적/삭제 요청을 검사합니다. `e2e:checkout-ui`는 그룹 응답 fixture에서 Cart 현재가/구매불가 표시를 Catalog 값으로 덮지 않는지와 선택·수량 변경·새로고침 복구를 검사합니다. 이 fixture 검사를 실제 Backend E2E로 보고하지 않으며, 실서버 실행은 Backend/Frontend 정확 SHA와 포트·데이터·요청 증거를 별도 기록합니다.
 
-
 `npm run e2e:cart-backend`는 이미 기동된 격리 Frontend/Core·팀원Payment와 명시적 인증/PG대역을 대상으로 새 주문서 쿠폰·승인후상태·Cart 버전 조건부 정리를 검사합니다. `E2E_BASE_URL`, `CART_E2E_PRODUCT_IDS`(단일SKU상품2개), 격리로그인 `CART_E2E_EMAIL`/`CART_E2E_PASSWORD`, 정확 `CART_E2E_BACKEND_SHA`/`CART_E2E_FRONTEND_SHA`, `CART_E2E_COUPON_ID`/`CART_E2E_COUPON_DISCOUNT`가 필요합니다. 실제Core응답을intercept하지않으며승인요청을실행하므로소유자와합의한테스트회원/PG대역만사용합니다. 자신이만든Cart만정리하고PAID주문에임의환불을실행하지않습니다. 인증헤더/JWT/paymentKey원문을증거에남기지않습니다. [상태와 검증 경계](order-sheet-verification.md)에실SDK미연결·실PG미검증및당시실행결과를명시합니다.
-
 
 `npm run e2e:order-sheet-backend`는 이미 준비된 격리 환경을 사용합니다. `--grep`으로 실단건/사용자취소/late/SDK인터페이스콜백을각각선택합니다. 신원·상품·쿠폰·정확SHA는 ORDER_SHEET_E2E_*로주입하며late는소유자와사전협의한LATE_SIGNAL_FILE을사용합니다. SDK인터페이스대역과실Core/Payment/Kafka,실SDK미실행은 [검증 기록](order-sheet-verification.md)에서구분합니다. 재시도0이며실패실행도보존합니다.
 
@@ -71,15 +68,15 @@ Cart 그룹 응답 호환은 `cartCheckout.test.ts`에서 서로 다른 productI
 - 가짜 토스 시나리오는 결제 키 접두사로 고른다: `installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })`. 키는 `<접두사>-<uuid>`, 기본 접두사는 `shopping`(일반 승인). `outcome`은 `authenticated`(기본)·`cancelled`·`failed`.
 - 판정은 화면 문구와 화면이 부른 `GET /api/commercecore/v1/order-sheets/{n}`의 `orderStatus`·`paymentStatus`로 한다. `payment/decline.spec.ts`는 `pk-decline` 승인 뒤 PENDING·DECLINED와 “결제 인증을 진행해 주세요”를 확인한다.
 - `payment/order-sheet-payment.spec.ts`(#109)는 시나리오마다 새 구매자로 바로 구매 주문서를 만든다.
-  | 시나리오 | 확인 |
-  |---|---|
-  | 상품 상세 → 바로 구매 | 완료 화면 "주문이 완료되었어요"(`?completed=1`, 상태 줄 없음) → "주문 상세 보기" → 주문 상세 상태 줄 "결제가 완료되었어요"·맨 아래 주문번호(복사 버튼 없음), 서버 PAID·APPROVED·`pgProvider` TOSS, 승인 1회 |
-  | 쿠폰 | `seller@local.test`(비밀번호 `seller`, Member `local` 기본 계정)가 상품에 1000원 쿠폰을 만들고 구매자가 API로 받는다. 결제창·승인 금액 = 할인 후 금액, 서버 PAID |
-  | `pk-decline` → 다시 결제 | "카드 승인이 거절됐어요. 다시 결제해 주세요.", "같은 인증 결과로 승인 다시 확인" 없음, sessionStorage의 인증 결과·승인 키 삭제(새로고침 뒤도), 서버 PENDING·DECLINED → 기본 키로 다시 결제 → PAID. 결제창 2회, 승인 2회, 승인 키와 pgOrderId가 서로 다름 |
-  | 인증 취소(`outcome: 'cancelled'`) | 승인 요청 0회, 서버 PENDING |
-  | 결제 전 주문 취소 | 서버 CANCELLED, "주문이 취소되었어요" |
-  | `pk-slow`, `pk-5xx` | 승인 202·PROCESSING → "결제 결과를 확인하고 있어요" → PAID |
-  | `pk-mismatch` | 서버가 최종 상태(2026-12-11 실행에서 FAILED·CANCELED)에 닿을 때까지 조회한 뒤 화면 제목이 `sheetMessage(서버 상태)`("결제가 완료되지 않아 주문이 취소되었어요")와 같은지 확인 |
+  | 시나리오                          | 확인                                                                                                                                                                                                                                                     |
+  | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 상품 상세 → 바로 구매             | 완료 화면 "주문이 완료되었어요"(`?completed=1`, 상태 줄 없음) → "주문 상세 보기" → 주문 상세 상태 줄 "결제가 완료되었어요"·맨 아래 주문번호(복사 버튼 없음), 서버 PAID·APPROVED·`pgProvider` TOSS, 승인 1회                                              |
+  | 쿠폰                              | `seller@local.test`(비밀번호 `seller`, Member `local` 기본 계정)가 상품에 1000원 쿠폰을 만들고 구매자가 API로 받는다. 결제창·승인 금액 = 할인 후 금액, 서버 PAID                                                                                         |
+  | `pk-decline` → 다시 결제          | "카드 승인이 거절됐어요. 다시 결제해 주세요.", "같은 인증 결과로 승인 다시 확인" 없음, sessionStorage의 인증 결과·승인 키 삭제(새로고침 뒤도), 서버 PENDING·DECLINED → 기본 키로 다시 결제 → PAID. 결제창 2회, 승인 2회, 승인 키와 pgOrderId가 서로 다름 |
+  | 인증 취소(`outcome: 'cancelled'`) | 승인 요청 0회, 서버 PENDING                                                                                                                                                                                                                              |
+  | 결제 전 주문 취소                 | 서버 CANCELLED, "주문이 취소되었어요"                                                                                                                                                                                                                    |
+  | `pk-slow`, `pk-5xx`               | 승인 202·PROCESSING → "결제 결과를 확인하고 있어요" → PAID                                                                                                                                                                                               |
+  | `pk-mismatch`                     | 서버가 최종 상태(2026-12-11 실행에서 FAILED·CANCELED)에 닿을 때까지 조회한 뒤 화면 제목이 `sheetMessage(서버 상태)`("결제가 완료되지 않아 주문이 취소되었어요")와 같은지 확인                                                                            |
   - 만료(PENDING TTL 10분)는 E2E에서 하지 않고 `tests/orderSheets.test.ts`에서 문구와 조회 중지만 확인한다.
   - `pk-slow`·`pk-5xx`·`pk-mismatch`는 Infra#122 가짜 토스가 필요하다.
 - `payment/order-screens.spec.ts`(#117): 결제 대기 주문의 마이페이지 "진행 중 주문"·나의 쇼핑 메뉴 → 주문 내역 맨 위 안내·카드의 "이어서 결제 / 주문 취소" → 취소 확인 → 주문 내역에서 사라지고 취소·환불 내역 "취소" 탭에 "주문 취소". `pk-mismatch`로 FAILED(보상·환불 흔적 없음)가 된 주문서는 주문 내역·취소·환불 내역에 카드가 없다.

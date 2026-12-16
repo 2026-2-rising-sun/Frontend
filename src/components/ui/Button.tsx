@@ -12,7 +12,9 @@ interface StyleProps {
 }
 
 const cx = ({ variant = 'primary', size = 'M', fullWidth }: StyleProps, extra?: string) =>
-  [styles.button, styles[variant], styles[`size${size}`], fullWidth && styles.full, extra].filter(Boolean).join(' ')
+  [styles.button, styles[variant], styles[`size${size}`], fullWidth && styles.full, extra]
+    .filter(Boolean)
+    .join(' ')
 
 /** Figma "Button" (Type × Size × State). Hover/Pressed/Disabled 는 CSS 상태로 구현. */
 export function Button({
@@ -27,6 +29,12 @@ export function Button({
 }
 
 /** 버튼 모양의 라우터 링크 */
-export function ButtonLink({ variant, size, fullWidth, className, ...rest }: StyleProps & LinkProps) {
+export function ButtonLink({
+  variant,
+  size,
+  fullWidth,
+  className,
+  ...rest
+}: StyleProps & LinkProps) {
   return <Link className={cx({ variant, size, fullWidth }, className)} {...rest} />
 }

@@ -1,7 +1,9 @@
 import { expect, test } from './fixture'
 
 test('기본 kind 환경에서 회원 로그인과 홈의 Catalog 목록을 조회한다', async ({ page }) => {
-  const products = page.waitForResponse(r => new URL(r.url()).pathname === '/api/catalog/v1/products')
+  const products = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/api/catalog/v1/products',
+  )
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /기준 판매 인기/ })).toBeVisible()
   const response = await products

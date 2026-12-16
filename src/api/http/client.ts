@@ -41,19 +41,24 @@ const toErrorCode = (status: number, code?: string): ApiErrorCode => {
 }
 
 /** fetch 래퍼. 백엔드 오류 응답을 ApiError 로 통일한다. */
-export function createHttpClient(baseUrl: string, auth?: { accessToken: () => string | undefined; unauthorized: (token: string) => void }) {
+export function createHttpClient(
+  baseUrl: string,
+  auth?: { accessToken: () => string | undefined; unauthorized: (token: string) => void },
+) {
   const base = baseUrl.replace(/\/$/, '')
 
   return async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const url = new URL(`${base}${path}`, window.location.origin)
     for (const [key, value] of Object.entries(options.query ?? {})) {
-      if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value))
+      if (value !== undefined && value !== null && value !== '')
+        url.searchParams.set(key, String(value))
     }
 
     const token = options.anonymous ? undefined : auth?.accessToken()
     const headers: Record<string, string> = { ...options.headers }
     if (token) headers.Authorization = `Bearer ${token}`
-    if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
+    if (options.body && !(options.body instanceof FormData))
+      headers['Content-Type'] = 'application/json'
     let response: Response
     const controller = options.timeoutMs ? new AbortController() : undefined
     const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : undefined
@@ -62,11 +67,23 @@ export function createHttpClient(baseUrl: string, auth?: { accessToken: () => st
         method: options.method ?? 'GET',
         signal: controller?.signal,
         headers,
-        body: options.body instanceof FormData ? options.body : options.body ? JSON.stringify(options.body) : undefined,
+        body:
+          options.body instanceof FormData
+            ? options.body
+            : options.body
+              ? JSON.stringify(options.body)
+              : undefined,
       })
     } catch {
-      throw new ApiError('NETWORK', options.timeoutMs ? '서버 응답을 확인하지 못했어요. 같은 주문을 다시 조회해 주세요.' : '서버에 연결하지 못했어요.')
-    } finally { if (timer) clearTimeout(timer) }
+      throw new ApiError(
+        'NETWORK',
+        options.timeoutMs
+          ? '서버 응답을 확인하지 못했어요. 같은 주문을 다시 조회해 주세요.'
+          : '서버에 연결하지 못했어요.',
+      )
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
 
     if (!response.ok) {
       if (response.status === 401 && token) auth?.unauthorized(token)

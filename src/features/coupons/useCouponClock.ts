@@ -10,8 +10,9 @@ export function useCouponClock(dates: string[]) {
     function tick() {
       const current = Date.now()
       setNow(current)
-      const next = Math.min(...deadlines.filter(deadline => deadline > current))
-      if (Number.isFinite(next)) timer = setTimeout(tick, Math.min(next - current + 1, 2_147_483_647))
+      const next = Math.min(...deadlines.filter((deadline) => deadline > current))
+      if (Number.isFinite(next))
+        timer = setTimeout(tick, Math.min(next - current + 1, 2_147_483_647))
     }
     timer = setTimeout(tick, 0)
     return () => clearTimeout(timer)

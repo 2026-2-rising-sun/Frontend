@@ -1,7 +1,10 @@
 import type { CopyGroup, ExperimentsPort } from '../../domain/experiments'
 
 /** 상품 카드 무료배송 문구 실험(Backend#474 R4, ADR 0482). 문구나 비율을 바꾸면 새 실험 키로 다시 시작한다. */
-export const FREE_SHIPPING_EXPERIMENT = { experimentKey: 'benefit-label-v1', copyId: 'free-shipping' } as const
+export const FREE_SHIPPING_EXPERIMENT = {
+  experimentKey: 'benefit-label-v1',
+  copyId: 'free-shipping',
+} as const
 export const FREE_SHIPPING_COPY: Record<CopyGroup, string> = { A: '무료배송', B: '배송비 0원' }
 
 /** 그룹을 모르면(불러오는 중, 실패) 지금 문구(A)를 보인다. */
@@ -22,7 +25,10 @@ export function createAssignmentCache(experiments: ExperimentsPort, experimentKe
         group = Promise.resolve()
           .then(() => experiments.assignment(experimentKey, visitorId()))
           .catch(() => undefined)
-          .then(value => { settled.set(person, value); return value })
+          .then((value) => {
+            settled.set(person, value)
+            return value
+          })
         pending.set(person, group)
       }
       return group

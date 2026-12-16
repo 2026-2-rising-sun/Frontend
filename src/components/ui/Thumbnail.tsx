@@ -21,9 +21,18 @@ export function Thumbnail({ src, alt, ratio = '1 / 1', className, children }: Th
   const showImage = src && !failed
 
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')} style={{ aspectRatio: ratio }}>
+    <div
+      className={[styles.root, className].filter(Boolean).join(' ')}
+      style={{ aspectRatio: ratio }}
+    >
       {showImage ? (
-        <img src={src} alt={alt} className={styles.image} loading="lazy" onError={() => setFailed(true)} />
+        <img
+          src={src}
+          alt={alt}
+          className={styles.image}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
       ) : (
         <div className={styles.placeholder} role="img" aria-label={alt}>
           <ImageIcon size={32} />

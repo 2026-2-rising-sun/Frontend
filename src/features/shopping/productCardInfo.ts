@@ -18,8 +18,11 @@ export function dealRemaining(deal: Pick<LiveDeal, 'endsAt'>, now = Date.now()) 
 /** 단위가격. g, ml 은 100 단위, 개는 1개 단위로 나눠 "(100g당 757원)"처럼 보인다. 1개짜리 상품은 null. */
 export function unitPriceLabel(content: NetContent | null | undefined, price: number) {
   if (!content || content.amount <= 0) return null
-  if (content.unit === '개') return content.amount > 1 ? `(1개당 ${Math.round(price / content.amount).toLocaleString('ko-KR')}원)` : null
-  return `(100${content.unit}당 ${Math.round(price / content.amount * 100).toLocaleString('ko-KR')}원)`
+  if (content.unit === '개')
+    return content.amount > 1
+      ? `(1개당 ${Math.round(price / content.amount).toLocaleString('ko-KR')}원)`
+      : null
+  return `(100${content.unit}당 ${Math.round((price / content.amount) * 100).toLocaleString('ko-KR')}원)`
 }
 
 export const DELIVERY_LABEL: Record<DeliveryType, string> = { DAWN: '새벽도착', TODAY: '오늘출발' }

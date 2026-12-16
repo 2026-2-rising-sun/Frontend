@@ -4,9 +4,28 @@ export function requestIdentity(memberId: string, action: string, payload: unkno
   const slot = `commerce:${memberId}:${action}`
   const value = JSON.stringify(payload)
   let saved: { value: string; key: string } | null = fallback.get(slot) ?? null
-  try { saved = JSON.parse(sessionStorage.getItem(slot) ?? 'null') ?? saved } catch { /* 저장소를 사용할 수 없다 */ }
-  const key = saved?.value === value && typeof saved.key === 'string' ? saved.key : crypto.randomUUID()
+  try {
+    saved = JSON.parse(sessionStorage.getItem(slot) ?? 'null') ?? saved
+  } catch {
+    /* 저장소를 사용할 수 없다 */
+  }
+  const key =
+    saved?.value === value && typeof saved.key === 'string' ? saved.key : crypto.randomUUID()
   fallback.set(slot, { value, key })
-  try { sessionStorage.setItem(slot, JSON.stringify({ value, key })) } catch { /* 호출자가 메모리에 키를 유지한다 */ }
-  return { key, clear() { fallback.delete(slot); try { sessionStorage.removeItem(slot) } catch { /* 저장소를 사용할 수 없다 */ } } }
+  try {
+    sessionStorage.setItem(slot, JSON.stringify({ value, key }))
+  } catch {
+    /* 호출자가 메모리에 키를 유지한다 */
+  }
+  return {
+    key,
+    clear() {
+      fallback.delete(slot)
+      try {
+        sessionStorage.removeItem(slot)
+      } catch {
+        /* 저장소를 사용할 수 없다 */
+      }
+    },
+  }
 }

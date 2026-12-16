@@ -1,3 +1,18 @@
-.root { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.label { flex: none; font: 500 12px/18px var(--font-sans); color: var(--text-secondary); }
-.value { flex: 1; min-width: 0; font: 400 12px/18px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.label {
+  flex: none;
+  font: 500 12px/18px var(--font-sans);
+  color: var(--text-secondary);
+}
+.value {
+  flex: 1;
+  min-width: 0;
+  font: 400 12px/18px var(--font-sans);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
