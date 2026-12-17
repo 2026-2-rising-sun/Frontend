@@ -117,3 +117,11 @@ test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 �
   await banners.nth(0).getByRole('link').click()
   await expect(page).toHaveURL(/\/\?q=%EC%88%98%EB%B6%84%EA%B2%B0$/)
 })
+
+test('기획전을 불러오지 못하면 Today’s Brand 칸을 숨긴다', { tag: '@live' }, async ({ page }) => {
+  await fixture(page)
+  await page.route(/\/catalog\/v1\/exhibitions$/, route => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: '요즘 주목 받는 상품' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /Today/ })).toHaveCount(0)
+})

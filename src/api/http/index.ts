@@ -4,7 +4,6 @@ import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
 import { createCoupons, createSellerCoupons } from './coupons'
 import { createSellerProducts } from './sellerProducts'
-import { createCouponDrops } from './couponDrops'
 import { createExhibitions } from './exhibitions'
 import { createBanners } from './banners'
 import { createExperiments } from './experiments'
@@ -43,7 +42,6 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     coupons: createCoupons(request),
     refunds: createRefunds(request),
     promotions: createPromotions(request, publicRequest),
-    couponDrops: createCouponDrops(request, publicRequest),
     exhibitions: createExhibitions(publicRequest),
     banners: createBanners(publicRequest),
     experiments: createExperiments(request),

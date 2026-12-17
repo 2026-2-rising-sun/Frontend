@@ -6,7 +6,7 @@ import { localLiveEnabled } from './runtime-mode.ts'
 import { startMock } from './mockServer.ts'
 import { liveMock, withLiveDeals } from './mockLives.ts'
 import { catalogMock, mockProducts } from './mockCatalog.ts'
-import { couponDropAlertMock, couponDropMock, exhibitionMock, firstOf } from './mockPromotions.ts'
+import { exhibitionMock, firstOf } from './mockPromotions.ts'
 import { bannerMock } from './mockBanners.ts'
 import { experimentMock } from './mockExperiments.ts'
 const root = resolve(import.meta.dirname, '..')
@@ -36,12 +36,10 @@ const urls = {}
 for (const service of services.filter(name => publicServices.includes(name))) {
   const apiPort = (prism ? 10500 : 10400) + servicePorts[service]
   urls[service.toUpperCase() + '_URL'] = 'http://127.0.0.1:' + apiPort
-  // 방송 목록, 상품 목록, 기획전, 홈 배너, 문구 A/B 배정, 선착순 쿠폰은 모의 데이터로 바꾸고, 나머지 API는 뒤에 둔 Prism으로 넘긴다.
+  // 방송 목록, 상품 목록, 기획전, 홈 배너, 문구 A/B 배정은 모의 데이터로 바꾸고, 나머지 API는 뒤에 둔 Prism으로 넘긴다.
   const mock = prism && {
     live: () => liveMock(),
     catalog: () => firstOf(bannerMock(), experimentMock(), exhibitionMock(mockProducts(), items => withLiveDeals(items)), catalogMock(undefined, items => withLiveDeals(items))),
-    commercecore: () => couponDropMock(),
-    notification: () => couponDropAlertMock(),
   }[service]
   const prismPort = mock ? apiPort + 100 : apiPort
   if (mock) startMock(apiPort, prismPort, mock())
