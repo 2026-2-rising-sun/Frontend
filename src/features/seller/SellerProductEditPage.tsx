@@ -2,12 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
-import { Alert, Button, ButtonLink, ImageUpload, Input, Skeleton, StatusBadge, Textarea, productBadge } from '../../components/ui'
+import { Alert, Button, ButtonLink, ImageUpload, Input, Select, Skeleton, StatusBadge, Textarea, productBadge } from '../../components/ui'
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from '../../domain/constraints'
 import { ApiError } from '../../domain/errors'
 import { optionText } from '../../domain/orders'
 import { INITIAL_STOCK_MAX } from '../../domain/productRegistration'
-import type { SellerProduct } from '../../domain/types'
+import { PRODUCT_CATEGORIES, categoryLabel, type ProductCategory, type SellerProduct } from '../../domain/types'
 import { useAsync } from '../../hooks/useAsync'
 import { ActionAlert } from './components/ActionAlert'
 import { SellerSection } from './components/SellerSection'
@@ -73,6 +73,8 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
   const { busy, error, run } = useAction()
   const [name, setName] = useState(product.name)
   const [description, setDescription] = useState(product.description)
+  // 화면에 없는 분류(KIDS, ETC)는 고르지 않은 것으로 두고, 새로 고를 때만 보낸다.
+  const [category, setCategory] = useState<ProductCategory | ''>(categoryLabel(product.category) ? product.category! : '')
   const [image, setImage] = useState<File | null>(null)
   const [attempted, setAttempted] = useState(false)
 
@@ -84,7 +86,7 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
     setAttempted(true)
     onDone(null)
     if (nameError || descError) return
-    if (await run('save', () => api.seller.products.updateBasicInfo(product.id, { name, description, image, version: product.version }))) {
+    if (await run('save', () => api.seller.products.updateBasicInfo(product.id, { name, description, category: category || undefined, image, version: product.version }))) {
       setImage(null)
       onDone('기본 정보를 저장했어요.')
       reload()
@@ -96,6 +98,7 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
       <form id="basic-info" className={styles.form} onSubmit={submit} noValidate>
         <ActionAlert error={error} onReload={reload} />
         <Input label="상품명" value={name} onChange={(e) => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX + 20} placeholder="예: 무선 노이즈캔슬링 이어폰" error={attempted ? nameError || undefined : undefined} />
+        <Select label="카테고리" value={category} options={[{ value: '', label: '카테고리 선택', disabled: true }, ...PRODUCT_CATEGORIES]} onChange={setCategory} disabled={busy !== null} />
         <Textarea label="상품 설명" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} error={attempted ? descError || undefined : undefined} />
         <ImageUpload
           label="대표 이미지"

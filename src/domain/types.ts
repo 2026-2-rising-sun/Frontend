@@ -153,6 +153,7 @@ export interface SellerProduct {
   version: number
   name: string
   description: string
+  category: ProductCategory | null
   imageUrl: string | null
   status: ProductStatus
   /** available 은 표시용 재고다. 주문과 재고 변경이 1분 남짓 늦게 보일 수 있다. */
@@ -162,6 +163,8 @@ export interface SellerProduct {
 export interface ProductBasicInput {
   name: string
   description: string
+  /** 보내지 않으면 지금 분류를 그대로 둔다. */
+  category?: ProductCategory
   /** 대표 이미지 파일(선택). 화면에서 형식·용량을 확인한 뒤 전달한다. */
   image?: File | null
 }

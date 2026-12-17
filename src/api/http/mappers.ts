@@ -16,11 +16,11 @@ export function product(p: ProductDto): Product {
     netContent: p.netContent && p.netContent.amount > 0 ? p.netContent : null, packCount: p.packCount && p.packCount > 1 ? p.packCount : null }
 }
 const DELIVERY_TYPES: readonly DeliveryType[] = ['DAWN', 'TODAY']
-export type SellerProductDto = { productId: number; version: number; name: string; description: string; mainImageUrl: string; status: string; skus: (Omit<SellerProduct['skus'][number], 'skuId'> & { skuId: number })[] }
+export type SellerProductDto = { productId: number; version: number; name: string; description: string; category: string | null; mainImageUrl: string; status: string; skus: (Omit<SellerProduct['skus'][number], 'skuId'> & { skuId: number })[] }
 export function sellerProduct(p: SellerProductDto): SellerProduct {
   const status = states[p.status]
   if (!status) throw new ApiError('UNKNOWN', '상품 상태를 확인하지 못했어요.')
-  return { id: String(p.productId), version: p.version, name: p.name, description: p.description, imageUrl: imageUrl(p.mainImageUrl), status, skus: p.skus.map(sku => ({ ...sku, skuId: String(sku.skuId) })) }
+  return { id: String(p.productId), version: p.version, name: p.name, description: p.description, category: isProductCategory(p.category) ? p.category : null, imageUrl: imageUrl(p.mainImageUrl), status, skus: p.skus.map(sku => ({ ...sku, skuId: String(sku.skuId) })) }
 }
 export type LiveDto = { thumbnailUrl?: string | null; thumbnailId?: string | null; hostName?: string; description?: string; id: number; title: string; status: string; scheduledAt: string; startedAt?: string | null; endedAt?: string | null; playbackUrl: string | null; playbackAllowed?: boolean; videoStatus?: LiveDetail['videoStatus']; channelArn?: string; version?: number }
 export function live(l: LiveDto): LiveDetail {
