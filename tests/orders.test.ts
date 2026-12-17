@@ -83,6 +83,14 @@ test('응답을 받지 못하면 같은 입력은 같은 키로, 다른 입력�
   assert.notEqual(keys[1], keys[2])
 })
 
+test('첫 주문의 응답을 받지 못해 키가 남아도 다시 주문하기는 새 키를 쓴다', async () => {
+  const keys: string[] = []
+  const api = orderApi(async (_input, key) => { keys.push(key); throw new Error('offline') })
+  await assert.rejects(startOrder(api, 'm3', '/checkout?a', () => directOrder(query())))
+  await assert.rejects(startOrder(api, 'm3', 'reorder:PG-1', () => directOrder(query())))
+  assert.notEqual(keys[0], keys[1])
+})
+
 test('바로 구매 주소의 SKU·버전·수량이 올바르지 않으면 주문하지 않는다', () => {
   assert.deepEqual(directOrder(query()), { cartOrder: false, items: [{ skuId: '101', productVersion: 3, quantity: 2 }] })
   for (const bad of ['skuId', 'productVersion', 'quantity']) {

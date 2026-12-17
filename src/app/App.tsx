@@ -6,7 +6,7 @@ import type { PaymentAuthentications } from '../domain/orders'
 import { AlertSubscriptionsPage } from '../features/notifications/AlertSubscriptionsPage'
 import { BuyerRefundDetailPage } from '../features/refunds/BuyerRefundDetailPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
-import { SellerCouponsPage, SellerCouponEditPage } from '../features/coupons/SellerCouponsPage'
+import { SellerCouponsPage, SellerCouponCreatePage, SellerCouponDetailPage } from '../features/coupons/SellerCouponsPage'
 import { CouponsPage } from '../features/coupons/CouponsPage'
 import { ExhibitionListPage } from '../features/exhibitions/ExhibitionListPage'
 import { ExhibitionPage } from '../features/exhibitions/ExhibitionPage'
@@ -94,8 +94,8 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="products/new" element={<SellerProductCreatePage />} />
             <Route path="products/:productId" element={<SellerProductEditPage key="edit" />} />
             <Route path="coupons" element={<SellerCouponsPage />} />
-            <Route path="coupons/new" element={<SellerCouponEditPage key="new" />} />
-            <Route path="coupons/:id" element={<SellerCouponEditPage key="edit" />} />
+            <Route path="coupons/new" element={<SellerCouponCreatePage />} />
+            <Route path="coupons/:id" element={<SellerCouponDetailPage />} />
             {liveEnabled && <Route path="lives" element={<SellerLiveListPage />} />}
             {liveEnabled && <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />}
             {liveEnabled && <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />}

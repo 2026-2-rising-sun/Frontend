@@ -1,26 +1,41 @@
 import { test, expect } from '@playwright/test'
-test('쿠폰 이름만 수정하면 기간의 초 이하와 대상 상품·버전을 그대로 보낸다', async ({ page }) => {
-  const instant = (days: number) => new Date(Date.now() + days * 86400000).toISOString().replace(/\.\d{3}Z$/, '.123456Z')
-  const coupon = { id: '42', sellerId: 'seller', name: '원래 쿠폰', fixedDiscount: 1000, issuanceLimit: 20, issuedCount: 0, version: 7, productIds: [12], startsAt: instant(1), endsAt: instant(2), expiresAt: instant(3) }
-  let patch: { version: number; settings: typeof coupon } | undefined
+
+const sku = (skuId: number, value: string) => ({ skuId, options: [{ type: 'SIZE', value }], price: 1000, available: 1 })
+const product = (productId: number, name: string, status: string, skus: unknown[]) => ({ productId, version: 1, name, description: '설명', category: null, mainImageUrl: '', status, skus })
+
+test('상품을 고르면 모든 옵션이 선택되고, 뺀 옵션을 제외한 SKU로 쿠폰을 만든 뒤에는 조회만 한다', async ({ page }) => {
+  let created: Record<string, unknown> | undefined
   await page.route(/\/api\/(member|commercecore|catalog|notification)\//, async route => {
     const request = route.request(); const path = new URL(request.url()).pathname
     if (path.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'test-token', refreshToken: 'test-refresh' } } })
     if (path.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: '00000000-0000-0000-0000-000000000001', displayName: '판매자', email: 'seller@test.dev', roles: ['SELLER'] } } })
     if (path.endsWith('/unread-count')) return route.fulfill({ json: { success: true, data: { unreadCount: 0 } } })
-    if (path.endsWith('/seller/coupons/42')) {
-      if (request.method() === 'PATCH') patch = request.postDataJSON()
-      return route.fulfill({ json: coupon })
-    }
-    if (path.endsWith('/seller/products')) return route.fulfill({ json: { success: true, data: { items: [], page: 0, size: 20, totalPages: 0, totalElements: 0 } } })
+    if (path.endsWith('/catalog/v1/seller/products')) return route.fulfill({ json: { success: true, data: { items: [product(1, '셔츠', 'ON_SALE', [sku(11, 'S'), sku(12, 'M'), sku(13, 'L')]), product(2, '모자', 'ON_SALE', [{ skuId: 21, options: [], price: 1000, available: 1 }]), product(3, '새 상품', 'READY', [sku(31, 'S')])], page: 0, size: 20, totalElements: 3 } } })
+    if (path.endsWith('/seller/coupons') && request.method() === 'POST') { created = request.postDataJSON(); return route.fulfill({ status: 201, json: { ...created, id: '42', issuedCount: 0 } }) }
+    if (path.endsWith('/seller/coupons/42')) return route.fulfill({ json: { ...created, id: '42', issuedCount: 0 } })
     return route.fulfill({ status: 404 })
   })
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('seller@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '상품 관리', exact: true })).toBeVisible()
-  await page.goto('/seller/coupons/42'); await page.getByLabel('쿠폰명', { exact: true }).fill('새 쿠폰 이름')
-  const saved = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().endsWith('/seller/coupons/42'))
-  await page.getByRole('button', { name: '쿠폰 저장', exact: true }).click(); expect((await saved).ok()).toBeTruthy()
-  expect(patch?.version).toBe(7); expect(patch?.settings.name).toBe('새 쿠폰 이름')
-  expect(patch?.settings.productIds).toEqual([12])
-  for (const field of ['startsAt', 'endsAt', 'expiresAt'] as const) expect(patch?.settings[field]).toBe(coupon[field])
+  await page.goto('/seller/coupons/new')
+  await page.getByLabel('쿠폰명', { exact: true }).fill('겨울 쿠폰')
+  await page.getByLabel('정액 할인 금액 (원)').fill('1000'); await page.getByLabel('발급 수량 (장)').fill('20')
+  await page.getByLabel('발급 시작 (한국 시간)').fill('2030-01-01T10:00'); await page.getByLabel('발급 종료 (한국 시간)').fill('2030-01-02T10:00'); await page.getByLabel('쿠폰 사용 기한 (한국 시간)').fill('2030-01-03T10:00')
+  await page.getByRole('button', { name: '쿠폰 저장', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('쿠폰을 적용할 옵션을')
+  expect(created).toBeUndefined()
+
+  await expect(page.getByLabel('새 상품 (판매 준비 중)')).toBeDisabled()
+  await page.getByLabel('셔츠', { exact: true }).check({ force: true })
+  const options = page.getByRole('group', { name: '셔츠 옵션' })
+  for (const name of ['S', 'M', 'L']) await expect(options.getByLabel(name, { exact: true })).toBeChecked()
+  await options.getByLabel('M', { exact: true }).uncheck({ force: true })
+  await page.getByLabel('모자', { exact: true }).check({ force: true })
+  await expect(page.getByRole('heading', { name: '적용 옵션 3개' })).toBeVisible()
+  await page.getByRole('button', { name: '쿠폰 저장', exact: true }).click()
+  await expect(page).toHaveURL(/\/seller\/coupons\/42$/)
+  expect(created).toEqual({ name: '겨울 쿠폰', fixedDiscount: 1000, issuanceLimit: 20, startsAt: '2030-01-01T01:00:00.000Z', endsAt: '2030-01-02T01:00:00.000Z', expiresAt: '2030-01-03T01:00:00.000Z', skuIds: [11, 13, 21] })
+  await expect(page.getByText('적용 옵션 3개 (SKU ID 11, 13, 21)')).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '쿠폰 저장', exact: true })).toHaveCount(0)
 })
