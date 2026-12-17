@@ -1,16 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // 홈 목록 카드는 상품 번호로 종류가 정해진다. 1, 4, 7번은 기본형이다.
-// 브랜드, 원가(베리특가), 만족도, 무료배송, 옵션은 아직 Backend 계약에 없는 표시용 필드다. 값이 있을 때와 없을 때를 함께 본다.
+// 브랜드, 만족도는 아직 Backend 계약에 없는 표시용 필드다. 값이 있을 때와 없을 때를 함께 본다.
 const products = [
   { productId: 1, name: '바른 도가니탕 500g X 4팩', mainImageUrl: null, price: 11900, salesStatus: 'ON_SALE', available: 30, category: 'FOOD', subcategory: 'processed', brandName: '진한식품', originalPrice: 27600,
     satisfaction: { veryGood: 66, good: 10, bad: 14, veryBad: 10 }, freeShipping: true, orderingCount: 2459, viewingCount: 2603,
     liveDeal: { broadcastId: 12, broadcastTitle: '겨울 특가 라이브', discount: 3000, startsAt: '2026-11-03T08:00:00Z', endsAt: '2099-11-16T14:59:00Z' },
-    options: [
-      { name: '컬러', values: [{ label: '블랙', extraPrice: 0, soldOut: false }, { label: '화이트', extraPrice: 0, soldOut: true }] },
-      { name: '구성', values: [{ label: '1개', extraPrice: 0, soldOut: false }, { label: '2개 세트', extraPrice: 10000, soldOut: false }] },
+    version: 1, skus: [
+      { skuId: 101, options: [{ type: 'COLOR', value: '블랙' }, { type: 'OTHER', value: '1개' }], price: 11900 },
+      { skuId: 102, options: [{ type: 'COLOR', value: '블랙' }, { type: 'OTHER', value: '2개 세트' }], price: 21900 },
+      { skuId: 103, options: [{ type: 'COLOR', value: '화이트' }, { type: 'OTHER', value: '1개' }], price: 11900 },
     ] },
-  { productId: 4, name: '필드 없는 상품', mainImageUrl: null, price: 18000, salesStatus: 'ON_SALE', available: 5 },
+  { productId: 4, name: '필드 없는 상품', mainImageUrl: null, price: 18000, salesStatus: 'ON_SALE', available: 5, version: 1, skus: [{ skuId: 401, options: [], price: 18000 }] },
   // 라이브 할인이 끝난 상품: 베리특가, 구경중 없이 주문중만 보인다.
   { productId: 7, name: '할인 끝난 상품', mainImageUrl: null, price: 20000, salesStatus: 'ON_SALE', available: 5, originalPrice: 25000, orderingCount: 120, viewingCount: 300,
     liveDeal: { broadcastId: 11, broadcastTitle: '지난 라이브', discount: 2000, startsAt: '2020-01-01T00:00:00Z', endsAt: '2020-01-03T00:00:00Z' } },
@@ -76,19 +77,21 @@ test('상품 상세의 상품 만족도는 만족 비율과 4단계 비율을 �
   await expect(page.getByText(/구경중|베리특가/)).toHaveCount(0)
 })
 
-test('옵션이 있는 상품은 모든 옵션을 골라야 구매할 수 있고, 추가 금액이 총 상품 금액에 더해진다', async ({ page }) => {
+test('옵션이 있는 상품은 모든 옵션을 골라야 구매할 수 있고, 고른 SKU의 가격이 총 상품 금액이 된다', async ({ page }) => {
   await fixture(page)
   await page.goto('/products/1')
   const options = page.getByRole('group', { name: '옵션 선택' })
   await expect(page.getByText('옵션을 모두 선택해 주세요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '바로 구매', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '장바구니 담기', exact: true })).toBeDisabled()
-  await expect(options.getByRole('option', { name: '화이트 (품절)' })).toHaveAttribute('disabled')
-  await options.getByRole('combobox', { name: '컬러' }).selectOption({ label: '블랙' })
-  await options.getByRole('combobox', { name: '구성' }).selectOption({ label: '2개 세트 (+10,000원)' })
+  await options.getByRole('combobox', { name: '색상' }).selectOption('화이트')
+  await options.getByRole('combobox', { name: '옵션', exact: true }).selectOption('2개 세트')
+  await expect(page.getByText('판매하지 않는 옵션 조합이에요. 다른 옵션을 골라 주세요', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '바로 구매', exact: true })).toBeDisabled()
+  await options.getByRole('combobox', { name: '색상' }).selectOption('블랙')
   await expect(page.getByText('선택한 옵션: 블랙, 2개 세트', { exact: true })).toBeVisible()
-  await expect(page.getByText('21,900원', { exact: true }).last()).toBeVisible() // 11,900원 + 10,000원
-  await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toBeVisible()
+  await expect(page.getByText('21,900원', { exact: true }).last()).toBeVisible()
+  await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?skuId=102&productVersion=1&quantity=1')
   await expect(page.getByText(/재고/)).toHaveCount(0)
   await page.goto('/products/4')
   await expect(page.getByRole('group', { name: '옵션 선택' })).toHaveCount(0)

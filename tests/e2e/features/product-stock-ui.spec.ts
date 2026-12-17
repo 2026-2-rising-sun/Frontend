@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // 수량 제공과 누락 응답을 함께 검증한다. 실제 서비스 연동 검증과는 구분한다.
 const products = [
-  { productId: 1, name: '데일리 텀블러', mainImageUrl: null, price: 18000, salesStatus: 'ON_SALE', available: 1234 },
+  { productId: 1, name: '데일리 텀블러', mainImageUrl: null, price: 18000, salesStatus: 'ON_SALE', available: 1234, version: 1, skus: [{ skuId: 11, options: [], price: 18000 }] },
   { productId: 2, name: '품절 머그컵', mainImageUrl: null, price: 12000, salesStatus: 'SOLD_OUT', available: 0 },
   { productId: 3, name: '수량 미제공 상품', mainImageUrl: null, price: 25000, salesStatus: 'ON_SALE' },
   { productId: 4, name: '판매 중 예약 소진 상품', mainImageUrl: null, price: 32000, salesStatus: 'ON_SALE', available: 0 },

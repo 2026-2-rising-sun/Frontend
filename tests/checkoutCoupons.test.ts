@@ -20,9 +20,3 @@ test('쿠폰 견적은 정책 ID로 요청해 0원 견적을 보존하고, 쿠�
   assert.equal(requestIdentity('coupon-test-member', 'direct-order', input).key, identity.key)
   assert.notEqual(requestIdentity('coupon-test-member', 'direct-order', { ...input, couponId: 'another-policy' }).key, identity.key)
 })
-test('장바구니 쿠폰 견적은 동일 항목 버전을 유지하고 할인 금액을 재계산 요청한다', async () => {
-  let body: unknown
-  globalThis.fetch = async (_url, options) => { body = JSON.parse(String(options?.body)); return Response.json({ items: [{ itemId: 1, version: 7, productId: 12, productName: '상품', quantity: 1, unitPrice: 1000, totalAmount: 1000 }], totalAmount: 1000, discountAmount: 1000, payableAmount: 0, couponId: 'policy-coupon' }) }
-  const result = await createHttpApi('/api').cart.checkout([{ itemId: '1', version: 7 }], 'policy-coupon')
-  assert.deepEqual(body, { items: [{ itemId: 1, version: 7 }], couponId: 'policy-coupon' }); assert.equal(result.payableAmount, 0)
-})

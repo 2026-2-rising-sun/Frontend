@@ -36,6 +36,8 @@
 .totalRow { display: flex; flex-direction: column; align-items: flex-end; color: var(--text-secondary); font: 400 12px/18px var(--font-sans); }
 .totalRow > strong { color: var(--text-brand); font-size: 20px; line-height: 28px; }
 .picked { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
+.cartRow { display: flex; align-items: center; gap: var(--space-3); color: var(--text-secondary); font: 400 14px/20px var(--font-sans); }
+.cartRow > span { flex: 1; }
 .buttons { display: flex; gap: var(--space-3); }
 .buttons > * { flex: 1; min-width: 0; padding-left: var(--space-3); padding-right: var(--space-3); }
 .description { display: flex; flex-direction: column; gap: var(--space-4); border-top: 1px solid var(--border-default); padding-top: var(--space-6); margin-top: var(--space-6); scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
