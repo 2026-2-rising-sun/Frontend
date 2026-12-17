@@ -1,8 +1,24 @@
-.page { display: grid; gap: var(--space-5); max-width: 760px; margin: var(--space-8) auto; padding: 0 var(--space-4); }
-.list { display: grid; gap: var(--space-3); padding: 0; list-style: none; }
-.card { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); overflow-wrap: anywhere; }
-.unread { border-color: var(--brand-border); background: var(--brand-subtle); }
-.row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.meta { color: var(--text-secondary); font-size: 13px; }
-.badge { display: inline-flex; gap: var(--space-1); align-items: center; white-space: nowrap; }
-.count { background: var(--brand-default); color: var(--text-on-brand); padding: 1px 6px; border-radius: var(--radius-full); font-size: 12px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.section { display: grid; gap: var(--space-3); }
+.list { margin: 0; padding: 0; border-top: 1px solid var(--text-primary); list-style: none; }
+.list > li { border-bottom: 1px solid var(--border-default); }
+.item { display: grid; gap: 2px; min-width: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; }
+a.item:hover .title, .title a:hover { text-decoration: underline; }
+.title { font: 700 14px/22px var(--font-sans); }
+/* 안 읽은 알림 점 */
+.dot { display: inline-block; width: 6px; height: 6px; margin-right: var(--space-2); border-radius: 50%; background: var(--brand-default); vertical-align: middle; }
+.meta { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
+.link, .back { color: var(--text-secondary); font: 400 14px/20px var(--font-sans); }
+.link { margin-right: var(--space-2); }
+.back { display: inline-block; margin-bottom: var(--space-2); }
+.link:hover, .back:hover { color: var(--text-primary); text-decoration: underline; }
+.subscription { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.subscription > button { flex-shrink: 0; }
+.retry { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* 상품 상세의 재입고 알림 */
+.subscribe { display: grid; gap: var(--space-2); width: 100%; }
+.subscribed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+
+.more { display: flex; justify-content: center; }

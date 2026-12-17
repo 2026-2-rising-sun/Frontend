@@ -68,13 +68,13 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
 const FIXTURE_NOW = new Date('2026-10-17T12:00:00+09:00')
 const exclusive = (page: Page) => page.getByRole('region', { name: '라이브 예고', exact: true })
 const productLinks = (section: Locator) => section.locator('a[href^="/products/"]')
-const ranking = (page: Page) => page.getByRole('region', { name: /^오늘 \d+시 기준 판매 인기$/ })
+const ranking = (page: Page) => page.getByRole('region', { name: '많이 본 상품', exact: true })
 async function login(page: Page) {
   await page.goto('/login')
   await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 }
 
 test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한 스크롤 커서 조회와 정렬을 유지한다', { tag: '@live' }, async ({ page }) => {
@@ -96,7 +96,7 @@ test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한
   await expect.poll(() => api.productRequests.at(-1)?.searchParams.get('q')).toBe('스피커')
   await expect(productLinks(section)).toHaveCount(1)
   await expect(section.getByRole('link', { name: /포터블 스피커/ })).toBeVisible()
-  await page.getByRole('link', { name: '홈으로', exact: true }).click()
+  await page.getByRole('link', { name: 'BERRY ON 홈', exact: true }).click()
   await expect(section).toHaveCount(0)
   await expect(exclusive(page)).toBeVisible()
 })
@@ -125,7 +125,7 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   await page.goto('/products/1')
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   expect(api.claims).toEqual(['/api/commercecore/v1/coupons/coupon-1/claims'])
-  await expect(page.getByText('쿠폰을 받았어요. 주문서에서 선택해 주세요.')).toBeVisible()
+  await expect(page.getByText('쿠폰을 받았어요.')).toBeVisible()
   await page.getByRole('button', { name: '수량 늘리기' }).click()
   await expect(page.getByText('258,000원', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?skuId=11&productVersion=4&quantity=2')
@@ -143,15 +143,13 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   expect(await description.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(actionTop)
 })
 
-test('품절 상품의 구매는 막고 재입고 알림 요청은 유지한다', async ({ page }) => {
-  const api = await setup(page)
+test('품절 상품은 구매할 수 없고 재입고 알림 신청을 표시하지 않는다', async ({ page }) => {
+  await setup(page)
   await login(page)
   await page.goto('/products/2')
   await expect(page.getByRole('button', { name: '품절', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '장바구니 담기', exact: true })).not.toBeVisible()
-  await page.getByRole('button', { name: '알림 신청', exact: true }).click()
-  await expect(page.getByText('재입고 알림을 신청했어요.')).toBeVisible()
-  expect(api.restocks).toEqual([{ productId: 2 }])
+  await expect(page.getByRole('button', { name: '재입고 알림 신청', exact: true })).toHaveCount(0)
 })
 
 test('비회원 장바구니 진입은 로그인 후 같은 상품으로 돌아온다', async ({ page }) => {
@@ -178,7 +176,7 @@ test('다른 상품으로 이동하는 동안 이전 상품의 구매 버튼을 
 })
 
 
-test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 판매 인기는 정시 기준 순위를 보여준다', { tag: '@live' }, async ({ page }) => {
+test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 많이 본 상품은 순위를 보여준다', { tag: '@live' }, async ({ page }) => {
   await page.clock.setFixedTime(FIXTURE_NOW)
   const api = await setup(page)
   await page.goto('/')
@@ -205,13 +203,8 @@ test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을,
   expect(api.liveRequests.some(url => url.searchParams.get('status') === 'PREPARING' && url.searchParams.get('size') === '50')).toBe(true)
   const top = ranking(page)
   await expect(top.getByLabel('1위', { exact: true })).toBeVisible()
-  const info = top.getByRole('button', { name: '판매 인기 기준 안내' })
-  await info.hover()
-  await expect(top.getByRole('tooltip')).toHaveText('라이브 진행 중인 상품의 구매자수와 구매 금액이 높은 기준으로 시간마다 업데이트됩니다.')
-  await top.getByRole('tooltip').hover()
-  await expect(top.getByRole('tooltip')).toBeVisible()
-  await top.getByRole('button', { name: '안내 닫기' }).click()
-  await expect(top.getByRole('tooltip')).toHaveCount(0)
+  await expect(top.getByRole('link', { name: '더보기' })).toHaveAttribute('href', '/ranking')
+  expect(api.productRequests.some(url => url.searchParams.get('sort') === 'RANKING')).toBe(true)
   await expect(page.getByRole('region', { name: '방송별 소개 상품', exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: '추천 라이브', exact: true })).toHaveCount(0)
 })
@@ -246,7 +239,7 @@ test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·�
   const search = header.getByRole('searchbox', { name: '상품 검색' })
   const nav = header.getByRole('navigation', { name: '주요 메뉴' })
   expect(await nav.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await search.evaluate(el => el.getBoundingClientRect().bottom))
-  await expect(header.getByRole('navigation', { name: '계정 메뉴' }).getByRole('link', { name: '장바구니', exact: true })).toHaveAttribute('href', '/cart')
+  await expect(header.getByRole('navigation', { name: '바로가기' }).getByRole('link', { name: '장바구니', exact: true })).toHaveAttribute('href', '/cart')
   await expect(nav.getByRole('link')).toHaveText(['오특', '라이브', '기획전', '식품', '생활', '가전', '뷰티', '패션'])
   await search.fill('스피커'); await search.press('Enter')
   await expect(page).toHaveURL(/q=/)
@@ -265,12 +258,13 @@ test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없
   await expect(productLinks(ranking(page))).toHaveCount(2)
 })
 
-test('두 줄 헤더가 상품 설명 바로가기의 제목을 가리지 않는다', async ({ page }) => {
+test('머리글이 주소로 바로 연 상품 설명의 제목을 가리지 않는다', async ({ page }) => {
   await setup(page)
   await page.route('**/api/catalog/v1/products/1', route => route.fulfill({ json: { ...products[0], description: '긴 상품 설명\n'.repeat(120) } }))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/products/1')
-  await page.locator('a[href="#product-description"]').click()
+  await expect(page.getByRole('heading', { name: '상품 설명', exact: true })).toBeVisible()
+  await page.evaluate(() => { window.location.hash = 'product-description' })
   const headerBottom = await page.getByRole('banner').evaluate(el => el.getBoundingClientRect().bottom)
   const descriptionTop = await page.getByRole('heading', { name: '상품 설명', exact: true }).evaluate(el => el.getBoundingClientRect().top)
   expect(descriptionTop).toBeGreaterThanOrEqual(headerBottom)

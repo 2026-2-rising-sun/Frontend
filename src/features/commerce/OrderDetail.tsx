@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
-import { AsyncView } from '../../components/AsyncView'
 import { CheckCircleIcon } from '../../components/icons'
 import { PageContainer } from '../../components/PageContainer'
-import { Alert, Button, ButtonLink, ResultState, Skeleton } from '../../components/ui'
+import { Alert, Button, ButtonLink } from '../../components/ui'
 import { orderItemName, orderPath, type Order } from '../../domain/orders'
 import { itemRefund, refundPath, REFUND_STATUS_LABEL, type Refund } from '../../domain/refunds'
 import { useAsync } from '../../hooks/useAsync'
-import { formatFullDateTime, formatOrderDate, formatPrice } from '../../lib/format'
+import { formatFullDateTime, formatPrice } from '../../lib/format'
 import { ItemRefundRequest } from '../refunds/ItemRefundRequest'
 import { OrderItemBlock, OrderItemRow } from './components/OrderItem'
-import { OrderNumber } from './components/OrderNumber'
+import layout from './CheckoutPage.module.css'
 import styles from './OrderSheetPage.module.css'
 
 /** 처리 중 환불 자동 재조회 상한(3초 × 20회 = 1분). 넘으면 멈추고 "새로고침"에 맡긴다. */
@@ -24,44 +23,47 @@ export function OrderDetail({ order, completed, warning, reload }: {
   warning: string
   reload: () => void
 }) {
-  return <PageContainer narrow>
+  return <PageContainer>
     {completed ? (
       <div className={styles.hero}>
         <span className={styles.heroIcon}><CheckCircleIcon size={32} /></span>
-        <h1 className="t-h2">주문이 완료되었어요</h1>
-        <p className={styles.heroText}>결제한 내용은 주문 내역에서 언제든 볼 수 있어요.</p>
+        <h1 className="t-h1">주문이 완료되었어요</h1>
+        <div className={styles.actions}>
+          <ButtonLink variant="secondary" to={orderPath(order.orderNumber)}>주문 상세 보기</ButtonLink>
+          <ButtonLink to="/">쇼핑 계속하기</ButtonLink>
+        </div>
       </div>
     ) : (
-      <>
-        <Link to="/orders/lookup" className={styles.back}>← 주문 내역</Link>
+      <div>
+        <Link to="/orders/lookup" className={styles.back}><span aria-hidden="true">← </span>주문 내역</Link>
         <h1 className="t-h1">주문 상세</h1>
-        <p className={styles.orderDate}>{formatOrderDate(order.createdAt)} 주문</p>
-      </>
-    )}
-    {warning && <Alert type="warning" title="최신 상태를 확인하지 못했어요">{warning}</Alert>}
-    {completed ? <>
-      <section className={styles.block} aria-labelledby="items-heading">
-        <h2 id="items-heading" className="t-h4">주문 상품 {order.items.length}개</h2>
-        {order.items.map(item => <OrderItemRow key={item.orderItemId} item={item} showDiscount />)}
-      </section>
-      <PaymentSummary order={order} />
-      <div className={styles.actions}>
-        <ButtonLink size="L" fullWidth to={orderPath(order.orderNumber)}>주문 상세 보기</ButtonLink>
-        <ButtonLink size="L" variant="secondary" fullWidth to="/">쇼핑 계속하기</ButtonLink>
       </div>
-    </> : <OrderWithRefunds order={order} reload={reload} />}
-    <footer className={styles.orderNumber}><OrderNumber value={order.orderNumber} /></footer>
+    )}
+    {warning && <Alert type="warning" title={warning} />}
+    <div className={layout.layout}>
+      <div className={layout.main}>
+        {completed ? (
+          <section className={styles.block} aria-labelledby="items-heading">
+            <h2 id="items-heading" className="t-h4">주문 상품 {order.items.length}개</h2>
+            {order.items.map(item => <div key={item.orderItemId} className={styles.line}><OrderItemRow item={item} showDiscount /></div>)}
+          </section>
+        ) : <OrderWithRefunds order={order} reload={reload} />}
+      </div>
+      <aside className={layout.side}><PaymentSummary order={order} /></aside>
+    </div>
   </PageContainer>
 }
 
 function PaymentSummary({ order }: { order: Order }) {
-  return <section className={styles.block} aria-labelledby="payment-heading">
+  return <section className={layout.card} aria-labelledby="payment-heading">
     <h2 id="payment-heading" className="t-h4">결제 정보</h2>
-    <dl className={styles.payment}>
+    <dl className={layout.rows}>
+      <div><dt>주문번호</dt><dd>{order.orderNumber}</dd></div>
+      <div><dt>주문 일시</dt><dd>{formatFullDateTime(order.createdAt)}</dd></div>
       <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
       {order.discountAmount > 0 && <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}
-      <div className={styles.paymentTotal}><dt>결제 금액</dt><dd>{formatPrice(order.paymentAmount)}</dd></div>
     </dl>
+    <div className={layout.total}><span>결제 금액</span><strong>{formatPrice(order.paymentAmount)}</strong></div>
   </section>
 }
 
@@ -106,13 +108,12 @@ function OrderWithRefunds({ order, reload }: { order: Order; reload: () => void 
     <section className={styles.block} aria-labelledby="items-heading">
       <h2 id="items-heading" className="t-h4">주문 상품 {order.items.length}개</h2>
       {order.items.map(item => (
-        <OrderItemBlock
-          key={item.orderItemId}
+        <div key={item.orderItemId} className={styles.line}><OrderItemBlock
           order={order}
           item={item}
           refund={itemRefund(refunds.data, item.orderItemId)}
           onRefund={() => { setMessage(''); setRefund(item.orderItemId) }}
-        />
+        /></div>
       ))}
     </section>
     {refunding && (
@@ -134,24 +135,18 @@ function OrderWithRefunds({ order, reload }: { order: Order; reload: () => void 
       </div>
     )}
     {message && <Alert type="info" title={message} />}
-    <PaymentSummary order={order} />
-    <section className={styles.block} aria-labelledby="refund-heading">
+    {refunds.error && !refunds.data && (
+      <Alert type="warning" title="환불 내역을 불러오지 못했어요"><Button size="S" variant="secondary" onClick={refreshAll} disabled={refunds.loading}>다시 시도</Button></Alert>
+    )}
+    {!!refunds.data?.length && <section className={styles.block} aria-labelledby="refund-heading">
       <div className={styles.blockHeading}>
         <h2 id="refund-heading" className="t-h4">환불 내역</h2>
         <Button size="S" variant="secondary" onClick={refreshAll} disabled={refunds.loading}>새로고침</Button>
       </div>
-      {pending && polls >= MAX_POLLS && (
-        <Alert type="info" title="환불 결과를 자동으로 확인하는 것을 멈췄어요">새로고침으로 다시 확인해 주세요.</Alert>
-      )}
-      {refunds.error && refunds.data && (
-        <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요">새로고침으로 다시 확인해 주세요.</Alert>
-      )}
-      <AsyncView state={refunds} skeleton={<Skeleton height={120} />}>
-        {list => list.length
-          ? <>{list.map(refund => <RefundRow key={refund.requestId} order={order} refund={refund} />)}</>
-          : <ResultState type="empty" title="환불 내역이 없어요" />}
-      </AsyncView>
-    </section>
+      {pending && polls >= MAX_POLLS && <Alert type="info" title="환불을 처리하고 있어요" />}
+      {refunds.error && <Alert type="warning" title="최신 환불 내역을 확인하지 못했어요" />}
+      {refunds.data.map(refund => <RefundRow key={refund.requestId} order={order} refund={refund} />)}
+    </section>}
   </>
 }
 
@@ -161,9 +156,8 @@ function RefundRow({ order, refund }: { order: Order; refund: Refund }) {
     return item ? orderItemName(item) : '상품 정보를 불러올 수 없어요'
   }
   return <article className={styles.refund} aria-label={`환불 ${refund.requestId}`}>
-    <div className={styles.blockHeading}><h3 className="t-h4">{REFUND_STATUS_LABEL[refund.status]}</h3><strong>{formatPrice(refund.amount)}</strong></div>
-    <p className={styles.itemMeta}>신청 {formatFullDateTime(refund.requestedAt)}</p>
+    <div className={styles.blockHeading}><h3 className={styles.refundStatus}>{REFUND_STATUS_LABEL[refund.status]}</h3><strong>{formatPrice(refund.amount)}</strong></div>
     {refund.items.map(item => <p key={item.orderItemId}>{name(item.orderItemId)} · {item.quantity}개</p>)}
-    <Link to={refundPath(order.orderNumber, refund.requestId)}>환불 상세 보기</Link>
+    <div className={styles.blockHeading}><p className={styles.itemMeta}>신청 {formatFullDateTime(refund.requestedAt)}</p><Link className={styles.more} to={refundPath(order.orderNumber, refund.requestId)}>환불 상세 보기</Link></div>
   </article>
 }

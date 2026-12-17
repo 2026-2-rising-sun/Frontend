@@ -25,9 +25,9 @@ export function CheckoutPage() {
     return () => { disposed = true }
   }, [api, member, productOnly, fromCart, pathname, search, navigate, attempt])
   if (productOnly) return <Navigate replace to={`/products/${encodeURIComponent(productOnly)}`} />
-  return <PageContainer><h1 className="t-h1">주문서</h1>
+  return <PageContainer><h1 className="t-h1">주문/결제</h1>
     {error ? <>
-      <Alert type="danger" title="주문서를 만들지 못했어요">{error}</Alert>
+      <Alert type="danger" title={error} />
       <Button onClick={() => { setError(''); setAttempt(n => n + 1) }}>다시 시도</Button>
       {fromCart
         ? <ButtonLink variant="secondary" to="/cart">장바구니로 돌아가기</ButtonLink>

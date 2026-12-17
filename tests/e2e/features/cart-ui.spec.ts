@@ -41,7 +41,7 @@ async function setup(page: Page, initial: Item[]) {
   await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev')
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   return state
 }
 const color = (page: Page) => page.getByRole('combobox', { name: '색상' })
@@ -96,8 +96,8 @@ test('장바구니는 주문할 수 있는 상품만 고르고, 재고를 넘긴
   ])
   await page.goto('/cart')
   const total = page.getByRole('region', { name: '장바구니 합계' })
-  const order = page.getByRole('link', { name: '선택 상품 주문', exact: true })
-  await expect(total).toContainText('선택 상품 1개 합계')
+  const order = total.getByRole('link', { name: /주문하기$/ })
+  await expect(total).toContainText('1개 주문하기')
   await expect(total).toContainText('20,000원')
   await expect(order).toHaveAttribute('href', '/checkout/cart?skuIds=101')
   const gone = page.getByRole('region', { name: '조회할 수 없는 상품' })

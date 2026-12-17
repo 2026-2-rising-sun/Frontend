@@ -1,3 +1,4 @@
+import { exhibitionsEnabled } from './exhibitionsEnabled'
 import { liveEnabled } from './liveEnabled'
 import { PaymentReturnPage } from '../features/commerce/PaymentReturnPage'
 import { OrderSheetPage } from '../features/commerce/OrderSheetPage'
@@ -67,8 +68,8 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="products/:productId" element={<ProductDetailPage />} />
             <Route path="categories/:category" element={<CategoryPage />} />
             <Route path="ranking" element={<RankingPage />} />
-            <Route path="exhibitions" element={<ExhibitionListPage />} />
-            <Route path="exhibitions/:exhibitionId" element={<ExhibitionPage />} />
+            {exhibitionsEnabled && <Route path="exhibitions" element={<ExhibitionListPage />} />}
+            {exhibitionsEnabled && <Route path="exhibitions/:exhibitionId" element={<ExhibitionPage />} />}
             <Route path="sale" element={<SalePage />} />
             {liveEnabled && <Route path="today" element={<LiveListPage todayOnly />} />}
             {liveEnabled && <Route path="lives" element={<LiveListPage />} />}

@@ -19,7 +19,7 @@ test('품목마다 쓸 수 있는 쿠폰만 고르고 memberCouponId를 보내�
   ] })
   await expect(second.locator('option')).toHaveText(['쿠폰 사용 안 함', '상품 2 쿠폰 · 1,000원 할인'])
   await first.selectOption('')
-  await expect(page.getByText('최종 결제 금액20,000원')).toBeVisible()
+  await expect(page.getByText('결제 금액20,000원')).toBeVisible()
 })
 
 test('내 쿠폰을 못 읽어도 적용한 쿠폰은 뺄 수 있고 다시 조회하면 복구한다', async ({ page }) => {
@@ -30,10 +30,10 @@ test('내 쿠폰을 못 읽어도 적용한 쿠폰은 뺄 수 있고 다시 조�
   })
   await login(page); await page.goto('/order-sheets/PG-A')
   const picker = page.getByRole('combobox', { name: '상품 1 쿠폰' })
-  await expect(page.getByText('내 쿠폰을 확인하지 못했어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('쿠폰을 불러오지 못했어요', { exact: true })).toBeVisible()
   await expect(picker.locator('option')).toHaveText(['쿠폰 사용 안 함', '적용한 쿠폰'])
   broken = false
-  await page.getByRole('button', { name: '다시 조회', exact: true }).click()
+  await page.getByRole('button', { name: '다시 시도', exact: true }).click()
   await expect(picker.locator('option')).toHaveText(['쿠폰 사용 안 함', '내 쿠폰 · 1,000원 할인'])
 })
 
@@ -51,10 +51,11 @@ test('쓸 수 없게 된 쿠폰은 이유를 보여 주고 적용하지 않으�
   await picker.selectOption('gone')
   await expect(page.getByText('사용할 수 없는 쿠폰입니다. 쿠폰을 다시 선택해 주세요.')).toBeVisible()
   // 다시 조회한 내 쿠폰에는 그 쿠폰이 없다.
-  await expect(picker.locator('option')).toHaveText(['쓸 수 있는 쿠폰이 없어요'])
+  await expect(picker).toHaveCount(0)
+  await expect(page.getByText('사용 가능한 쿠폰 없음', { exact: true })).toBeVisible()
   Object.assign(core.orders[0].items[0], { memberCouponId: 'free', discountAmount: 1000 })
   await page.reload()
   await expect(page.getByText('0원은 결제할 수 없어요', { exact: true })).toBeVisible()
   await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  await expect(page.getByRole('button', { name: '결제하기', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '0원 결제하기', exact: true })).toBeDisabled()
 })

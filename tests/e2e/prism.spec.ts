@@ -11,8 +11,10 @@ test('Prism: anonymous product read and login-gated checkout/cart', async ({ pag
   await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible()
   await page.getByLabel('아이디 또는 이메일').fill('user'); await page.getByLabel('비밀번호', { exact: true }).fill('user')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '주문서', exact: true })).toBeVisible()
-  await page.getByRole('navigation', { name: '계정 메뉴' }).getByRole('link', { name: '장바구니', exact: true }).click()
+  // 예시 응답의 주문은 이미 결제한 주문이라 주문 상세가 열린다.
+  await expect(page).toHaveURL(/\/order-sheets\//)
+  await expect(page.getByRole('heading', { name: '주문 상세', exact: true })).toBeVisible()
+  await page.getByRole('navigation', { name: '바로가기' }).getByRole('link', { name: /^장바구니/ }).click()
   await expect(page.getByRole('heading', { name: '장바구니', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '삭제', exact: true }).first()).toBeVisible()
 })
@@ -27,7 +29,7 @@ test('Prism: public Live DTO and reads render without login', { tag: '@live' }, 
 })
 test('Prism: member order history and logout', async ({ page }) => {
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user'); await page.getByLabel('비밀번호', { exact: true }).fill('user')
-  await page.getByRole('button', { name: '로그인', exact: true }).click(); await expect(page.getByRole('heading', { name: '내 계정' })).toBeVisible()
+  await page.getByRole('button', { name: '로그인', exact: true }).click(); await expect(page.getByRole('heading', { name: '마이페이지' })).toBeVisible()
   await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
   await expect(page.getByRole('heading', { name: '주문 내역', exact: true })).toBeVisible()
   await page.getByRole('banner').getByRole('button', { name: '로그아웃', exact: true }).click(); await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible()

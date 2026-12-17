@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { normalizeProductRegistration, parseProductCreateResult, validateProductRegistration } from '../src/domain/productRegistration'
+import { normalizeProductRegistration, restoreProductRegistration, parseProductCreateResult, validateProductRegistration } from '../src/domain/productRegistration'
 
 const image = new File(['image'], 'image.png', { type: 'image/png' })
-const payload = { name: '상품', description: '설명', skus: [{ options: [] as { type: string; value: string }[], price: 1, initialStock: 0 }] }
+const payload = { name: '상품', description: '설명', category: 'FASHION' as const, skus: [{ options: [] as { type: string; value: string }[], price: 1, initialStock: 0 }] }
 
 test('단일 상품의 옵션 생략과 재고 0·int32 상한을 허용한다', () => {
   assert.equal(validateProductRegistration(payload, image), null)
@@ -37,10 +37,16 @@ test('옵션이 여러 개면 같은 종류와 서로 다른 조합이 필요하
 test('상품 필수값·이미지 누락·빈 파일·형식·크기 오류를 거절한다', () => {
   assert.match(validateProductRegistration({ ...payload, name: '' }, image)!, /상품명/)
   assert.match(validateProductRegistration({ ...payload, description: '' }, image)!, /상품 설명/)
+  assert.match(validateProductRegistration({ ...payload, category: null }, image)!, /카테고리/)
   assert.match(validateProductRegistration(payload, null)!, /대표 이미지/)
   for (const file of [new File([], 'empty.png', { type: 'image/png' }), new File(['gif'], 'image.gif', { type: 'image/gif' }), new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })]) {
     assert.ok(validateProductRegistration(payload, file))
   }
+})
+
+test('다시 시도할 입력은 카테고리까지 복구한다', () => {
+  assert.deepEqual(restoreProductRegistration(JSON.parse(JSON.stringify(payload))), payload)
+  assert.throws(() => restoreProductRegistration({ ...payload, category: 'UNKNOWN' }))
 })
 
 test('응답의 잘못된 상태·중복 SKU·부정확한 식별자는 성공으로 처리하지 않는다', () => {

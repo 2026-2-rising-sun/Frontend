@@ -27,7 +27,7 @@ export function tossWidgetAuthentication(options: {
       const id = crypto.randomUUID(); methods.id = `payment-methods-${id}`; agreement.id = `payment-agreement-${id}`
       const error = document.createElement('p'); error.className = styles.error; error.setAttribute('role', 'alert')
       const actions = document.createElement('div'); actions.className = styles.actions
-      const pay = document.createElement('button'); pay.type = 'button'; pay.textContent = '선택한 수단으로 인증'; pay.disabled = true
+      const pay = document.createElement('button'); pay.type = 'button'; pay.textContent = '결제하기'; pay.disabled = true
       const close = document.createElement('button'); close.type = 'button'; close.textContent = '결제창 닫기'
       actions.append(pay, close); dialog.append(title, methods, agreement, error, actions); document.body.append(dialog); dialog.showModal()
       const resources: { destroy(): Promise<void> }[] = []
@@ -50,7 +50,7 @@ export function tossWidgetAuthentication(options: {
             if (intent) discardWidgetIntent(intent)
             const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined
             if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED') { sending = false; finish(); return }
-            error.textContent = '인증 창을 열지 못했어요. 결제 수단과 약관을 확인해 주세요.'
+            error.textContent = '결제창을 열지 못했어요. 결제 수단과 약관을 확인해 주세요.'
             sending = false; pay.disabled = false; close.disabled = false
           }
         }

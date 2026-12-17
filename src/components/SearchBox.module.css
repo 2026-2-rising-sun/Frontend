@@ -4,12 +4,12 @@
   gap: var(--space-2);
   height: 44px;
   padding: 0 var(--space-4);
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--text-primary);
+  border-radius: var(--radius-md);
 }
 
-.root:focus-within { background: var(--bg-surface); border-color: var(--border-focus); box-shadow: var(--focus-ring); }
+.root:focus-within { border-color: var(--border-focus); box-shadow: var(--focus-ring); }
 
 .icon { color: var(--text-tertiary); flex: none; }
 

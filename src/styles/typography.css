@@ -1,8 +1,8 @@
 /* Figma 텍스트 스타일 → 유틸 클래스 (크기/행간/굵기). 값은 Figma "Foundations > Typography" 와 동일. */
 .t-display { font: 700 40px/52px var(--font-sans); }
-.t-h1 { font: 700 32px/42px var(--font-sans); }
-.t-h2 { font: 700 24px/34px var(--font-sans); }
-.t-h3 { font: 700 20px/28px var(--font-sans); }
+.t-h1 { font: 700 24px/34px var(--font-sans); }
+.t-h2 { font: 700 20px/30px var(--font-sans); }
+.t-h3 { font: 700 18px/26px var(--font-sans); }
 .t-h4 { font: 700 16px/24px var(--font-sans); }
 .t-body-lg { font: 400 16px/26px var(--font-sans); }
 .t-body-md { font: 400 14px/22px var(--font-sans); }
@@ -18,5 +18,5 @@
 /* 모바일에서는 큰 제목을 한 단계 줄인다. */
 @media (max-width: 767px) {
   .t-display { font-size: 32px; line-height: 42px; }
-  .t-h1 { font-size: 26px; line-height: 36px; }
+  .t-h1 { font-size: 22px; line-height: 32px; }
 }

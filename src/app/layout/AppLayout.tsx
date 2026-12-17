@@ -5,8 +5,8 @@ import { BottomNav } from './BottomNav'
 import { Header } from './Header'
 import styles from './AppLayout.module.css'
 
-/** 하단 탭 대신 자체 액션 바를 쓰는 화면(상품 상세·주문서)에서는 탭을 숨긴다. */
-const HIDE_BOTTOM_NAV = /^\/(products\/|checkout)/
+/** 하단 탭 대신 자체 액션 바를 쓰는 화면(상품 상세·장바구니·주문서)에서는 탭을 숨긴다. */
+const HIDE_BOTTOM_NAV = /^\/(products\/|checkout|cart|order-sheets\/)/
 
 export function AppLayout() {
   const { pathname } = useLocation()
@@ -21,7 +21,11 @@ export function AppLayout() {
         <Outlet />
       </main>
       <footer className={styles.footer}>
-        <Link to="/seller/products">판매자 콘솔</Link>
+        <div className={styles.footerInner}>
+          <strong className={styles.footerBrand}>BERRY ON</strong>
+          <Link to="/seller/products">판매자 센터</Link>
+          <p>© {new Date().getFullYear()} BERRY ON</p>
+        </div>
       </footer>
       {showBottomNav && <BottomNav />}
     </div>

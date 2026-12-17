@@ -10,7 +10,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg-page);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font: 400 14px/22px var(--font-sans);
   -webkit-font-smoothing: antialiased;

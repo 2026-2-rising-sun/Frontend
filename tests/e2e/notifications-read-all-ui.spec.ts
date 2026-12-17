@@ -51,8 +51,8 @@ async function login(page: Page, email = 'a@test.dev') {
   await page.getByLabel('아이디 또는 이메일').fill(email)
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '알림함 새로운 소식과 알림 확인' }).click()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '알림함', exact: true }).click()
   await expect(page.getByRole('button', { name: '전체 읽음', exact: true })).toBeEnabled()
 }
 const unread = (page: Page) => page.getByText('새 알림', { exact: true })
@@ -145,13 +145,13 @@ for (const pendingRequest of ['bulk', 'list'] as const) {
     }
     state[pendingRequest] = handler
     await page.getByRole('button', { name: pendingRequest === 'bulk' ? '전체 읽음' : '새로고침', exact: true }).click(); await started.promise
-    await page.getByRole('link', { name: '내 계정', exact: true }).click()
+    await page.getByRole('link', { name: '마이페이지', exact: true }).click()
     await page.getByRole('button', { name: '로그아웃', exact: true }).last().click()
     state[pendingRequest] = null
     // 문서 재로드 없이 같은 앱에서 계정을 바꿔 이전 요청이 실제로 남아 있게 한다.
     await page.getByLabel('아이디 또는 이메일').fill('b@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
     await page.getByRole('button', { name: '로그인', exact: true }).click()
-    await page.getByRole('link', { name: '알림함 새로운 소식과 알림 확인' }).click()
+    await page.getByRole('link', { name: '알림함', exact: true }).click()
     await expect(page.getByText('B의 알림', { exact: true })).toBeVisible(); await expect(badge(page, 7)).toBeVisible()
     const beforeRelease = state.listCalls
     const response = page.waitForResponse(response => response.url().includes('/notifications') && response.request().method() === (pendingRequest === 'bulk' ? 'POST' : 'GET'))
@@ -168,7 +168,7 @@ for (const pendingRequest of ['bulk', 'list'] as const) {
 
 test('fixture UI: 빈 알림함에서도 전체 읽음을 반복할 수 있다', async ({ page }) => {
   const state = await fixture(page, 0); await login(page)
-  await expect(page.getByRole('heading', { name: '아직 받은 알림이 없어요' })).toBeVisible()
+  await expect(page.getByText('아직 받은 알림이 없어요', { exact: true })).toBeVisible()
   for (let index = 0; index < 2; index++) {
     await page.getByRole('button', { name: '전체 읽음', exact: true }).click()
     await expect(page.getByRole('button', { name: '전체 읽음', exact: true })).toBeEnabled()

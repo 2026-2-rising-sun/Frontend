@@ -50,7 +50,7 @@ test('새 주문서로 만든 결제 전 주문은 내 주문 목록 카드에�
   if (!productId) throw new Error('격리 환경의 SHOPPING_E2E_PRODUCT_ID 값을 지정하세요.')
   const member = await buyer(request)
   await login(page, member.email, member.password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   const sheet = await createSheet(page, productId)
   const sheetPath = `/order-sheets/${sheet}`
   const seen = watch(page)
@@ -82,7 +82,7 @@ test('결제가 끝난 새 주문서 주문의 주문 상세는 결제 묶음 �
   const member = await buyer(request)
   await installAuthenticationDouble(page)
   await login(page, member.email, member.password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   const sheet = await createSheet(page, productId)
   await page.getByRole('button', { name: '결제 인증하기', exact: true }).click()
   await expect(page.getByRole('heading', { name: '주문이 완료되었어요', exact: true }))

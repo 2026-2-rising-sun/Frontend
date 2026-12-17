@@ -19,7 +19,7 @@ const jsonPart = async (call: Call) => JSON.parse(await ((call.options!.body as 
 
 test('상품 등록은 JSON·사진을 한 번에 보내고, 판매 준비 중(READY)이어도 성공으로 처리한다', async () => {
   const { calls, products } = setup(() => dto(42, 'READY'))
-  const result = await products.create({ name: ' 상품 ', description: ' 설명 ', image, idempotencyKey: 'create-key',
+  const result = await products.create({ name: ' 상품 ', description: ' 설명 ', category: 'FOOD', image, idempotencyKey: 'create-key',
     skus: [{ options: [{ type: 'COLOR', value: ' 검정 ' }], price: 1200, initialStock: 7 }, { options: [{ type: 'COLOR', value: '흰색' }], price: 1400, initialStock: 0 }] })
   assert.equal(calls.length, 1)
   assert.equal(calls[0].path, `${PRODUCTS}/registrations`)
@@ -28,7 +28,7 @@ test('상품 등록은 JSON·사진을 한 번에 보내고, 판매 준비 중(R
   const body = calls[0].options?.body as FormData
   assert.equal((body.get('file') as File).name, 'image.png')
   assert.equal((body.get('request') as Blob).type, 'application/json')
-  assert.deepEqual(await jsonPart(calls[0]), { name: '상품', description: '설명', skus: [
+  assert.deepEqual(await jsonPart(calls[0]), { name: '상품', description: '설명', category: 'FOOD', skus: [
     { options: [{ type: 'COLOR', value: '검정' }], price: 1200, initialStock: 7 }, { options: [{ type: 'COLOR', value: '흰색' }], price: 1400, initialStock: 0 },
   ] })
   assert.equal(result.productId, '42')
@@ -61,7 +61,8 @@ test('기본정보 수정은 읽은 버전과 함께 보내고, 새 사진이 �
   assert.equal(calls[0].options?.method, 'PATCH')
   assert.deepEqual(await jsonPart(calls[0]), { version: 3, name: '새 이름', description: '새 설명' })
   assert.equal((calls[0].options!.body as FormData).has('file'), false)
-  await products.updateBasicInfo('42', { name: '새 이름', description: '새 설명', version: 3, image })
+  await products.updateBasicInfo('42', { name: '새 이름', description: '새 설명', category: 'BEAUTY', version: 3, image })
+  assert.equal((await jsonPart(calls[1])).category, 'BEAUTY')
   assert.equal(((calls[1].options!.body as FormData).get('file') as File).name, 'image.png')
 })
 

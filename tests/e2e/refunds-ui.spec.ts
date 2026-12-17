@@ -21,7 +21,7 @@ test('주문 내역은 주문마다 묶어 보여 주고 환불할 수 있는 �
   await expect(cards.nth(1).getByRole('link', { name: '환불 신청' })).toHaveCount(1)
   await expect(cards.nth(1).getByRole('link', { name: '환불 신청' })).toHaveAttribute('href', '/order-sheets/PG-PAID?refund=101')
   await expect(cards.nth(1).getByText('상품 정보를 불러올 수 없어요')).toBeVisible()
-  await expect(cards.nth(2).getByText('결제된 금액이 있으면 환불됩니다.')).toBeVisible()
+  await expect(cards.nth(2).getByText('결제된 금액이 있으면 환불해 드려요.')).toBeVisible()
   await page.goto('/orders/claims')
   await expect(page.getByRole('tab')).toHaveCount(0)
   await expect(cards).toHaveCount(1); await expect(cards.getByText('환불 완료')).toBeVisible()
@@ -44,7 +44,7 @@ test('수량을 줄여 환불을 신청하고, 응답을 잃으면 같은 키로
   for (let i = 0; i < 2; i++) {
     await panel.getByRole('button', { name: '환불 신청', exact: true }).click()
     await panel.getByRole('button', { name: '환불 신청하기' }).click()
-    if (i === 0) await expect(panel.getByText('환불 신청 결과를 확인해 주세요')).toBeVisible()
+    if (i === 0) await expect(panel.getByText('환불 신청 결과를 확인하지 못했어요. 다시 신청해 주세요.')).toBeVisible()
   }
   await expect(page.getByText('환불을 접수했어요. 환불 금액은 18,000원이에요.')).toBeVisible()
   const posts = sent('POST', '/refunds')

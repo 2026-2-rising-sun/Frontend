@@ -19,12 +19,11 @@ export function SortButton({ sort, onChange }: { sort: ProductSort; onChange: (s
   </>
 }
 
-/** 무료배송, 가격 필터 칩. 가격을 누르면 오른쪽에서 필터 창이 나온다. */
+/** 가격 필터 칩. 누르면 오른쪽에서 필터 창이 나온다. */
 export function FilterChips({ filter, onChange }: { filter: ProductFilter; onChange: (filter: ProductFilter) => void }) {
   const [open, setOpen] = useState(false)
   const price = priceLabel(filter)
   return <div className={styles.chips} role="group" aria-label="상품 필터">
-    <button type="button" className={styles.chip} aria-pressed={filter.freeShipping} onClick={() => onChange({ ...filter, freeShipping: !filter.freeShipping })}>무료배송</button>
     <button type="button" className={styles.chip} aria-pressed={price !== null} aria-haspopup="dialog" aria-label={price ? `가격: ${price}` : '가격'} onClick={() => setOpen(true)}>
       {price ?? '가격'} <Chevron />
     </button>

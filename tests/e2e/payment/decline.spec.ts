@@ -15,7 +15,7 @@ test('카드 거절이면 주문서가 결제 대기로 돌아오고 서버도 P
   await installAuthenticationDouble(page, { paymentKeyPrefix: 'pk-decline' })
 
   await login(page, email, password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.goto(`/checkout?productId=${productId}&quantity=1`)
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')
