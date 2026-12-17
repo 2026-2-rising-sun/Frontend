@@ -5,7 +5,6 @@ import type { CouponsPort, SellerCouponsPort } from './coupons'
 import type { AuthPort } from './auth'
 import type { NotificationsPort } from './notifications'
 import type { PromotionsPort } from './promotions'
-import type { CouponDropsPort } from './couponDrops'
 import type { ExhibitionsPort } from './exhibitions'
 import type { BannersPort } from './banners'
 import type { ExperimentsPort } from './experiments'
@@ -73,7 +72,6 @@ export interface Api {
   auth: AuthPort
   promotions: PromotionsPort
   refunds: RefundsPort
-  couponDrops: CouponDropsPort
   exhibitions: ExhibitionsPort
   banners: BannersPort
   experiments: ExperimentsPort

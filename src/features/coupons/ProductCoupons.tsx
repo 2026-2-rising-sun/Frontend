@@ -5,6 +5,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { Alert, Button, ButtonLink } from '../../components/ui'
 import type { MemberCoupon, ProductCoupon } from '../../domain/coupons'
 import { couponStatusLabel } from '../../domain/coupons'
+import { isApiError } from '../../domain/errors'
 import { formatFullDateTime, formatPrice } from '../../lib/format'
 import { useCouponClock } from './useCouponClock'
 import styles from './ProductCoupons.module.css'
@@ -17,16 +18,19 @@ export function ProductCoupons({ productId, price }: { productId: string; price:
 function ProductCouponScope({ productId, price, memberId }: { productId: string; price: number; memberId?: string }) {
   const api = useApi()
   const data = useAsync(() => api.coupons.product(productId), [api, productId])
+  // 다시 조회해 목록이 바뀌어도 받지 못한 이유는 남긴다.
+  const [error, setError] = useState('')
   return <section className={styles.stack} aria-label="상품 쿠폰">
     <h2 className="t-h4">쿠폰 혜택</h2>
+    {error && <Alert type="warning" title="쿠폰을 확인해 주세요">{error}</Alert>}
     {data.error ? <Alert type="warning" title="쿠폰 혜택을 확인하지 못했어요"><Button variant="secondary" size="S" onClick={data.reload} disabled={data.loading}>다시 조회</Button></Alert>
       : data.data === undefined ? <p className={styles.muted} role="status">상품 쿠폰을 확인하고 있어요.</p>
-      : data.data.length ? <CouponBenefits key={data.data.map(c => c.couponId).join(':')} coupons={data.data} productId={productId} price={price} memberId={memberId} refreshing={data.loading} />
+      : data.data.length ? <CouponBenefits key={data.data.map(c => c.couponId).join(':')} coupons={data.data} productId={productId} price={price} memberId={memberId} refreshing={data.loading} onError={setError} onStale={data.reload} />
       : <p className={styles.muted}>지금 받을 수 있는 상품 쿠폰이 없어요. 보유 쿠폰의 적용 여부는 주문서에서 확인해 주세요.</p>}
   </section>
 }
 
-function CouponBenefits({ coupons, productId, price, memberId, refreshing }: { coupons: ProductCoupon[]; productId: string; price: number; memberId?: string; refreshing: boolean }) {
+function CouponBenefits({ coupons, productId, price, memberId, refreshing, onError, onStale }: { coupons: ProductCoupon[]; productId: string; price: number; memberId?: string; refreshing: boolean; onError: (message: string) => void; onStale: () => void }) {
   const api = useApi()
   const mine = useAsync(async () => {
     if (!memberId) return []
@@ -43,7 +47,6 @@ function CouponBenefits({ coupons, productId, price, memberId, refreshing }: { c
   const [busy, setBusy] = useState('')
   const lock = useRef(false)
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   const now = useCouponClock([...coupons.flatMap(c => [c.startsAt, c.endsAt, c.expiresAt]), ...(mine.data ?? []).map(c => c.expiresAt), ...received.map(c => c.expiresAt)])
   const owned = new Map([...(mine.data ?? []), ...received].map(c => [c.couponId, c]))
 
@@ -51,20 +54,20 @@ function CouponBenefits({ coupons, productId, price, memberId, refreshing }: { c
 
   async function claim(id: string) {
     if (lock.current || mine.loading || mine.error || refreshing || owned.has(id)) return
-    lock.current = true; setBusy(id); setMessage(''); setError('')
+    lock.current = true; setBusy(id); setMessage(''); onError('')
     try {
       const coupon = await api.coupons.claim(id)
       setReceived(previous => [...previous, coupon])
       setMessage('쿠폰을 받았어요. 주문서에서 선택해 주세요.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '쿠폰을 받지 못했어요.')
+      onError(e instanceof Error ? e.message : '쿠폰을 받지 못했어요.')
+      if (isApiError(e) && e.code === 'COUPON_NOT_CLAIMABLE') onStale()
       reloadOwned()
     } finally { lock.current = false; setBusy('') }
   }
 
   return <>
     {message && <Alert type="success" title={message} />}
-    {error && <Alert type="warning" title="쿠폰을 확인해 주세요">{error}</Alert>}
     {memberId && mine.error && <Alert type="warning" title="보유 여부를 확인하지 못했어요"><Button variant="secondary" size="S" onClick={reloadOwned} disabled={mine.loading}>보유 쿠폰 다시 조회</Button></Alert>}
     {coupons.map(coupon => {
       const memberCoupon = owned.get(coupon.couponId)
@@ -89,6 +92,6 @@ function CouponBenefits({ coupons, productId, price, memberId, refreshing }: { c
         <p className={styles.muted}>{!memberCoupon && <>받기 {formatFullDateTime(coupon.endsAt)}까지 · </>}사용 {formatFullDateTime(memberCoupon?.expiresAt ?? coupon.expiresAt)}까지</p>
       </article>
     })}
-    <p className={styles.muted}>사용 가능한 쿠폰은 주문서에서 선택해 주세요. 이 상품의 최종 적용 여부와 할인액은 주문서에서 확인해요.</p>
+    <p className={styles.muted}>일부 옵션에만 적용될 수 있어요. 사용 가능한 쿠폰은 주문서에서 선택해 주세요. 이 상품의 최종 적용 여부와 할인액은 주문서에서 확인해요.</p>
   </>
 }

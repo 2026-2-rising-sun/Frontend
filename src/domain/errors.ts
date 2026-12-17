@@ -16,6 +16,7 @@ export type ApiErrorCode =
   | 'SERVICE_UNAVAILABLE' // 다른 서비스 장애(503). 잠시 뒤 다시 요청한다
   | 'AMOUNT_CHANGED' // 결제 금액이 바뀜. 주문을 다시 조회해 바뀐 금액을 보여 준다
   | 'PRODUCT_NOT_ORDERABLE' // 주문할 수 없는 상품이 있음
+  | 'COUPON_NOT_CLAIMABLE' // 받을 수 없는 쿠폰. 쿠폰 목록을 다시 조회한다
   | 'COUPON_UNAVAILABLE' // 쿠폰을 다시 골라야 한다
   | 'REFUND_NOT_ALLOWED' // 환불 기간·수량이 맞지 않음. 주문을 다시 조회한다
   | 'ORDER_NOT_EDITABLE' // 지금은 바꿀 수 없는 주문. 주문을 다시 조회한다

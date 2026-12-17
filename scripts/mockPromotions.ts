@@ -3,12 +3,11 @@ import type { MockProduct } from './mockCatalog.ts'
 import type { ExhibitionCategory } from '../src/domain/exhibitions.ts'
 import type { MockReply } from './mockServer.ts'
 
-// 기획전(카탈로그)과 매일 선착순 쿠폰(commercecore)은 아직 Backend 계약에 없다.
+// 기획전(카탈로그)은 아직 Backend 계약에 없다.
 // 로컬 Prism 모드에서만 화면을 확인할 수 있게 같은 모양의 응답을 직접 만든다.
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const KST_MS = 9 * 60 * 60 * 1000
-const HOUR_MS = 60 * 60 * 1000
 /** 오늘 0시(한국 시간)의 UTC 시각 */
 const kstToday = (now: number) => Math.floor((now + KST_MS) / DAY_MS) * DAY_MS - KST_MS
 
@@ -98,50 +97,6 @@ export function exhibitionMock(products: MockProduct[], decorate: (items: MockPr
     if (!spec) return
     // 상세는 묶음 상품을 주므로 대표 상품은 뺀다(undefined 는 JSON 에 실리지 않는다).
     return { body: { ...summary(spec), previewProducts: undefined, sections: picked(spec).map(section => ({ ...section, products: decorate(section.products) })) } }
-  }
-}
-
-interface DropSpec { couponId: number; name: string; fixedDiscount: number; issuanceLimit: number }
-/** 매일 오픈 시각(한국 시간)과 받기 마감 */
-export const DROP_HOUR = 10
-const DROPS: DropSpec[] = [
-  { couponId: 9001, name: '뷰티 선착순 5,000원 쿠폰', fixedDiscount: 5000, issuanceLimit: 100 },
-  { couponId: 9002, name: '식품 선착순 3,000원 쿠폰', fixedDiscount: 3000, issuanceLimit: 100 },
-  { couponId: 9003, name: '가전 선착순 10,000원 쿠폰', fixedDiscount: 10000, issuanceLimit: 50 },
-]
-
-/**
- * 오늘의 선착순 쿠폰. 매일 10시에 열린다. 오픈 전, 진행 중, 마감을 한 화면에서 볼 수 있게 첫 쿠폰만 추가 오픈으로 다음 정각에 연다.
- * 진행 중 쿠폰의 남은 수량은 오픈 뒤 지난 시간만큼 줄고, 세 번째 쿠폰은 이미 모두 나갔다.
- */
-export function couponDrops(now = Date.now()) {
-  const today = kstToday(now)
-  const opensAt = today + DROP_HOUR * 60 * 60 * 1000
-  const endsAt = today + DAY_MS - 60_000
-  return DROPS.map((drop, index) => {
-    const nextHour = Math.min(today + 23 * HOUR_MS, Math.ceil((now + 1) / HOUR_MS) * HOUR_MS)
-    const opens = index === 0 ? Math.max(opensAt, nextHour) : Math.min(opensAt, now - 10 * 60 * 1000)
-    // 진행 중 쿠폰은 60~79장 사이에서 30초마다 한 장씩 더 나가고, 10분마다 처음으로 돌아간다.
-    const claimed = index === 2 ? drop.issuanceLimit : now < opens ? 0 : Math.floor(drop.issuanceLimit * 0.6) + Math.floor(now / 30_000) % 20
-    return { ...drop, opensAt: new Date(opens).toISOString(), endsAt: new Date(endsAt).toISOString(), remaining: drop.issuanceLimit - claimed }
-  })
-}
-
-/** GET /v1/coupon-drops/today 에 답한다. */
-export function couponDropMock() {
-  return (url: URL, req: IncomingMessage): MockReply | undefined => {
-    if (req.method === 'GET' && url.pathname === '/v1/coupon-drops/today') return { body: couponDrops() }
-  }
-}
-
-/** 오픈 알림 신청 상태. 로컬 모의 서버가 켜져 있는 동안만 기억한다. */
-export function couponDropAlertMock() {
-  let subscribed = false
-  return (url: URL, req: IncomingMessage): MockReply | undefined => {
-    if (url.pathname !== '/v1/coupon-drop-alerts') return
-    if (req.method === 'POST') subscribed = true
-    if (req.method === 'DELETE') subscribed = false
-    return { body: { subscribed } }
   }
 }
 

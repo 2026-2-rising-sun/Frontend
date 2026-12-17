@@ -7,6 +7,7 @@ async function fixture(page: Page, options: { status?: string; soldOut?: boolean
   let claims = 0
   let failed = !!options.mineFailure
   let received = false
+  let gone = false
   const pages: string[] = []
   await page.route(/\/api\/(member|catalog|commercecore|live|notification)\//, async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname
@@ -15,7 +16,7 @@ async function fixture(page: Page, options: { status?: string; soldOut?: boolean
     if (path.endsWith('/unread-count')) return route.fulfill({ json: { unreadCount: 0 } })
     if (path.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [product], nextCursor: null, hasNext: false } })
     if (path.endsWith('/catalog/v1/products/1')) return route.fulfill({ json: product })
-    if (path.endsWith('/products/1/coupons')) return options.productFailure ? route.fulfill({ status: 503 }) : route.fulfill({ json: options.noCoupons ? [] : [{ ...coupon, soldOut: !!options.soldOut }] })
+    if (path.endsWith('/products/1/coupons')) return options.productFailure ? route.fulfill({ status: 503 }) : route.fulfill({ json: options.noCoupons || gone ? [] : [{ ...coupon, soldOut: !!options.soldOut }] })
     if (path.endsWith('/me/coupons')) {
       pages.push(url.searchParams.get('page') ?? '0')
       if (failed) return route.fulfill({ status: 503 })
@@ -27,7 +28,7 @@ async function fixture(page: Page, options: { status?: string; soldOut?: boolean
     if (path.endsWith('/coupon-a/claims')) {
       claims++
       await options.holdClaim
-      if (options.claimFailure) return route.fulfill({ status: 409, json: { code: 'CONFLICT', message: '발급 수량이 소진됐어요.' } })
+      if (options.claimFailure) { gone = true; return route.fulfill({ status: 409, json: { success: false, data: null, error: { code: 'COUPON_NOT_CLAIMABLE', message: '발급 수량이 소진됐어요.' } } }) }
       received = true
       return route.fulfill({ status: 201, json: memberCoupon() })
     }
@@ -51,6 +52,7 @@ test('목록의 쿠폰 혜택 표시에서 상세의 로그인·받기 안내로
   const region = page.getByRole('region', { name: '상품 쿠폰' })
   await expect(region.getByText('받을 수 있어요', { exact: true })).toBeVisible()
   await expect(region.getByText('쿠폰 적용 예상가 7,000원', { exact: true })).toBeVisible()
+  await expect(region.getByText('일부 옵션에만 적용될 수 있어요.', { exact: false })).toBeVisible()
   await expect(region.getByRole('link', { name: '로그인하고 쿠폰 받기' })).toHaveAttribute('href', '/login')
 })
 
@@ -109,6 +111,7 @@ test('수량 소진·상품 쿠폰 없음·발급 거절 상태를 명확하게 
   await login(page); await page.goto('/products/1')
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   await expect(page.getByText('발급 수량이 소진됐어요.', { exact: true })).toBeVisible()
+  await expect(page.getByText('지금 받을 수 있는 상품 쿠폰이 없어요.', { exact: false })).toBeVisible() // 상품 쿠폰을 다시 조회한다
   await expect(page.getByRole('button', { name: '받은 쿠폰' })).toHaveCount(0)
   expect(api.claims()).toBe(1)
 })
