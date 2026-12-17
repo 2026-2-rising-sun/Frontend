@@ -78,6 +78,38 @@ test('결제 전 수량 변경은 같은 주문번호를, 결제 대기 중 변�
   expect(core.calls.slice(changed + 1).filter(call => call.path.endsWith('/orders/PG-A'))).toEqual([])
 })
 
+test('결제 대기 주문을 바꾼 응답을 잃어 이전 번호가 없어지면 주문서를 치우고, 일시 오류면 그대로 둔다', async ({ page }) => {
+  let failure: 'unavailable' | 'lost' | null = null
+  const { core } = await fakeCore(page, {
+    orders: [order('PG-A', { status: 'PENDING', expiresAt: soon() })],
+    on: async (route, { method }) => {
+      if (method === 'GET' && failure === 'unavailable' && route.request().url().endsWith('/orders/PG-A')) { await fail(route, 503, 'SERVICE_UNAVAILABLE', '잠시 후 다시 시도해 주세요.'); return true }
+      if (method !== 'PUT') return false
+      if (failure === 'lost') core.orders[0].orderNumber = 'PG-B' // 서버는 처리했고 응답만 사라진다.
+      await route.abort('failed')
+      return true
+    },
+  })
+  await login(page); await page.goto('/order-sheets/PG-A')
+  await page.evaluate(() => sessionStorage.setItem('sheet:buyer:PG-A:approval', JSON.stringify({ paymentKey: 'old', pgOrderId: 'old', amount: 1 })))
+  const more = page.getByRole('button', { name: '수량 늘리기' })
+  await expect(more).toBeEnabled()
+  failure = 'unavailable'
+  await more.click()
+  await expect(page.getByText(/서버 응답을 확인하지 못했어요/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '결제하기', exact: true })).toBeVisible()
+
+  failure = 'lost'
+  await expect(more).toBeEnabled()
+  await more.click()
+  await expect(page.getByText('주문을 찾을 수 없습니다.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '결제하기', exact: true })).toHaveCount(0)
+  await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('link', { name: '장바구니', exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: '주문 내역', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('sheet:buyer:PG-A:approval'))).toBeNull()
+})
+
 test('결제 금액이 바뀌었으면 결제창을 열지 않고 바뀐 금액을 보여 준 뒤 다시 결제한다', async ({ page }) => {
   let windows = 0
   await fakeAuthentication(page, () => { windows++; return 'authenticated' })

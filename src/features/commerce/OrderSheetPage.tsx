@@ -83,6 +83,11 @@ function SheetScope({ number }: { number: string }) {
       } catch (cause) {
         if (disposed) return
         setLoadError(cause instanceof Error ? cause.message : '최신 상태를 확인하지 못했어요.')
+        // 결제 대기 주문을 바꾼 응답을 잃으면 이전 번호는 없어진다. 이전 주문서를 남기면 결제할 수 없는 화면에 갇힌다.
+        if (isApiError(cause) && cause.code === 'NOT_FOUND' && !inFlight.current) {
+          setOrder(null); setError('')
+          if (member) forgetApproval(member, number)
+        }
         again = isApiError(cause) && (cause.code === 'NETWORK' || cause.code === 'SERVICE_UNAVAILABLE')
       }
       if (!inFlight.current) setBusy(false)
