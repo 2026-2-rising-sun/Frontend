@@ -1,10 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=', 'base64')
+const option = (value: string) => [{ type: 'COLOR', value }]
 const result = {
-  productId: 42, mainImageId: 9, mainImageUrl: '/image', saleEnabled: true,
-  skus: [{ skuId: 81, optionLabel: '검정', price: 1200, available: 7, reserved: 0, status: 'ON_SALE' },
-    { skuId: 82, optionLabel: '흰색', price: 1400, available: 0, reserved: 0, status: 'SOLD_OUT' }],
+  productId: 42, version: 1, name: '통합 등록 상품', description: '상품 설명', category: null, mainImageUrl: '/image', status: 'READY',
+  skus: [{ skuId: 81, options: option('검정'), price: 1200, available: 7 }, { skuId: 82, options: option('흰색'), price: 1400, available: 0 }],
 }
 const image = { name: 'product.png', mimeType: 'image/png', buffer: png }
 
@@ -15,7 +15,7 @@ async function setup(page: Page, register: (route: Route) => Promise<void>) {
     if (path.endsWith('/seller/products/registrations')) return register(route)
     if (path.endsWith('/members/me')) return json({ memberId: 'seller', email: 'seller@test.dev', displayName: '판매자', roles: ['SELLER'] })
     if (path.includes('/auth/')) return json({ accessToken: 'test-token', refreshToken: 'test-refresh' })
-    if (path.endsWith('/seller/products')) return json({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+    if (path.endsWith('/seller/products')) return json({ items: [], page: 0, size: 20, totalElements: 0 })
     if (path.includes('/notification/')) return json({ unreadCount: 0 })
     // 생성 완료가 GET 성공에 의존하면 이 응답으로 실패한다.
     return route.fulfill({ status: 503, json: { message: '조회 반영 지연' } })
@@ -33,12 +33,13 @@ async function fill(page: Page, multiple = true) {
   await page.getByLabel('상품명', { exact: true }).fill('통합 등록 상품')
   await page.getByLabel('상품 설명', { exact: true }).fill('상품 설명')
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles(image)
-  await page.getByLabel('옵션명 1', { exact: true }).fill('검정')
+  await page.getByLabel('색상', { exact: true }).check({ force: true })
+  await page.getByLabel('색상 1', { exact: true }).fill('검정')
   await page.getByLabel('판매 가격 1(원)', { exact: true }).fill('1200')
   await page.getByLabel('초기 재고 1(개)', { exact: true }).fill('7')
   if (multiple) {
     await page.getByRole('button', { name: '판매 옵션 추가', exact: true }).click()
-    await page.getByLabel('옵션명 2', { exact: true }).fill('흰색')
+    await page.getByLabel('색상 2', { exact: true }).fill('흰색')
     await page.getByLabel('판매 가격 2(원)', { exact: true }).fill('1400')
     await page.getByLabel('초기 재고 2(개)', { exact: true }).fill('0')
   }
@@ -56,7 +57,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
     expect(body).toContain('name="file"; filename="product.png"')
     expect(body).toContain('name="request"')
     expect(body).toContain('Content-Type: application/json')
-    expect(body).toContain('"initialStock":0')
+    expect(body).toContain('{"options":[{"type":"COLOR","value":"흰색"}],"price":1400,"initialStock":0}')
     await route.fulfill({ status: 201, json: { success: true, data: result } })
   })
   await fill(page)
@@ -67,8 +68,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
   await expect(options).toContainText('SKU ID 81')
   await expect(options).toContainText('SKU ID 82')
   await expect(options.getByText('품절', { exact: true })).toBeVisible()
-  await expect(page.getByText('여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요.', { exact: false })).toBeVisible()
-  await expect(page.getByRole('button', { name: '판매 시작', exact: true })).toHaveCount(0)
+  await expect(page.getByText('잠시 뒤 자동으로 판매가 시작돼요.', { exact: false })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: '상품 등록 완료', exact: true })).toBeVisible()
   expect(count).toBe(1)
@@ -134,10 +134,10 @@ test('입력·옵션 중복·파일 오류를 서버 호출 전에 안내한다'
   await submit(page)
   await expect(page.getByRole('alert')).toContainText('상품명')
   await fill(page)
-  await page.getByLabel('옵션명 2', { exact: true }).fill(' 검정 ')
+  await page.getByLabel('색상 2', { exact: true }).fill(' 검정 ')
   await submit(page)
-  await expect(page.getByRole('alert')).toContainText('같은 옵션명')
-  await page.getByLabel('옵션명 2', { exact: true }).fill('흰색')
+  await expect(page.getByRole('alert')).toContainText('같은 옵션 조합')
+  await page.getByLabel('색상 2', { exact: true }).fill('흰색')
   await page.getByLabel('초기 재고 2(개)', { exact: true }).fill('2147483648')
   await submit(page)
   await expect(page.getByRole('alert')).toContainText('초기 재고')
@@ -173,57 +173,80 @@ test('서버 입력 거절은 수정 가능하고 키 충돌은 기존 요청을
   expect(keys[2]).toBe(keys[1])
 })
 
-test('기존 상품의 이미지·기본정보·가격·재고·판매 상태 수정을 유지한다', async ({ page }) => {
-  let price = 1200; let stock = 7; let status = 'READY'; let uploads = 0; let name = '기존 상품'
-  const mutations: string[] = []
-  await setup(page, async () => { throw new Error('기존 상품 수정에서 통합 생성 호출 금지') })
-  await page.route('**/api/commercecore/**', async route => {
-    const path = new URL(route.request().url()).pathname
-    const method = route.request().method()
-    const json = (data: unknown) => route.fulfill({ json: { success: true, data } })
-    if (method !== 'GET') mutations.push(path)
-    if (path.endsWith('/seller/product-images')) { uploads++; return json({ imageId: 10 }) }
-    if (path.endsWith('/seller/products/42')) {
-      if (method === 'PATCH') { name = route.request().postDataJSON().name; return route.fulfill({ status: 204 }) }
-      return json({ productId: 42, name, description: '설명', mainImageUrl: '/image', version: 1, salesStatus: status, price, available: stock })
-    }
-    if (path.endsWith('/orders/checkout')) return json({ productId: 42, salesId: 81, unitPrice: price, salesStatus: status })
-    if (method === 'GET' && path.endsWith('/sales/81/stock')) return json({ available: stock, reserved: 0 })
-    if (method === 'PATCH') {
-      const body = route.request().postDataJSON()
-      if (path.endsWith('/price')) price = body.price
-      if (path.endsWith('/stock')) stock += body.delta
-      if (path.endsWith('/status')) status = body.status
-      return route.fulfill({ status: 204 })
-    }
-    throw new Error('예상하지 않은 기존 상품 요청: ' + path)
+const PRODUCTS = '/api/catalog/v1/seller/products'
+/** 수정 화면이 읽는 본인 상품 목록과 변경 요청을 흉내 낸다. */
+async function seller(page: Page, options: { status?: string; stockFailure?: 'unknown' | 'network' } = {}) {
+  const product = { ...structuredClone(result), status: options.status ?? 'ON_SALE' }
+  const changes: { method: string; path: string; body?: unknown }[] = []
+  let deleted = false
+  await setup(page, async () => { throw new Error('기존 상품 수정에서 등록 호출 금지') })
+  await page.route('**/api/catalog/v1/seller/**', route => {
+    const request = route.request(), url = new URL(request.url()), path = url.pathname, method = request.method()
+    if (method === 'GET') return route.fulfill({ json: { items: deleted ? [] : [product], page: 0, size: 100, totalElements: deleted ? 0 : 1 } })
+    const multipart = method === 'PATCH'
+    changes.push({ method, path: path.slice(PRODUCTS.length) + url.search, body: multipart ? request.postDataBuffer()!.toString() : request.postDataJSON() })
+    if (multipart) { product.version++; product.name = '수정한 상품'; return route.fulfill({ json: product }) }
+    if (method === 'DELETE') deleted = true
+    if (path.endsWith('/price')) product.skus[0].price = request.postDataJSON().price
+    if (path.endsWith('/stock-adjustments') && options.stockFailure) return options.stockFailure === 'network' ? route.abort('failed')
+      : route.fulfill({ status: 503, json: { success: false, data: null, error: { code: 'SERVICE_UNAVAILABLE', message: '재고가 변경됐는지 확인하지 못했습니다. 현재 재고를 먼저 확인해 주세요.' } } })
+    return route.fulfill({ status: 204 })
   })
   await page.goto('/seller/products/42')
-  await expect(page.getByRole('button', { name: '판매 시작', exact: true })).toBeVisible()
-  expect(mutations).toHaveLength(0)
+  return changes
+}
+
+test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재고를 바꾸고 상품을 삭제한다', async ({ page }) => {
+  const changes = await seller(page)
+  await expect(page.getByRole('button', { name: /판매 시작|비공개/ })).toHaveCount(0)
   await page.getByLabel('상품명', { exact: true }).fill('수정한 상품')
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles(image)
   await page.getByRole('button', { name: '기본정보 저장', exact: true }).click()
   await expect(page.getByText('기본정보를 저장했어요.', { exact: true })).toBeVisible()
-  expect(uploads).toBe(1)
-  expect(status).toBe('READY')
-  await page.getByLabel(/^판매 가격\(원\)/).fill('1500')
-  await page.getByRole('button', { name: '가격 변경', exact: true }).click()
-  // 입력값은 저장 전부터 1500이다. 서버 재조회로 현재 가격이 반영된 뒤 다음 편집을 시작한다.
-  await expect(page.getByRole('region', { name: '판매 설정', exact: true })).toContainText('현재 1,500원')
-  await page.getByLabel(/^재고 증감량/).fill('2')
-  await page.getByRole('button', { name: '재고 수정', exact: true }).click()
-  await expect(page.getByText('재고를 수정했어요.', { exact: true })).toBeVisible()
-  expect(stock).toBe(9)
-  expect(status).toBe('READY')
-  await page.getByRole('button', { name: '판매 시작', exact: true }).click()
-  await page.getByRole('button', { name: '비공개로 전환', exact: true }).click()
-  await expect(page.getByRole('button', { name: '공개 재개', exact: true })).toBeEnabled()
-  expect(status).toBe('PRIVATE')
-  await page.getByRole('button', { name: '공개 재개', exact: true }).click()
-  await expect(page.getByRole('button', { name: '비공개로 전환', exact: true })).toBeEnabled()
-  expect(status).toBe('ON_SALE')
-  expect(mutations.some(path => path.endsWith('/registrations'))).toBe(false)
+  await expect(page.getByRole('heading', { name: '수정한 상품' })).toBeVisible()
+  expect(changes[0]).toMatchObject({ method: 'PATCH', path: '/42' })
+  expect(changes[0].body).toContain('{"version":1,"name":"수정한 상품","description":"상품 설명"}')
+  expect(changes[0].body).toContain('filename="product.png"')
+
+  await page.getByLabel('검정 판매 가격(원)', { exact: true }).fill('1500')
+  await page.getByRole('button', { name: '검정 가격 변경', exact: true }).click()
+  await expect(page.getByRole('group', { name: '검정' })).toContainText('현재 가격 1,500원')
+  await page.getByLabel('흰색 재고 증감량(개)', { exact: true }).fill('-2')
+  await page.getByRole('button', { name: '흰색 재고 변경', exact: true }).click()
+  await expect(page.getByText('재고를 변경했어요. 화면의 재고에는 1분 남짓 뒤에 반영돼요.', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('흰색 재고 증감량(개)', { exact: true })).toHaveValue('')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+
+  await page.getByRole('button', { name: '상품 삭제', exact: true }).click()
+  expect(changes).toHaveLength(3) // 확인 전에는 삭제하지 않는다
+  await page.getByRole('button', { name: '삭제하기', exact: true }).click()
+  await expect(page).toHaveURL(/\/seller\/products$/)
+  expect(changes.slice(1)).toEqual([
+    { method: 'PUT', path: '/42/skus/81/price', body: { price: 1500 } },
+    { method: 'POST', path: '/42/skus/82/stock-adjustments', body: { quantityDelta: -2 } },
+    { method: 'DELETE', path: '/42?version=2', body: null },
+  ])
+})
+
+for (const [stockFailure, message] of [['unknown', '재고가 변경됐는지 확인하지 못했습니다. 현재 재고를 먼저 확인해 주세요.'], ['network', '재고가 변경됐는지 확인하지 못했어요. 다시 요청하면 두 번 적용될 수 있으니 현재 재고를 먼저 확인해 주세요.']] as const) {
+  test(`재고 변경 결과를 모르면(${stockFailure}) 안내만 하고 다시 보내지 않는다`, async ({ page }) => {
+    const changes = await seller(page, { stockFailure })
+    await page.getByLabel('검정 재고 증감량(개)', { exact: true }).fill('3')
+    await page.getByRole('button', { name: '검정 재고 변경', exact: true }).click()
+    await expect(page.getByText(message, { exact: true })).toBeVisible()
+    await expect(page.getByLabel('검정 재고 증감량(개)', { exact: true })).toHaveValue('')
+    await expect(page.getByRole('button', { name: '검정 재고 변경', exact: true })).toBeDisabled()
+    expect(changes).toHaveLength(1)
+  })
+}
+
+test('판매 준비 중인 상품은 가격·재고를 잠그고, 없는 상품은 찾을 수 없다고 안내한다', async ({ page }) => {
+  await seller(page, { status: 'READY' })
+  await expect(page.getByText('아직 가격과 재고를 바꿀 수 없어요', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('검정 판매 가격(원)', { exact: true })).toBeDisabled()
+  await page.goto('/seller/products/99')
+  await expect(page.getByText('찾을 수 없어요', { exact: true })).toBeVisible()
 })
 
 for (const failure of ['서버 실패', '잘못된 성공 응답']) {

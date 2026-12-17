@@ -21,7 +21,7 @@ async function fixture(page: Page, options: { seller?: boolean; claim?: () => Pr
     else if (path.endsWith('/seller/coupons')) {
       if (options.couponError) return route.fulfill({ status: 503 })
       const next = url.searchParams.get('page') === '1'
-      data = { items: [{ id: next ? nextCoupon : firstCoupon, name: next ? '두 번째 쿠폰' : '천원 쿠폰', fixedDiscount: 1000, issuanceLimit: 100, issuedCount: 0 }], page: next ? 1 : 0, size: 1, totalElements: 2 }
+      data = { items: [{ id: next ? nextCoupon : firstCoupon, name: next ? '두 번째 쿠폰' : '천원 쿠폰', fixedDiscount: 1000, issuanceLimit: 100, issuedCount: 0, skuIds: [12] }], page: next ? 1 : 0, size: 1, totalElements: 2 }
     }
     else if (path.includes('/seller/') && path.endsWith('/promotions')) {
       if (route.request().method() === 'POST') { const input = route.request().postDataJSON(); options.created?.(input); data = { ...promo, ...input, status: 'READY' }; promotions.push(data) }

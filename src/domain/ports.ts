@@ -8,7 +8,7 @@ import type { PromotionsPort } from './promotions'
 import type { ExhibitionsPort } from './exhibitions'
 import type { BannersPort } from './banners'
 import type { ExperimentsPort } from './experiments'
-import type { SellerLive, SkuOption, SellerProduct, SellerProductListParams, LiveInput, LiveDetail, LiveStatus, LiveSummary, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
+import type { SellerLive, SkuOption, SellerProduct, LiveInput, LiveDetail, LiveStatus, LiveSummary, PageParams, Paged, Product, ProductBasicInput, ProductListParams } from './types'
 export interface ChatMessage { messageId: string; broadcastId: number; displayName: string; content: string; createdAt: string }
 export interface LikeTotal { broadcastId: number; total: number; version: number }
 export interface ViewerTotal { broadcastId: number; total: number; measuredAt: string; expiresAfterSeconds: number }
@@ -48,14 +48,14 @@ export interface CartPort {
   remove(skuId: string): Promise<void>
 }
 export interface SellerProductsPort {
-  list(params?: SellerProductListParams): Promise<Paged<SellerProduct>>
+  list(params?: PageParams): Promise<Paged<SellerProduct>>
   get(id: string): Promise<SellerProduct>
   create(input: ProductCreateInput): Promise<ProductCreateResult>
-  updateBasicInfo(id: string, input: ProductBasicInput & { version: number }): Promise<SellerProduct>
-  setSaleInfo(id: string, input: SaleInfoInput): Promise<SellerProduct>
-  changePrice(id: string, price: number): Promise<SellerProduct>
-  adjustStock(id: string, delta: number): Promise<SellerProduct>
-  changeSaleStatus(id: string, action: SaleAction): Promise<SellerProduct>
+  updateBasicInfo(id: string, input: ProductBasicInput & { version: number }): Promise<void>
+  remove(id: string, version: number): Promise<void>
+  changePrice(id: string, skuId: string, price: number): Promise<void>
+  /** 더하거나 뺄 수량이다. 다시 보내면 두 번 적용되므로 결과를 모를 때 자동으로 재시도하지 않는다. */
+  adjustStock(id: string, skuId: string, quantityDelta: number): Promise<void>
 }
 export interface SellerLivesPort {
   list(params?: PageParams & { status?: LiveStatus }): Promise<Paged<LiveSummary>>

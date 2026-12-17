@@ -39,15 +39,15 @@ test('Seller live management uses link ID and snapshot version without substitut
 test('통합 등록 응답 유실 뒤 같은 파일·JSON·멱등키로 재시도한다', async () => {
   const bodies: FormData[] = []; const keys: string[] = []
   const request = (async (path: string, options?: { body?: unknown; headers?: Record<string, string> }) => {
-    assert.equal(path, '/commercecore/v1/seller/products/registrations')
+    assert.equal(path, '/catalog/v1/seller/products/registrations')
     bodies.push(options?.body as FormData); keys.push(options?.headers?.['X-Idempotency-Key'] ?? '')
     if (bodies.length === 1) throw new Error('connection lost after commit')
-    return { productId: 3, mainImageId: 9, mainImageUrl: '/image', saleEnabled: true,
-      skus: [{ skuId: 4, optionLabel: null, price: 1200, available: 0, reserved: 0, status: 'SOLD_OUT' }] }
+    return { productId: 3, version: 1, name: '상품', description: '설명', category: null, mainImageUrl: '/image', status: 'READY',
+      skus: [{ skuId: 4, options: [], price: 1200, available: 0 }] }
   }) as HttpClient
   const api = createSellerProducts(request)
   const input = { name: '상품', description: '설명', image: new File(['png'], 'image.png', { type: 'image/png' }),
-    skus: [{ optionLabel: null, price: 1200, initialStock: 0 }], idempotencyKey: 'same-key' }
+    skus: [{ options: [], price: 1200, initialStock: 0 }], idempotencyKey: 'same-key' }
   await assert.rejects(api.create(input), /connection lost/)
   assert.equal((await api.create(input)).productId, '3')
   assert.equal(bodies.length, 2)
