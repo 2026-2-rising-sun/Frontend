@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button, ButtonLink } from '../../components/ui'
+import { orderPath } from '../../domain/orders'
 import { useSession } from '../auth/useSession'
 import { approveAuthenticatedPayment } from './sheetApproval'
 import { readWidgetReturn } from './widgetReturn'
@@ -17,11 +18,12 @@ function ReturnScope({ number }: { number: string }) {
   useEffect(() => {
     if (!session || result?.outcome !== 'success') return
     let disposed = false
-    void approveAuthenticatedPayment(api.orderSheets, session.memberId, number, result.payment)
-      .then(() => {
-        if (!disposed) {
-          navigate(`/order-sheets/${encodeURIComponent(number)}?completed=1`, { replace: true })
-        }
+    void approveAuthenticatedPayment(api.orders, session.memberId, number, result.payment)
+      .then(({ status, declineMessage }) => {
+        if (disposed) return
+        // PENDING 은 거절이다. 주문서에서 사유를 보여 주고 새 결제창으로 다시 결제한다.
+        if (status === 'PENDING') navigate(orderPath(number), { replace: true, state: { declined: true, declineMessage } })
+        else navigate(`${orderPath(number)}?completed=1`, { replace: true })
       })
       .catch(cause => { if (!disposed) setError(cause instanceof Error ? cause.message : '같은 주문의 결과를 다시 확인해 주세요.') })
     return () => { disposed = true }
@@ -46,6 +48,6 @@ function ReturnScope({ number }: { number: string }) {
         {result?.message ?? '저장된 인증 결과가 없어요. 주문 상태를 확인해 주세요.'}
       </Alert>
     )}
-    <ButtonLink to={`/order-sheets/${encodeURIComponent(number)}`}>주문 상태 확인</ButtonLink>
+    <ButtonLink to={orderPath(number)}>주문 상태 확인</ButtonLink>
   </PageContainer>
 }

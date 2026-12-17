@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { homeBanners } from '../../../scripts/mockBanners'
 
 const products = [
-  { productId: 1, name: '무선 헤드폰', description: '헤드폰 상품 설명\n두 번째 줄', price: 129000, available: 24, salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-1.svg' },
+  { productId: 1, name: '무선 헤드폰', description: '헤드폰 상품 설명\n두 번째 줄', price: 129000, available: 24, version: 4, skus: [{ skuId: 11, options: [], price: 129000 }], salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-1.svg' },
   { productId: 2, name: '데일리 텀블러', description: '텀블러 상품 설명', price: 24000, available: 0, salesStatus: 'SOLD_OUT', mainImageUrl: null },
-  { productId: 3, name: '포터블 스피커', description: '스피커 상품 설명', price: 49000, available: 5, salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-3.svg' },
+  { productId: 3, name: '포터블 스피커', description: '스피커 상품 설명', price: 49000, available: 5, version: 1, skus: [{ skuId: 31, options: [], price: 49000 }], salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-3.svg' },
 ]
 async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure?: boolean; upcomingOnly?: boolean; emptyLives?: boolean; readyFailure?: boolean; delayedMissingProduct?: Promise<void> } = {}) {
   const cart: unknown[] = []
@@ -54,9 +54,10 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
     }
     if (path.endsWith('/cart/items') && request.method() === 'POST') {
       cart.push(request.postDataJSON())
-      return failCart ? route.fulfill({ status: 409, json: { code: 'OUT_OF_STOCK', message: '재고가 부족해요.' } }) : json({ id: 1, productId: 1, quantity: request.postDataJSON().quantity, version: 0 })
+      return failCart ? route.fulfill({ status: 409, json: { code: 'OUT_OF_STOCK', message: '재고가 부족해요.' } }) : json(request.postDataJSON())
     }
-    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 201, json: coupon }) }
+    if (path.endsWith('/cart/items')) return json({ items: [] })
+    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), skuIds: [101], expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 201, json: coupon }) }
     if (path.endsWith('/restock-alerts')) { restocks.push(request.postDataJSON()); return route.fulfill({ status: 204 }) }
     return route.fulfill({ status: 404 })
   })
@@ -118,7 +119,7 @@ test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
-test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진입을 기존 API에 연결한다', async ({ page }) => {
+test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진입을 SKU로 연결한다', async ({ page }) => {
   const api = await setup(page)
   await login(page)
   await page.goto('/products/1')
@@ -127,10 +128,10 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   await expect(page.getByText('쿠폰을 받았어요. 주문서에서 선택해 주세요.')).toBeVisible()
   await page.getByRole('button', { name: '수량 늘리기' }).click()
   await expect(page.getByText('258,000원', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?productId=1&quantity=2')
+  await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?skuId=11&productVersion=4&quantity=2')
   await page.getByRole('button', { name: '장바구니 담기', exact: true }).click()
   await expect(page.getByText('장바구니에 담았어요.', { exact: true })).toBeVisible()
-  expect(api.cart).toEqual([{ productId: 1, quantity: 2 }])
+  expect(api.cart).toEqual([{ skuId: 11, quantity: 2 }])
   await page.setViewportSize({ width: 390, height: 844 })
   api.failCart()
   await page.getByRole('button', { name: '장바구니 담기', exact: true }).click()

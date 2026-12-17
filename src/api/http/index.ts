@@ -1,18 +1,17 @@
-import { createOrderSheets } from './orderSheets'
+import { createOrders } from './orders'
 import { createNotifications } from './notifications'
 import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
 import { createCoupons, createSellerCoupons } from './coupons'
 import { createSellerProducts } from './sellerProducts'
-import { createCouponDrops } from './couponDrops'
 import { createExhibitions } from './exhibitions'
 import { createBanners } from './banners'
 import { createExperiments } from './experiments'
 import type { Api, ChatMessage } from '../../domain/ports'
-import type { CartCheckout, SellerLive, LiveInput } from '../../domain/types'
+import type { SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
 import { startTracking } from '../../analytics'
-import { product, live, page, order, cartItem, cartItems, type CartProductGroupDto, type CartItemDto, type ProductDto, type LiveDto, type PageDto, type OrderDto } from './mappers'
+import { product, live, page, cartItem, type CartItemDto, type ProductDto, type LiveDto } from './mappers'
 const id = encodeURIComponent
 export function createHttpApi(baseUrl: string, testAccounts = false, options: { tracking?: boolean } = {}): Api {
   const { auth, request, accessToken } = createHttpAuth(baseUrl, testAccounts)
@@ -37,15 +36,12 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     }
     return { ...input, thumbnailId: await upload }
   }
-  const selection = (items: { itemId: string; version: number }[]) => items.map(i => ({ itemId: Number(i.itemId), version: i.version }))
   return {
     auth,
-    orderSheets: createOrderSheets(request),
     notifications: createNotifications(request),
     coupons: createCoupons(request),
     refunds: createRefunds(request),
     promotions: createPromotions(request, publicRequest),
-    couponDrops: createCouponDrops(request, publicRequest),
     exhibitions: createExhibitions(publicRequest),
     banners: createBanners(publicRequest),
     experiments: createExperiments(request),
@@ -73,16 +69,12 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
       heartbeatViewer: (n, viewerId) => publicRequest(`/live/v1/broadcasts/${id(n)}/viewers/heartbeat`, { method: 'POST', body: { viewerId } }),
       eventsUrl: n => `${baseUrl.replace(/\/$/, '')}/live/v1/broadcasts/${id(n)}/events`,
     },
-    orders: {
-      checkout: (n, quantity, couponId) => request('/commercecore/v1/orders/checkout', { query: { productId: n, quantity, couponId } }),
-      list: async params => page(await request<PageDto<OrderDto>>('/commercecore/v1/orders', { query: { page: params?.page, size: params?.size } }), order),
-    },
+    orders: createOrders(request),
     cart: {
-      checkout: async (items, couponId) => { const result = await request<CartCheckout>('/commercecore/v1/cart/checkout', { method: 'POST', body: { items: selection(items), ...(couponId ? { couponId } : {}) } }); return { ...result, items: result.items.map(i => ({ ...i, itemId: String(i.itemId), productId: String(i.productId) })) } },
-      list: async () => cartItems(await request<(CartProductGroupDto | CartItemDto)[]>('/commercecore/v1/cart/items')),
-      add: async (n, quantity) => cartItem(await request('/commercecore/v1/cart/items', { method: 'POST', body: { productId: Number(n), quantity } })),
-      update: async (n, quantity) => cartItem(await request(`/commercecore/v1/cart/items/${id(n)}`, { method: 'PATCH', body: { quantity } })),
-      remove: n => request(`/commercecore/v1/cart/items/${id(n)}`, { method: 'DELETE' }),
+      list: async () => (await request<{ items: CartItemDto[] }>('/commercecore/v1/cart/items')).items.map(cartItem),
+      add: async (skuId, quantity) => { await request('/commercecore/v1/cart/items', { method: 'POST', body: { skuId: Number(skuId), quantity } }) },
+      update: async (skuId, quantity) => { await request(`/commercecore/v1/cart/items/${id(skuId)}`, { method: 'PATCH', body: { quantity } }) },
+      remove: skuId => request(`/commercecore/v1/cart/items/${id(skuId)}`, { method: 'DELETE' }),
     },
     seller: {
       coupons: createSellerCoupons(request),

@@ -1,4 +1,4 @@
-import type { AuthenticatedPayment } from '../../domain/orderSheets'
+import type { AuthenticatedPayment } from '../../domain/orders'
 interface WidgetIntent { memberId: string; orderNumber: string; pgOrderId: string; amount: number; state: string }
 export type WidgetReturn = { outcome: 'success'; payment: AuthenticatedPayment } | { outcome: 'failure'; message: string }
 const invalid = new Set<string>()

@@ -1,4 +1,4 @@
-import type { PaymentAuthentication } from '../../domain/orderSheets'
+import type { PaymentAuthentication } from '../../domain/orders'
 /** 명시적으로 선택한 개발용 인증 대역. 실제 SDK/PG 인증을 뜻하지 않는다. */
 export function authenticationDouble(baseUrl: string): PaymentAuthentication {
   const url = new URL(baseUrl)

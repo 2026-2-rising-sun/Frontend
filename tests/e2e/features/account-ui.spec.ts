@@ -85,7 +85,7 @@ test('판매자 내 계정에서 판매자 콘솔과 세션 관리를 제공한�
   await expect(page).toHaveURL(/\/seller\/products$/)
   await page.goto('/seller')
   await expect(page).toHaveURL(/\/seller\/products$/)
-  const menu = [['상품 관리', 'products'], ['쿠폰 관리', 'coupons'], ['환불 관리', 'refunds']]
+  const menu = [['상품 관리', 'products'], ['쿠폰 관리', 'coupons']]
   const liveEnabled = testInfo.project.metadata.liveEnabled
   expect(typeof liveEnabled, 'Playwright 프로젝트의 기대 방송 모드').toBe('boolean')
   if (liveEnabled) menu.push(['방송 관리', 'lives'])
@@ -102,7 +102,6 @@ for (const [path, heading] of [
   ['/seller/products/new', '상품 등록'],
   ['/seller/lives/new', '방송 등록'],
   ['/seller/coupons/new', '쿠폰 만들기'],
-  ['/seller/refunds/42', '환불 상세'],
 ]) {
   test(`판매자 로그인 후 요청한 ${path} 화면으로 복귀한다`, { tag: path.startsWith('/seller/lives') ? '@live' : [] }, async ({ page }) => {
     await setup(page, 'SELLER')

@@ -1,8 +1,6 @@
-/* 회색 바탕 한 칸. 왼쪽은 제목과 선착순 쿠폰, 오른쪽은 기획전 카드 */
+/* 회색 바탕 한 칸. 왼쪽은 제목, 오른쪽은 기획전 카드 */
 .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); min-width: 0; padding: var(--space-8) var(--space-4); border-radius: var(--radius-xl); background: var(--bg-muted); }
-.intro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
 .title { font: 800 44px/1.1 var(--font-sans); letter-spacing: -0.03em; }
-.lead { margin-bottom: var(--space-3); color: var(--text-primary); font: 400 18px/26px var(--font-sans); }
 .brands { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .pager { align-self: flex-end; }
 
@@ -61,7 +59,6 @@
 @media (min-width: 1024px) {
   .section { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr); align-items: center; gap: var(--space-10); padding: var(--space-12) var(--space-10); }
   .title { font-size: 72px; }
-  .lead { font-size: 22px; line-height: 32px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .featuredThumb { width: 96px; }

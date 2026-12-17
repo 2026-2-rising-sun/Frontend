@@ -27,7 +27,14 @@ const KNOWN_CODES: ApiErrorCode[] = [
   'INVALID_STATE',
   'CONFLICT',
   'VALIDATION',
-  'PG_UNAVAILABLE',
+  'ALREADY_IN_CART',
+  'SERVICE_UNAVAILABLE',
+  'AMOUNT_CHANGED',
+  'PRODUCT_NOT_ORDERABLE',
+  'COUPON_UNAVAILABLE',
+  'COUPON_NOT_CLAIMABLE',
+  'ORDER_NOT_EDITABLE',
+  'REFUND_NOT_ALLOWED',
 ]
 
 const toErrorCode = (status: number, code?: string): ApiErrorCode => {

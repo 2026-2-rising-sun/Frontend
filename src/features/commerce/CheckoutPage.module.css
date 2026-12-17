@@ -11,8 +11,6 @@
   border-radius: var(--radius-lg);
 }
 
-.qty { display: flex; align-items: center; justify-content: space-between; }
-
 .rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
 .rows > div { display: flex; justify-content: space-between; font: 400 14px/22px var(--font-sans); }
 .rows dt { color: var(--text-secondary); }
@@ -29,7 +27,10 @@
 }
 
 .total strong { color: var(--text-brand); }
-.agreeError { margin-top: var(--space-1); font: 400 12px/18px var(--font-sans); color: var(--danger-text); }
+/* 품목마다 상품 정보 아래에 수량과 쿠폰을 둔다. */
+.item { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-default); }
+.itemControls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.itemControls > :last-child { flex: 1; min-width: 180px; }
 
 /* 데스크톱: 폼(좌) + 결제 금액(우, 스크롤 시 고정) */
 @media (min-width: 1024px) {

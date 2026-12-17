@@ -24,7 +24,7 @@ export function AsyncView<T>({ state, skeleton, isEmpty, emptyTitle = '결과가
       <ResultState
         type="error"
         title={notFound ? '찾을 수 없어요' : '불러오지 못했어요'}
-        message={notFound ? state.error.message : `${state.error.message} 잠시 후 다시 시도해 주세요.`}
+        message={notFound ? state.error.message : state.error.message.includes('다시 시도') ? state.error.message : `${state.error.message} 잠시 후 다시 시도해 주세요.`}
         action={
           notFound ? undefined : (
             <Button variant="secondary" onClick={state.reload}>

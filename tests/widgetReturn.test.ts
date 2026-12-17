@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { beginWidgetReturn, captureWidgetReturn, readWidgetReturn } from '../src/features/commerce/widgetReturn'
 import { approveAuthenticatedPayment } from '../src/features/commerce/sheetApproval'
-import type { OrderSheetsPort, SheetPayment } from '../src/domain/orderSheets'
+import type { Order, OrdersPort } from '../src/domain/orders'
 const values=new Map<string,string>()
 Object.assign(globalThis,{sessionStorage:{getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>values.set(k,v),removeItem:(k:string)=>values.delete(k)}})
 function returnTo(href:string){const history={state:null,replaceState(_s:unknown,_t:string,path:string){Object.assign(globalThis.window.location,{href:new URL(path,'http://localhost').href})}};Object.assign(globalThis,{window:{location:{href},history}});captureWidgetReturn()}
@@ -17,11 +17,11 @@ test('실패콜백은orderId가없어도저장한주문으로복원하고금액�
   url=beginWidgetReturn(intent,'http://localhost');returnTo(url.successUrl+'&paymentKey=x&orderId=pg-current&amount=3999');assert.equal(readWidgetReturn('widget-member','OS-widget')?.outcome,'failure')
   url=beginWidgetReturn(intent,'http://localhost');returnTo(url.successUrl+'&paymentKey=x&orderId=pg-current&amount=4000&amount=3999');assert.equal(readWidgetReturn('widget-member','OS-widget')?.outcome,'failure')
 })
-const pending:SheetPayment={orderNumber:'OS-widget',orderStatus:'PENDING',pgOrderId:'pg-current',amount:4000,paymentId:1,paymentStatus:'CREATED',expiresAt:'2026-11-16T14:10:00Z',processingExpiresAt:null,refundStatus:null}
-test('중복콜백은같은승인한번만접수하고기한종료·이전결제창은조회후재승인하지않는다',async()=>{
-  let posts=0;const api={get:async()=>({order:{},payment:pending}),approve:async()=>{posts++;return {...pending,orderStatus:'PROCESSING'}}}as unknown as OrderSheetsPort
+const pending={orderNumber:'OS-widget',status:'PENDING',paymentAmount:4000} as Order
+test('중복콜백은같은승인한번만접수하고기한종료·바뀐금액은조회후승인하지않는다',async()=>{
+  let posts=0;const api={get:async()=>pending,approve:async()=>{posts++;return {status:'PROCESSING',declineMessage:null}}}as unknown as OrdersPort
   const input={paymentKey:'authenticated-only',pgOrderId:'pg-current',amount:4000}
   await Promise.all([approveAuthenticatedPayment(api,'widget-member','OS-widget',input),approveAuthenticatedPayment(api,'widget-member','OS-widget',input)]);assert.equal(posts,1)
-  api.get=async()=>({order:{},payment:{...pending,orderStatus:'EXPIRED'}})as never;await approveAuthenticatedPayment(api,'widget-member','OS-widget',input);assert.equal(posts,1)
-  api.get=async()=>({order:{},payment:{...pending,pgOrderId:'pg-new'}})as never;await assert.rejects(approveAuthenticatedPayment(api,'widget-member','OS-widget',input),/변경/);assert.equal(posts,1)
+  api.get=async()=>({...pending,status:'EXPIRED'});assert.equal((await approveAuthenticatedPayment(api,'widget-member','OS-widget',input)).status,'EXPIRED');assert.equal(posts,1)
+  api.get=async()=>({...pending,paymentAmount:5000});await assert.rejects(approveAuthenticatedPayment(api,'widget-member','OS-widget',input),/금액이 달라요/);assert.equal(posts,1)
 })
