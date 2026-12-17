@@ -1,0 +1,30 @@
+/* 판매자 센터 표. 좁은 화면에서는 한 줄을 "항목 이름 - 값"으로 풀어 보인다. */
+.table { width: 100%; border-collapse: collapse; background: var(--bg-surface); border-top: 1px solid var(--text-primary); font: 400 14px/20px var(--font-sans); }
+.table th, .table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-default); text-align: left; vertical-align: middle; }
+.table thead th { background: var(--bg-page); color: var(--text-secondary); font: 500 13px/20px var(--font-sans); white-space: nowrap; }
+.table tbody th { font: 500 14px/20px var(--font-sans); overflow-wrap: anywhere; }
+.table .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.table .action { width: 1%; text-align: right; white-space: nowrap; }
+.photo { width: 1%; }
+.thumb { width: 48px; border-radius: var(--radius-sm); }
+.name { overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; }
+.sub { display: block; color: var(--text-secondary); font: 400 12px/18px var(--font-sans); }
+.edit { display: flex; align-items: flex-start; gap: var(--space-2); }
+.edit > :first-child { min-width: 0; }
+.edit > button { flex: none; min-height: 40px; }
+
+@media (max-width: 767px) {
+  .table, .table tbody { display: block; background: none; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4) 0; border-bottom: 1px solid var(--border-default); }
+  .table th, .table td, .table .action, .photo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: auto; min-width: 0; padding: 0; border: 0; text-align: right; }
+  .table tbody th { text-align: left; }
+  .table [data-label]::before { content: attr(data-label); flex: none; color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
+  .table .action { justify-content: flex-end; }
+  .edit { flex: 0 1 220px; min-width: 0; }
+  .field { flex: 0 1 220px; min-width: 0; }
+  /* 사진이 있는 목록은 사진 옆에 이름을 둔다. */
+  .withPhoto tr { grid-template-columns: 56px minmax(0, 1fr); }
+  .withPhoto td:not(.photo) { grid-column: 1 / -1; }
+}

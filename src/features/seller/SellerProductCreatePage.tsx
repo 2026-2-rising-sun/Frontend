@@ -16,6 +16,7 @@ import { SellerSection } from './components/SellerSection'
 import { createProductRegistrationAttempt, UnresolvedProductRegistrationError } from './productRegistrationAttempt'
 import { useAction } from './useAction'
 import styles from './seller.module.css'
+import table from './table.module.css'
 
 /** 고르는 자리에서는 '옵션 종류'와 헷갈리지 않게 OTHER 를 기타라고 쓴다. */
 const typeLabel = (type: string) => type === 'OTHER' ? '기타' : optionTypeLabel(type)
@@ -107,60 +108,57 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
 
   return <>
     <div className={styles.pageHead}>
-      <Link to="/seller/products" className={styles.back}>← 상품 목록</Link>
-      <h1 className="t-h1">{result ? '상품 등록 완료' : '상품 등록'}</h1>
+      <Link to="/seller/products" className={styles.back}><span aria-hidden="true">← </span>상품 목록</Link>
+      <div className={styles.pageTitle}>
+        <h1 className="t-h1">{result ? '상품 등록 완료' : '상품 등록'}</h1>
+        {!result && !initial.error && <Button type="submit" form="product-registration" className={styles.primaryAction} disabled={busy !== null}>{busy ? '등록 중…' : locked ? '다시 시도' : '상품 등록'}</Button>}
+      </div>
     </div>
-    {initial.error ? <Alert type="danger" title="이전 등록 내용을 불러오지 못했어요">상품 목록에서 등록됐는지 먼저 확인해 주세요.</Alert>
+    {initial.error ? <Alert type="danger" title="이전에 등록하던 상품이 있어요">상품 목록에서 먼저 확인해 주세요.</Alert>
       : result ? <SellerSection title="등록 결과">
-        <Alert type="success" title="상품을 등록했어요">상품 ID {result.productId}{result.status === 'READY' && ' · 곧 판매가 시작돼요.'}</Alert>
-        {storageWarning && <Alert type="warning" title="확인해 주세요">{storageWarning}</Alert>}
+        <Alert type="success" title="상품을 등록했어요">{result.status === 'READY' && '곧 판매가 시작돼요.'}</Alert>
+        {storageWarning && <Alert type="warning" title={storageWarning} />}
         <h2 className="t-h4">{name}</h2>
-        <ul className={styles.skuResults} aria-label="등록된 판매 옵션">
-          {result.skus.map(sku => <li key={sku.skuId} className={styles.skuResult}>
-            <strong>{optionText(sku.options) || '기본 옵션'}</strong>
-            <span>옵션 ID {sku.skuId}</span>
-            <span>{formatPrice(sku.price)}</span>
-            <span>{sku.available === 0 ? '품절' : `재고 ${sku.available.toLocaleString()}개`}</span>
-          </li>)}
-        </ul>
+        <table className={table.table} aria-label="등록된 판매 옵션">
+          <thead><tr><th>옵션</th><th className={table.number}>판매 가격</th><th className={table.number}>재고</th></tr></thead>
+          <tbody>{result.skus.map(sku => <tr key={sku.skuId}>
+            <th scope="row">{optionText(sku.options) || '기본 옵션'}</th>
+            <td data-label="판매 가격" className={table.number}>{formatPrice(sku.price)}</td>
+            <td data-label="재고" className={table.number}>{sku.available === 0 ? '품절' : `${sku.available.toLocaleString()}개`}</td>
+          </tr>)}</tbody>
+        </table>
         <div className={styles.actions}>
           <ButtonLink to="/seller/products" variant="secondary">상품 목록</ButtonLink>
           <ButtonLink to={`/seller/products/${encodeURIComponent(result.productId)}`} variant="secondary">상품 관리</ButtonLink>
           <Button onClick={startNew}>다른 상품 등록</Button>
         </div>
-      </SellerSection> : <form onSubmit={submit} noValidate className={styles.registrationForm} aria-busy={busy !== null}>
+      </SellerSection> : <form id="product-registration" onSubmit={submit} noValidate className={styles.registrationForm} aria-busy={busy !== null}>
         {locked && !busy && !error && <Alert type="warning" title="등록 결과를 확인하지 못했어요">{image ? '' : `이미지${pendingFilename ? `(${pendingFilename})` : ''}를 다시 선택하고 `}다시 시도를 눌러 주세요.</Alert>}
         {(error || validation) && <Alert type="danger" title={error?.code === 'CONFLICT' ? '이전 등록 내용과 달라요' : locked && !validation ? '등록 결과를 확인하지 못했어요' : '등록 내용을 확인해 주세요'}>
           {validation || (error?.code === 'CONFLICT' ? '처음에 고른 이미지로 다시 시도해 주세요.' : error?.message)}
         </Alert>}
-        <SellerSection title="상품정보">
+        <SellerSection title="상품 정보">
           <div className={styles.form}>
             <Input label="상품명" value={name} onChange={e => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX} disabled={disabled} required />
             <Textarea label="상품 설명" value={description} onChange={e => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} disabled={disabled} required />
             <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} />
           </div>
         </SellerSection>
-        <SellerSection title="판매 옵션" description="옵션이 여러 개면 종류를 먼저 골라 주세요.">
-          <div className={styles.form}>
-            <fieldset className={styles.optionTypes} disabled={disabled}>
-              <legend>옵션 종류</legend>
-              {OPTION_TYPES.map(type => <Checkbox key={type} label={typeLabel(type)} checked={types.includes(type)} onChange={e => setTypes(OPTION_TYPES.filter(t => t === type ? e.target.checked : types.includes(t)))} />)}
-            </fieldset>
-            {skus.map((sku, index) => <fieldset key={sku.id} className={styles.skuFields} disabled={disabled}>
-              <legend>옵션 {index + 1}</legend>
-              <div className={styles.skuGrid}>
-              {types.map(type => <Input key={type} label={typeLabel(type)} aria-label={`${typeLabel(type)} ${index + 1}`} value={sku.values[type] ?? ''} onChange={e => updateOption(sku.id, type, e.target.value)} maxLength={OPTION_VALUE_MAX} required />)}
-                <Input label="판매 가격(원)" aria-label={`판매 가격 ${index + 1}(원)`} inputMode="numeric" value={sku.price} onChange={e => updateSku(sku.id, 'price', e.target.value)} required />
-                <Input label="재고(개)" aria-label={`초기 재고 ${index + 1}(개)`} inputMode="numeric" value={sku.stock} onChange={e => updateSku(sku.id, 'stock', e.target.value)} required />
-              </div>
-              {skus.length > 1 && <Button variant="secondary" size="S" onClick={() => setSkus(rows => rows.filter(row => row.id !== sku.id))} disabled={disabled} aria-label={`판매 옵션 ${index + 1} 삭제`}>삭제</Button>}
-            </fieldset>)}
-            <Button variant="secondary" onClick={() => setSkus(rows => [...rows, blankSku()])} disabled={disabled || skus.length >= INITIAL_SKU_MAX}>옵션 추가</Button>
-          </div>
+        <SellerSection title="판매 옵션" aside={<Button variant="secondary" size="S" onClick={() => setSkus(rows => [...rows, blankSku()])} disabled={disabled || skus.length >= INITIAL_SKU_MAX}>옵션 추가</Button>}>
+          <fieldset className={styles.optionTypes} disabled={disabled}>
+            <legend>옵션 종류</legend>
+            {OPTION_TYPES.map(type => <Checkbox key={type} label={typeLabel(type)} checked={types.includes(type)} onChange={e => setTypes(OPTION_TYPES.filter(t => t === type ? e.target.checked : types.includes(t)))} />)}
+          </fieldset>
+          <table className={table.table}>
+            <thead><tr>{types.map(type => <th key={type}>{typeLabel(type)}</th>)}<th>판매 가격(원)</th><th>재고(개)</th>{skus.length > 1 && <th className={table.action}>삭제</th>}</tr></thead>
+            <tbody>{skus.map((sku, index) => <tr key={sku.id}>
+              {types.map(type => <td key={type} data-label={typeLabel(type)}><Input compact className={table.field} label={`${typeLabel(type)} ${index + 1}`} value={sku.values[type] ?? ''} onChange={e => updateOption(sku.id, type, e.target.value)} maxLength={OPTION_VALUE_MAX} disabled={disabled} required /></td>)}
+              <td data-label="판매 가격(원)"><Input compact className={table.field} label={`판매 가격 ${index + 1}(원)`} inputMode="numeric" value={sku.price} onChange={e => updateSku(sku.id, 'price', e.target.value)} disabled={disabled} required /></td>
+              <td data-label="재고(개)"><Input compact className={table.field} label={`초기 재고 ${index + 1}(개)`} inputMode="numeric" value={sku.stock} onChange={e => updateSku(sku.id, 'stock', e.target.value)} disabled={disabled} required /></td>
+              {skus.length > 1 && <td className={table.action}><Button variant="secondary" size="S" onClick={() => setSkus(rows => rows.filter(row => row.id !== sku.id))} disabled={disabled} aria-label={`판매 옵션 ${index + 1} 삭제`}>삭제</Button></td>}
+            </tr>)}</tbody>
+          </table>
         </SellerSection>
-        <div className={styles.actions}>
-          <Button type="submit" disabled={busy !== null}>{busy ? '등록 중…' : locked ? '다시 시도' : '상품 등록'}</Button>
-        </div>
       </form>}
   </>
 }

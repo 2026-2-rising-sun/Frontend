@@ -18,7 +18,7 @@ export interface AttemptStorage {
 
 export class UnresolvedProductRegistrationError extends Error {
   constructor() {
-    super('이전 등록 결과를 확인하지 못했어요. 같은 내용과 이미지로 재시도해 주세요.')
+    super('이전 등록 결과를 확인하지 못했어요. 같은 내용과 이미지로 다시 시도해 주세요.')
     this.name = 'UnresolvedProductRegistrationError'
   }
 }
