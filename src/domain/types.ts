@@ -144,37 +144,6 @@ export interface LiveDetail extends LiveSummary {
   channelArn?: string
 }
 
-export type OrderStatus =
-  | 'UNPAID'
-  | 'CONFIRMING'
-  | 'PAID'
-  | 'FAILED'
-  | 'CANCELED'
-  | 'REFUNDED'
-  | 'CANCEL_PENDING'
-  | 'COMPENSATION_PENDING'
-  | 'PARTIALLY_REFUNDED'
-
-export interface Order {
-  orderNumber: string
-  groupNumber?: string | null
-  status: OrderStatus
-  /** 주문 당시 값이 보존된다. 이후 상품/가격이 바뀌어도 변하지 않는다. */
-  productId?: string
-  productName: string
-  unitPrice: number
-  quantity: number
-  totalPrice: number
-  discountAmount: number
-  payableAmount: number
-  orderedAt: string
-  /**
-   * 결제 가능 기한(ISO). 미결제 주문 만료를 채택한 경우에만 내려온다. 기한이 지나면 자동 취소되고 재고가 복구된다.
-   * 결제를 시작한 주문(확인 중·완료)은 기한으로 취소되지 않는다.
-   */
-  expiresAt: string | null
-}
-
 /** 관리 기능은 SELLER 역할만 이용한다. */
 
 /** 관리용 상품 상태. DRAFT = 기본정보만 등록되고 판매 설정(가격·재고)이 아직 없는 상태. */
@@ -240,5 +209,3 @@ export interface SellerLive extends LiveDetail {
   /** 연결 상품 (노출 순서대로, 공개 상태와 무관하게 모두) */
   products: Product[]
 }
-
-export interface CartSelection { itemId: string; version: number }

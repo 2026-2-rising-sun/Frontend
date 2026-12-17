@@ -66,7 +66,7 @@ test('상품 상태를 서버에서 필터링하고 페이지 추가·검색·UR
   await expect(page.getByText('요약 개수는 현재 상태 조건으로', { exact: false })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await expect(page.getByRole('link', { name: '환불 관리', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '쿠폰 관리', exact: true })).toBeVisible()
 })
 
 test('상태 조건의 빈 결과·검색의 미조회 페이지·조회 실패를 상품 미등록과 구분한다', async ({ page }) => {

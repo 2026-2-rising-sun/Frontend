@@ -1,117 +1,175 @@
 import { test, expect } from '@playwright/test'
+import { fail, fakeAuthentication, fakeCore, item, login, ok, order, soon } from './support/fakeOrders'
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/notification/**', route => route.fulfill({ json: { success: true, data: { unreadCount: 0 } } }))
 })
-test('바로 구매 수량 변경 중에는 이전 견적으로 주문하지 않는다', async ({ page }) => {
-  let release!: () => void
-  const delayed = new Promise<void>(resolve => { release = resolve })
-  let creates = 0
-  await page.route(/\/api\/(member|commercecore|catalog|live)\//, async route => {
-    const request = route.request(); const url = new URL(request.url())
-    if (url.pathname.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'token', refreshToken: 'refresh' } } })
-    if (url.pathname.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: 'buyer', email: 'buyer@test.dev', displayName: '회원', roles: ['USER'] } } })
-    if (url.pathname.endsWith('/order-sheets/active')) return route.fulfill({ status: 204 })
-    if (url.pathname.endsWith('/products/1')) return route.fulfill({ json: { productId: 1, name: '상품', mainImageUrl: null, salesStatus: 'ON_SALE', price: 10000, available: 5 } })
-    if (url.pathname.endsWith('/orders/checkout')) {
-      if (url.searchParams.get('quantity') === '2') {
-        await delayed
-        return route.fulfill({ status: 409, json: { code: 'CONFLICT', message: '최신 가격을 확인해 주세요.' } })
-      }
-      return route.fulfill({ json: { skuId: 101, available: 5, productName: '상품', unitPrice: 10000, totalAmount: 10000, orderable: true, reason: null } })
-    }
-    if (url.pathname.endsWith('/order-sheets') && request.method() === 'POST') creates++
-    return route.fulfill({ status: 404 })
-  })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
-  await page.getByRole('button', { name: '로그인', exact: true }).click(); await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
-  await page.goto('/checkout?productId=1&quantity=1')
-  await page.getByLabel('연락처').fill('01012345678'); await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check()
-  const submit = page.getByRole('button', { name: '결제하기', exact: true })
-  await expect(submit).toBeEnabled()
-  await page.getByRole('button', { name: '수량 늘리기' }).click()
-  await expect(submit).toBeDisabled()
-  release()
-  await expect(page.getByRole('alert').filter({ hasText: '최신 금액을 확인하지 못했어요' })).toBeVisible()
-  await expect(submit).toBeDisabled()
-  expect(creates).toBe(0)
-})
-test('상품 그룹의 버전·선택을 새 주문서에 보존하고 인증 뒤에만 승인하며 응답유실·새로고침을 복구한다', async ({ page }) => {
-  let status = 'PENDING'; let approvals = 0; let created = false
-  let createBody: Record<string, unknown> = {}; const quotes: unknown[] = []
-  const cart = [{ id: 11, productId: 41, skuId: 71, quantity: 2, version: 0 }, { id: 12, productId: 42, skuId: 72, quantity: 1, version: 0 }]
-  const expiresAt = new Date(Date.now() + 600000).toISOString()
-  const processingExpiresAt = new Date(Date.now() + 1200000).toISOString()
-  const payment = () => ({
-    orderNumber: 'OS-1',
-    orderStatus: status,
-    paymentId: 9,
-    paymentStatus: status === 'PROCESSING' ? 'UNKNOWN' : status === 'PAID' ? 'APPROVED' : 'CREATED',
-    pgProvider: 'TOSS',
-    pgOrderId: 'pg-latest',
-    amount: 25000,
-    expiresAt,
-    processingExpiresAt: status === 'PENDING' ? null : processingExpiresAt,
-    refundStatus: null,
-  })
-  const view = () => ({
-    order: {
-      orderNumber: 'OS-1',
-      status,
-      totalAmount: 25000,
-      discountAmount: 0,
-      payableAmount: 25000,
-      expiresAt,
-      processingExpiresAt: payment().processingExpiresAt,
-      items: cart.map(i => ({
-        orderItemId: i.id + 100,
-        skuId: i.skuId,
-        productId: i.productId,
-        productName: '상품 ' + i.productId,
-        unitPrice: i.id === 11 ? 10000 : 5000,
-        quantity: i.quantity,
-        payableAmount: (i.id === 11 ? 10000 : 5000) * i.quantity,
-        sourceCartItemId: i.id,
-        sourceCartVersion: i.version,
-      })),
+
+const agree = '주문 내용을 확인했으며 결제에 동의합니다'
+const cartRow = (id: number, quantity: number) => ({ skuId: id, productId: id, quantity, unitPrice: 10000, available: 9, status: 'ORDERABLE', product: { version: 3, name: `상품 ${id}`, imageUrl: null, options: [] } })
+
+test('장바구니 주문은 응답을 잃어도 같은 키로 한 번만 만들고, 결제·승인 유실·새로고침 뒤에도 완료까지 이어진다', async ({ page }) => {
+  let loseCreate = true; let loseApproval = true
+  await fakeAuthentication(page)
+  const { orders, sent } = await fakeCore(page, {
+    cart: [cartRow(1, 2), cartRow(2, 1), cartRow(3, 1)],
+    async on(route, call) {
+      if (loseCreate && call.method === 'POST' && call.path.endsWith('/v1/orders')) { await route.abort('connectionreset'); return true }
+      if (loseApproval && call.path.endsWith('/approval')) { orders[0].status = 'PROCESSING'; await route.abort('connectionreset'); return true }
+      return false
     },
-    payment: payment(),
   })
-  await page.route('http://127.0.0.1:57040/fixture/authentications', route => { const input=route.request().postDataJSON(); expect(input.pgOrderId).toBe('pg-latest'); return route.fulfill({json:{label:'PG_AUTH_DOUBLE',outcome:'authenticated',paymentKey:'authenticated-only',orderId:input.pgOrderId,amount:input.amount}}) })
-  await page.route(/\/api\/(member|commercecore|catalog|live)\//, async route => {
-    const request=route.request(); const path=new URL(request.url()).pathname; const json=(body:unknown)=>route.fulfill({json:body})
-    if(path.includes('/auth/'))return json({success:true,data:{accessToken:'test-token',refreshToken:'test-refresh'}})
-    if(path.endsWith('/members/me'))return json({success:true,data:{memberId:'buyer',displayName:'회원',email:'user@test.dev',roles:['USER']}})
-    if(path.endsWith('/order-sheets/active'))return created?json(view()):route.fulfill({status:204})
-    if(path.endsWith('/cart/items/11')&&request.method()==='PATCH'){cart[0].quantity=request.postDataJSON().quantity;cart[0].version++;return json(cart[0])}
-    if(path.endsWith('/cart/items'))return json(cart.map(i=>({productId:i.productId,productName:'상품 '+i.productId,saleEnabled:true,items:[{...i,unitPrice:i.id===11?10000:5000,available:10,purchasable:true}]})))
-    if(path.endsWith('/cart/checkout')){quotes.push(request.postDataJSON());return json({items:cart.map(i=>({itemId:i.id,version:i.version,productId:i.productId,productName:'상품 '+i.productId,quantity:i.quantity,unitPrice:i.id===11?10000:5000,totalAmount:i.id===11?20000:5000})),totalAmount:25000,discountAmount:0,payableAmount:25000})}
-    if(path.endsWith('/order-sheets')&&request.method()==='POST'){created=true;createBody=request.postDataJSON();return route.abort('connectionreset')}
-    if(path.endsWith('/order-sheets/OS-1'))return json(view())
-    if(path.endsWith('/payment/checkouts'))return json(payment())
-    if(path.endsWith('/payment/approval')){expect(request.postDataJSON()).toEqual({paymentKey:'authenticated-only',pgOrderId:'pg-latest',amount:25000});approvals++;status='PROCESSING';return route.abort('connectionreset')}
-    return route.fulfill({status:404})
+  await login(page)
+  await page.goto('/cart')
+  await page.getByLabel('상품 3 선택').uncheck()
+  await page.getByRole('link', { name: '선택 상품 주문', exact: true }).click()
+  await expect(page.getByText('주문서를 만들지 못했어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/v1/orders')).toHaveLength(1)
+  loseCreate = false
+  await page.reload()
+  await expect(page).toHaveURL(/\/order-sheets\/PG-1$/)
+  const creates = sent('POST', '/v1/orders')
+  expect(creates).toHaveLength(2)
+  expect(creates[0].key).toBeTruthy(); expect(creates[1].key).toBe(creates[0].key)
+  expect(creates[1].body).toEqual({ cartOrder: true, items: [{ skuId: 1, productVersion: 3, quantity: 2 }, { skuId: 2, productVersion: 3, quantity: 1 }] })
+  // 주문자 이름·연락처는 받지 않는다.
+  await expect(page.getByLabel('연락처')).toHaveCount(0)
+
+  await page.getByLabel(agree).check()
+  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/checkout')[0].body).toEqual({ amount: 30000 })
+  expect(sent('POST', '/approval')[0].body).toEqual({ paymentKey: 'test-key', pgOrderId: 'pg-PG-1' })
+  await page.reload()
+  await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
+  loseApproval = false; orders[0].status = 'PAID'
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/PG-1\?completed=1$/)
+  expect(sent('POST', '/approval')).toHaveLength(1)
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => /create-order|approval|payment-widget/.test(key)))).toEqual([])
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('결제 전 수량 변경은 같은 주문번호를, 결제 대기 중 변경은 새 주문번호를 쓰고 이전 번호의 인증 결과를 지운다', async ({ page }) => {
+  const { core, sent } = await fakeCore(page, { orders: [order('PG-A', { items: [item(1, { memberCouponId: 'c1', discountAmount: 1000 }), item(2)] })] })
+  await login(page); await page.goto('/order-sheets/PG-A')
+  const first = page.getByRole('group', { name: '상품 1', exact: true })
+  await page.getByLabel(agree).check()
+  await first.getByRole('button', { name: '수량 늘리기' }).click()
+  await expect(page.getByText('29,000원', { exact: true })).toBeVisible()
+  // 금액이 바뀌면 동의를 다시 받는다.
+  await expect(page.getByLabel(agree)).not.toBeChecked()
+  expect(sent('PUT', '/PG-A/items')[0].body).toEqual({ items: [
+    { skuId: 1, productVersion: 3, quantity: 2, memberCouponId: 'c1' }, { skuId: 2, productVersion: 3, quantity: 1, memberCouponId: null },
+  ] })
+  await expect(page).toHaveURL(/PG-A$/)
+  Object.assign(core.orders[0], { status: 'PENDING', expiresAt: soon() })
+  await page.evaluate(() => sessionStorage.setItem('sheet:buyer:PG-A:approval', JSON.stringify({ paymentKey: 'old', pgOrderId: 'old', amount: 1 })))
+  await page.reload()
+  await expect(page.getByText(/결제 가능 시간/)).toBeVisible()
+  await first.getByRole('button', { name: '수량 늘리기' }).click()
+  await expect(page).toHaveURL(/PG-1-new$/)
+  await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
+  await expect(page.getByText('39,000원', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('sheet:buyer:PG-A:approval'))).toBeNull()
+})
+
+test('결제 금액이 바뀌었으면 결제창을 열지 않고 바뀐 금액을 보여 준 뒤 다시 결제한다', async ({ page }) => {
+  let windows = 0
+  await fakeAuthentication(page, () => { windows++; return 'authenticated' })
+  const { core, sent } = await fakeCore(page, { orders: [order('PG-A')] })
+  await login(page); await page.goto('/order-sheets/PG-A')
+  await page.getByLabel(agree).check()
+  core.orders[0].items[0].unitPrice = 12000
+  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await expect(page.getByText('결제 금액이 변경되었습니다. 바뀐 금액을 확인해 주세요.')).toBeVisible()
+  await expect(page.getByLabel(agree)).not.toBeChecked()
+  expect(windows).toBe(0)
+  await page.getByLabel(agree).check()
+  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/checkout').map(call => call.body)).toEqual([{ amount: 10000 }, { amount: 12000 }])
+})
+
+test('결제하기 응답에 결제창이 없으면 열지 않고 주문 상태를 보여 준다', async ({ page }) => {
+  let windows = 0
+  await fakeAuthentication(page, () => { windows++; return 'authenticated' })
+  const { core } = await fakeCore(page, { orders: [order('PG-A')], async on(route, call) {
+    if (!call.path.endsWith('/checkout')) return false
+    core.orders[0].status = 'PROCESSING'; await ok(route, { status: 'PROCESSING', paymentWindow: null }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
+  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
+  expect(windows).toBe(0)
+})
+
+test('승인이 거절되면 사유를 보여 주고 새 결제창으로 다시 결제한다', async ({ page }) => {
+  let declines = 1
+  await fakeAuthentication(page)
+  const { sent } = await fakeCore(page, { orders: [order('PG-A')], async on(route, call) {
+    if (!call.path.endsWith('/approval') || !declines) return false
+    declines--; await ok(route, { status: 'PENDING', declineMessage: '한도를 초과했습니다.' }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
+  const pay = page.getByRole('button', { name: '결제하기', exact: true })
+  await pay.click()
+  await expect(page.getByText('한도를 초과했습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: '같은 인증 결과로 승인 다시 확인' })).toHaveCount(0)
+  await pay.click()
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/checkout')).toHaveLength(2); expect(sent('POST', '/approval')).toHaveLength(2)
+})
+
+for (const outcome of ['cancelled', 'failed', 'expired'] as const) {
+  test(`결제창 ${outcome} 결과는 승인을 보내지 않는다`, async ({ page }) => {
+    const { core, sent } = await fakeCore(page, { orders: [order('PG-A')] })
+    await fakeAuthentication(page, () => { if (outcome !== 'expired') return outcome; core.orders[0].status = 'EXPIRED'; return 'authenticated' })
+    await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
+    await page.getByRole('button', { name: '결제하기', exact: true }).click()
+    const message = { cancelled: '결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.', failed: '결제 인증에 실패했어요. 승인 요청은 보내지 않았어요.', expired: '주문 기한이 지났어요' }[outcome]
+    await expect(page.getByText(message, { exact: true })).toBeVisible()
+    expect(sent('POST', '/approval')).toHaveLength(0)
   })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
-  await page.goto('/cart');const total=page.getByRole('region',{name:'장바구니 합계'});await expect(total).toContainText('25,000원')
-  await page.getByLabel('상품 42 선택').uncheck();await expect(total).toContainText('20,000원')
-  const row=page.locator('section').filter({has:page.getByRole('heading',{name:'상품 41',exact:true})})
-  await row.getByRole('button',{name:'수량 늘리기'}).click();await expect(total).toContainText('30,000원');await expect(page.getByLabel('상품 42 선택')).not.toBeChecked()
-  await row.getByRole('button',{name:'수량 줄이기'}).click();await expect(total).toContainText('20,000원')
-  await page.getByLabel('전체 선택').check();await page.getByRole('link',{name:'선택 상품 주문',exact:true}).click()
-  await expect.poll(()=>quotes[0]).toEqual({items:[{itemId:11,version:2},{itemId:12,version:0}]})
-  await page.getByLabel('연락처').fill('01012345678');await page.getByLabel('상품별 주문과 통합 결제 금액을 확인했습니다').check();await page.getByRole('button',{name:'통합 주문 만들기'}).click()
-  await expect(page).toHaveURL(/order-sheets\/OS-1/);expect(createBody).toMatchObject({cartItems:[{itemId:11,version:2},{itemId:12,version:0}],expectedAmount:25000})
-  await expect(page.getByText('결제 인증을 진행해 주세요',{exact:true})).toBeVisible();expect(approvals).toBe(0)
-  await page.getByRole('button',{name:'결제 인증하기',exact:true}).click();await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible()
-  await page.reload();await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible();expect(approvals).toBe(1)
-  // 결제 확인 중(PROCESSING)에만 보이는 '주문 상태 다시 확인'으로 PAID를 받으면 같은 화면이 완료 화면(?completed=1)으로 바뀐다.
-  status='PAID'
-  await page.getByRole('button',{name:'주문 상태 다시 확인'}).click()
-  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
-  await expect(page).toHaveURL(/order-sheets\/OS-1\?completed=1$/)
-  await expect(page.getByRole('button',{name:'주문 상태 다시 확인'})).toHaveCount(0)
-  expect(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k==='commerce:buyer:sheet-cart'||k==='commerce:buyer:sheet-approval:OS-1'||k==='sheet:buyer:OS-1:approval'))).toEqual([])
-  await page.screenshot({path:'test-artifacts/order-sheet-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.screenshot({path:'test-artifacts/order-sheet-mobile.png',fullPage:true})
+}
+
+test('결제를 확인하지 못하고 만료된 주문은 환불됐다고 단정하지 않고, 새 키로 새 주문을 만든다', async ({ page }) => {
+  const { sent } = await fakeCore(page, { orders: [order('PG-A', { status: 'EXPIRED', paymentUnconfirmed: true })] })
+  await login(page); await page.goto('/order-sheets/PG-A')
+  await expect(page.getByText('결제된 금액이 있으면 환불됩니다.')).toBeVisible()
+  await expect(page.getByText(/환불했어요|환불이 완료/)).toHaveCount(0)
+  await page.getByRole('button', { name: '같은 상품으로 다시 주문하기' }).click()
+  await expect(page).toHaveURL(/\/order-sheets\/PG-1$/)
+  expect(sent('POST', '/v1/orders')).toHaveLength(1)
+  expect(sent('POST', '/v1/orders')[0].key).toBeTruthy()
+})
+
+test('결제 확인 중이면 최대 5분 동안 다시 조회하고 멈춘다', async ({ page }) => {
+  const { sent } = await fakeCore(page, { orders: [order('PG-A', { status: 'PROCESSING', expiresAt: soon() })] })
+  await login(page)
+  await page.clock.install()
+  await page.goto('/order-sheets/PG-A')
+  await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
+  const gets = () => sent('GET', '/orders/PG-A').length
+  for (let minute = 0; minute < 4; minute++) for (let step = 0; step < 30; step++) { const before = gets(); await page.clock.runFor(2000); await expect.poll(gets).toBeGreaterThan(before) }
+  await expect(page.getByText(/자동 조회를 멈췄어요/)).toHaveCount(0)
+  for (let step = 0; step < 35; step++) { await page.clock.runFor(2000); await page.waitForTimeout(20) }
+  await expect(page.getByText(/자동 조회를 멈췄어요/)).toBeVisible()
+  const stopped = gets(); await page.clock.runFor(20000); expect(gets()).toBe(stopped)
+  await page.getByRole('button', { name: '주문 상태 다시 확인' }).click()
+  await expect.poll(gets).toBeGreaterThan(stopped)
+})
+
+test('방송 화면처럼 상품만 넘긴 주문 주소는 옵션을 고르도록 상품 상세로 보내고, 주문할 수 없는 상품은 이유를 보여 준다', async ({ page }) => {
+  await fakeCore(page, { async on(route, call) {
+    if (call.method !== 'POST' || !call.path.endsWith('/v1/orders')) return false
+    await fail(route, 409, 'PRODUCT_NOT_ORDERABLE', '지금 주문할 수 없는 상품이 있습니다.'); return true
+  } })
+  await login(page)
+  await page.goto('/checkout?productId=7&quantity=1'); await expect(page).toHaveURL(/\/products\/7$/)
+  await page.goto('/checkout?skuId=1&productVersion=3&quantity=1')
+  await expect(page.getByText('지금 주문할 수 없는 상품이 있습니다.')).toBeVisible()
 })
 
 test('지운 옛 결제 화면(결제 묶음·단건 주문) 주소는 옛 API를 부르지 않고 404 화면이다', async ({ page }) => {
@@ -145,175 +203,18 @@ test('지운 옛 결제 화면(결제 묶음·단건 주문) 주소는 옛 API�
   expect(legacyCalls).toEqual([])
 })
 
-for (const outcome of ['cancelled', 'failed', 'authenticated-after-expiry'] as const) {
-  test(`인증 ${outcome} 결과는 승인이나 주문 취소로 바꾸지 않는다`, async ({ page }) => {
-    let status='PENDING'; let approvals=0; let cancellations=0
-    const payment = () => ({
-      orderNumber: 'OS-auth',
-      orderStatus: status,
-      paymentId: 5,
-      paymentStatus: 'CREATED',
-      pgProvider: 'TOSS',
-      pgOrderId: 'pg-auth',
-      amount: 4000,
-      expiresAt: new Date(Date.now() + 600000).toISOString(),
-      processingExpiresAt: null,
-      refundStatus: null,
-    })
-    await page.route('http://127.0.0.1:57040/fixture/authentications',route=>{
-      if(outcome==='authenticated-after-expiry')status='EXPIRED'
-      return route.fulfill({json:outcome==='authenticated-after-expiry'?{label:'PG_AUTH_DOUBLE',outcome:'authenticated',paymentKey:'test-key',orderId:'pg-auth',amount:4000}:{label:'PG_AUTH_DOUBLE',outcome}})
-    })
-    await page.route(/\/api\/(member|commercecore)\//,route=>{
-      const path=new URL(route.request().url()).pathname
-      if(path.includes('/auth/'))return route.fulfill({json:{success:true,data:{accessToken:'test',refreshToken:'refresh'}}})
-      if(path.endsWith('/members/me'))return route.fulfill({json:{success:true,data:{memberId:'auth-member',email:'user@test.dev',displayName:'회원',roles:['USER']}}})
-      if(path.endsWith('/payment/approval')){approvals++;return route.fulfill({status:500})}
-      if(path.endsWith('/cancel')){cancellations++;return route.fulfill({status:204})}
-      if(path.endsWith('/payment/checkouts'))return route.fulfill({json:payment()})
-      return route.fulfill({json:{order:{orderNumber:'OS-auth',status,totalAmount:4000,discountAmount:0,payableAmount:4000,items:[]},payment:payment()}})
-    })
-    await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
-    await page.goto('/order-sheets/OS-auth');await page.getByRole('button',{name:'결제 인증하기',exact:true}).click()
-    if(outcome==='cancelled')await expect(page.getByText('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.')).toBeVisible()
-    else if(outcome==='failed')await expect(page.getByText('결제 인증에 실패했어요. 승인 요청은 보내지 않았어요.')).toBeVisible()
-    else await expect(page.getByText('주문 기한이 지났어요',{exact:true})).toBeVisible()
-    expect(approvals).toBe(0);expect(cancellations).toBe(0)
-  })
-}
-
-test('늦은 승인 환불요청·환불실패·환불성공을 구분하고 새 승인을 허용하지 않는다',async({page})=>{
-  let refundStatus='REQUESTED';let approvals=0
-  await page.route(/\/api\/(member|commercecore)\//,route=>{
-    const path=new URL(route.request().url()).pathname
-    if(path.includes('/auth/'))return route.fulfill({json:{success:true,data:{accessToken:'test',refreshToken:'refresh'}}})
-    if(path.endsWith('/members/me'))return route.fulfill({json:{success:true,data:{memberId:'late-member',email:'user@test.dev',displayName:'회원',roles:['USER']}}})
-    if(path.endsWith('/approval'))approvals++
-    return route.fulfill({
-      json: {
-        order: {
-          orderNumber: 'OS-late',
-          status: 'EXPIRED',
-          totalAmount: 4000,
-          discountAmount: 0,
-          payableAmount: 4000,
-          items: [],
-        },
-        payment: {
-          orderNumber: 'OS-late',
-          orderStatus: 'EXPIRED',
-          paymentStatus: 'APPROVED',
-          refundStatus,
-          pgProvider: 'TOSS',
-          pgOrderId: 'pg-late',
-          amount: 4000,
-          expiresAt: new Date(Date.now() - 60000).toISOString(),
-          processingExpiresAt: null,
-        },
-      },
-    })
-  })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
-  await page.goto('/order-sheets/OS-late');await expect(page.getByText('늦은 승인 환불을 기다리고 있어요',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'결제 인증하기',exact:true})).toHaveCount(0)
-  refundStatus='FAILED';await page.getByRole('button',{name:'주문 상태 다시 확인'}).click();await expect(page.getByText('늦은 승인 환불 결과를 확인해 주세요',{exact:true})).toBeVisible()
-  refundStatus='SUCCEEDED';await page.getByRole('button',{name:'주문 상태 다시 확인'}).click();await expect(page.getByText('늦은 승인 환불이 완료되었어요',{exact:true})).toBeVisible();expect(approvals).toBe(0)
-})
-
-test('단건은 견적의 명시적 SKU·쿠폰할인후 금액으로 새 주문서만 준비한다',async({page})=>{
-  let created:Record<string,unknown>|null=null;let approvals=0
-  const p = {
-    orderNumber: 'OS-direct',
-    orderStatus: 'PENDING',
-    paymentStatus: 'CREATED',
-    paymentId: 1,
-    pgProvider: 'TOSS',
-    pgOrderId: 'pg-direct',
-    amount: 6000,
-    expiresAt: new Date(Date.now() + 600000).toISOString(),
-    processingExpiresAt: null,
-    refundStatus: null,
-  }
-  await page.route(/\/api\/(member|commercecore|catalog)\//,route=>{
-    const req=route.request();const path=new URL(req.url()).pathname
-    if(path.includes('/auth/'))return route.fulfill({json:{success:true,data:{accessToken:'test',refreshToken:'refresh'}}})
-    if(path.endsWith('/members/me'))return route.fulfill({json:{success:true,data:{memberId:'direct-member',email:'user@test.dev',displayName:'회원',roles:['USER']}}})
-    if(path.endsWith('/active'))return route.fulfill({status:204})
-    if(path.endsWith('/me/coupons'))return route.fulfill({json:{success:true,data:[{couponId:'coupon-direct',name:'직접쿠폰',fixedDiscount:2000,status:'AVAILABLE',expiresAt:new Date(Date.now()+86400000).toISOString()}]}})
-    if(path.endsWith('/products/41'))return route.fulfill({json:{productId:41,name:'상품41',price:4000,available:20,status:'ON_SALE',mainImageUrl:null}})
-    if(path.endsWith('/orders/checkout')){const coupon=new URL(req.url()).searchParams.has('couponId');return route.fulfill({json:{skuId:71,available:20,productName:'상품41',unitPrice:4000,totalAmount:8000,orderable:true,discountAmount:coupon?2000:0,payableAmount:coupon?6000:8000}})}
-    if(path.endsWith('/order-sheets')&&req.method()==='POST'){created=req.postDataJSON();return route.fulfill({status:201,json:{order:{orderNumber:'OS-direct',totalAmount:8000,discountAmount:2000,payableAmount:6000,items:[]},payment:p}})}
-    if(path.endsWith('/approval'))approvals++
-    if(path.endsWith('/order-sheets/OS-direct'))return route.fulfill({json:{order:{orderNumber:'OS-direct',totalAmount:8000,discountAmount:2000,payableAmount:6000,items:[]},payment:p}})
-    return route.fulfill({status:404})
-  })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
-  await page.goto('/checkout?productId=41&quantity=2');await page.getByRole('combobox',{name:'사용할 보유 쿠폰'}).selectOption('coupon-direct');await page.getByLabel('연락처').fill('01012345678');await page.getByLabel('주문 내용을 확인했으며 결제에 동의합니다').check();await page.getByRole('button',{name:'결제하기',exact:true}).click()
-  await expect(page).toHaveURL(/order-sheets\/OS-direct/);expect(created).toEqual({items:[{skuId:71,quantity:2}],buyerName:'회원',buyerPhone:'01012345678',expectedAmount:6000,couponId:'coupon-direct',couponSkuId:71});expect(approvals).toBe(0)
-})
-
-test('새 주문서 사용자 취소는 한 번 요청하고 서버 취소 상태를 다시 표시한다',async({page})=>{
-  let cancelled=false;let calls=0
-  await page.route(/\/api\/(member|commercecore)\//,route=>{
-    const path=new URL(route.request().url()).pathname
-    if(path.includes('/auth/'))return route.fulfill({json:{success:true,data:{accessToken:'test',refreshToken:'refresh'}}})
-    if(path.endsWith('/members/me'))return route.fulfill({json:{success:true,data:{memberId:'cancel-member',email:'user@test.dev',displayName:'회원',roles:['USER']}}})
-    if(path.endsWith('/cancel')){calls++;cancelled=true;return route.fulfill({status:204})}
-    return route.fulfill({
-      json: {
-        order: {
-          orderNumber: 'OS-cancel',
-          status: cancelled ? 'CANCELLED' : 'PENDING',
-          totalAmount: 4000,
-          discountAmount: 0,
-          payableAmount: 4000,
-          items: [],
-        },
-        payment: {
-          orderNumber: 'OS-cancel',
-          orderStatus: cancelled ? 'CANCELLED' : 'PENDING',
-          paymentStatus: 'CREATED',
-          paymentId: 5,
-          pgProvider: 'TOSS',
-          pgOrderId: 'pg-cancel',
-          amount: 4000,
-          expiresAt: new Date(Date.now() + 600000).toISOString(),
-          processingExpiresAt: null,
-          refundStatus: null,
-        },
-      },
-    })
-  })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible();await page.goto('/order-sheets/OS-cancel')
-  await page.getByRole('button',{name:'주문 취소',exact:true}).click();await expect(page.getByText('주문이 취소되었어요',{exact:true})).toBeVisible();expect(calls).toBe(1);await expect(page.getByRole('button',{name:'결제 인증하기',exact:true})).toHaveCount(0)
-})
-
-test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이렉트→Core승인을 검증한다',async({page})=>{
-  let status='PENDING';let approvals=0;const referrers:string[]=[]
-  const payment = () => ({
-    orderNumber: 'OS-sdk',
-    orderStatus: status,
-    paymentStatus: status === 'PENDING' ? 'CREATED' : 'UNKNOWN',
-    paymentId: 1,
-    pgProvider: 'TOSS',
-    pgOrderId: 'pg-sdk',
-    amount: 4000,
-    expiresAt: new Date(Date.now() + 600000).toISOString(),
-    processingExpiresAt: status === 'PENDING' ? null : new Date(Date.now() + 600000).toISOString(),
-    refundStatus: null,
-  })
-  page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))referrers.push(r.headers().referer??'')})
-  await page.route(/\/api\/(member|commercecore)\//,route=>{
-    const path=new URL(route.request().url()).pathname
-    if(path.includes('/auth/'))return route.fulfill({json:{success:true,data:{accessToken:'test',refreshToken:'refresh'}}})
-    if(path.endsWith('/members/me'))return route.fulfill({json:{success:true,data:{memberId:'sdk-member',email:'user@test.dev',displayName:'회원',roles:['USER']}}})
-    if(path.endsWith('/approval')){approvals++;expect(route.request().postDataJSON()).toEqual({paymentKey:'SDK_INTERFACE_DOUBLE_ONLY',pgOrderId:'pg-sdk',amount:4000});status='PROCESSING';return route.fulfill({status:202,json:payment()})}
-    return route.fulfill({json:{order:{orderNumber:'OS-sdk',status,totalAmount:4000,discountAmount:0,payableAmount:4000,items:[]},payment:payment()}})
-  })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible();await page.goto('/order-sheets/OS-sdk');await expect(page.getByText('결제 인증을 진행해 주세요',{exact:true})).toBeVisible()
+test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이렉트→Core승인을 검증한다', async ({ page }) => {
+  const referrers: string[] = []
+  page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/api/')) referrers.push(r.headers().referer ?? '') })
+  const { core, sent } = await fakeCore(page, { orders: [order('OS-sdk', { status: 'PENDING', expiresAt: soon(), items: [item(1, { unitPrice: 4000 })] })], async on(route, call) {
+    if (!call.path.endsWith('/approval')) return false
+    core.orders[0].status = 'PROCESSING'; await ok(route, { status: 'PROCESSING', declineMessage: null }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/OS-sdk'); await expect(page.getByText(/결제 가능 시간/)).toBeVisible()
   await page.evaluate(async()=>{
     const {tossWidgetAuthentication}=await import('/src/features/commerce/tossWidgetAuthentication.ts')
     const calls:string[]=[];const save=()=>sessionStorage.setItem('SDK_INTERFACE_DOUBLE:calls',JSON.stringify(calls))
-    const provider=tossWidgetAuthentication({memberId:()=> 'sdk-member',configuration:async()=>({clientKey:'test_gck_SDK_INTERFACE_DOUBLE',customerKey:'SDK_INTERFACE_DOUBLE_CUSTOMER'}),load:async()=>({widgets:()=>({
+    const provider=tossWidgetAuthentication({memberId:()=> 'buyer',configuration:async()=>({clientKey:'test_gck_SDK_INTERFACE_DOUBLE',customerKey:'SDK_INTERFACE_DOUBLE_CUSTOMER'}),load:async()=>({widgets:()=>({
       setAmount:async({value,currency}:{value:number;currency:string})=>{if(value!==4000||currency!=='KRW')throw new Error('금액누락');calls.push('setAmount');save()},
       renderPaymentMethods:async({selector}:{selector:string})=>{document.querySelector(selector)!.textContent='SDK 인터페이스 대역 — 실제 SDK/PG 아님';calls.push('renderPaymentMethods');save();return{destroy:async()=>undefined}},
       renderAgreement:async()=>{calls.push('renderAgreement');save();return{destroy:async()=>undefined}},
@@ -321,15 +222,16 @@ test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이
     })})as never})
     void provider.authenticate({orderNumber:'OS-sdk',pgOrderId:'pg-sdk',amount:4000})
   })
-  await expect(page.getByRole('dialog',{name:'결제 수단 선택'})).toBeVisible();expect(approvals).toBe(0);await page.getByRole('button',{name:'선택한 수단으로 인증',exact:true}).click()
-  await expect(page.getByText('결제 결과를 확인하고 있어요',{exact:true})).toBeVisible();expect(approvals).toBe(1);expect(page.url()).not.toContain('paymentKey')
-  expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('SDK_INTERFACE_DOUBLE:calls')??'[]'))).toEqual(['setAmount','renderPaymentMethods','renderAgreement','requestPayment']);expect(referrers.every(x=>!x.includes('paymentKey'))).toBe(true)
-  status='PAID'
-  await page.getByRole('button',{name:'주문 상태 다시 확인'}).click()
-  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
-  await page.reload()
-  await expect(page.getByText('주문이 완료되었어요',{exact:true})).toBeVisible()
-  expect(approvals).toBe(1)
+  await expect(page.getByRole('dialog', { name: '결제 수단 선택' })).toBeVisible(); expect(sent('POST', '/approval')).toHaveLength(0)
+  await page.getByRole('button', { name: '선택한 수단으로 인증', exact: true }).click()
+  await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/approval').map(call => call.body)).toEqual([{ paymentKey: 'SDK_INTERFACE_DOUBLE_ONLY', pgOrderId: 'pg-sdk' }])
+  expect(page.url()).not.toContain('paymentKey'); expect(referrers.every(x => !x.includes('paymentKey'))).toBe(true)
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('SDK_INTERFACE_DOUBLE:calls') ?? '[]'))).toEqual(['setAmount', 'renderPaymentMethods', 'renderAgreement', 'requestPayment'])
+  core.orders[0].status = 'PAID'
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
+  await page.reload(); await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
+  expect(sent('POST', '/approval')).toHaveLength(1)
 })
 
 test('기본 앱 위젯 설정(ANONYMOUS 고객키)으로 provider가 SDK를 열고 위젯 공개키가 아니면 SDK를 부르지 않는다',async({page})=>{

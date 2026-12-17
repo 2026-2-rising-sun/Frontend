@@ -1,4 +1,4 @@
-import type { OrderSheetsPort } from './orderSheets'
+import type { OrdersPort } from './orders'
 import type { ProductCreateInput, ProductCreateResult } from './productRegistration'
 import type { RefundsPort } from './refunds'
 import type { CouponsPort, SellerCouponsPort } from './coupons'
@@ -9,7 +9,7 @@ import type { CouponDropsPort } from './couponDrops'
 import type { ExhibitionsPort } from './exhibitions'
 import type { BannersPort } from './banners'
 import type { ExperimentsPort } from './experiments'
-import type { SellerLive, SkuOption, SellerProduct, SellerProductListParams, LiveInput, LiveDetail, LiveStatus, LiveSummary, Order, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
+import type { SellerLive, SkuOption, SellerProduct, SellerProductListParams, LiveInput, LiveDetail, LiveStatus, LiveSummary, PageParams, Paged, Product, ProductBasicInput, ProductListParams, SaleAction, SaleInfoInput } from './types'
 export interface ChatMessage { messageId: string; broadcastId: number; displayName: string; content: string; createdAt: string }
 export interface LikeTotal { broadcastId: number; total: number; version: number }
 export interface ViewerTotal { broadcastId: number; total: number; measuredAt: string; expiresAfterSeconds: number }
@@ -39,10 +39,6 @@ export interface LivesPort {
   viewerCount(id: string): Promise<ViewerTotal>
   heartbeatViewer(id: string, viewerId: string): Promise<ViewerTotal>
   eventsUrl(id: string): string
-}
-export interface OrdersPort {
-  checkout(id: string, quantity: number, couponId?: string): Promise<{ productId?: number; productName?: string; available?: number; skuId?: number; unitPrice: number; totalAmount: number; orderable: boolean; reason: string | null; discountAmount?: number; payableAmount?: number; couponId?: string | null }>
-  list(params?: PageParams): Promise<Paged<Order>>
 }
 export interface CartPort {
   list(): Promise<CartItem[]>
@@ -74,7 +70,6 @@ export interface SellerLivesPort {
   end(id: string): Promise<SellerLive>
 }
 export interface Api {
-  orderSheets: OrderSheetsPort
   auth: AuthPort
   promotions: PromotionsPort
   refunds: RefundsPort

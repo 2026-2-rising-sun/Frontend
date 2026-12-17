@@ -10,7 +10,7 @@ npm run test
 npm run build
 ```
 
-로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문서 승인·조회와 기존 주문·환불 API를 사용합니다.
+로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문·환불 API를 사용합니다.
 
 Vite, `local:kind`, `local:frontend`, 기본 Playwright 설정은 같은 방송 값을 읽습니다. 개발 모드 우선순위는 쉘 환경변수 → `.env.development.local` → `.env.development` → `.env.local` → `.env`입니다. 값이 정확히 `true`일 때 켜지며, 미설정 개발 모드는 꺼집니다. 값을 바꾼 뒤에는 실행 중인 Vite를 종료하고 다시 실행합니다. 배포 빌드는 Vite의 production 환경 파일을 읽고, 미설정일 때 켜집니다.
 
@@ -34,9 +34,13 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 상품 상세는 `skus`에서 고른 옵션과 맞는 SKU를 찾아 SKU ID·상품 버전·수량을 주문서로 넘깁니다. 버전과 SKU가 없는 이전 Core 상품은 구매할 수 없습니다. 최종 금액·판매 가능 여부는 서버가 주문 생성 시 다시 검증합니다.
 
-## 새 주문서와 인증 후 승인
+## 주문서와 결제
 
-새 단건/Cart 주문은 `/v1/order-sheets`를 사용합니다. 결제 준비·창 열기는 PENDING을 유지하고 실제 인증 결과 뒤에만 승인 요청을 보냅니다. 서버가 준 PENDING/PROCESSING 기한을 각각 표시하며 202·UNKNOWN·응답 유실은 같은 주문/요청키로 조회·복구합니다. 늦은 승인 환불 요청과 환불 완료를 구별하며, 옛 결제 방식(결제 묶음·단건 주문) 화면과 API는 제거했습니다(#110, #118). 주문 목록(/orders/lookup)·주문서 상세(/order-sheets/{n})·환불 상세(/payment-groups/{n}/refunds/{id})만 유지합니다.
+상품 상세와 장바구니는 `/checkout`, `/checkout/cart`로 들어와 `POST /v1/orders`로 주문(DRAFT)을 만들고 `/order-sheets/{주문번호}`로 옮깁니다. 응답을 받지 못하면 같은 `X-Idempotency-Key`로 다시 보내고, 주문을 받으면 키를 지웁니다. 수량과 품목별 쿠폰은 `PUT /v1/orders/{번호}/items`로 바꿉니다. 결제 대기 중에 바꾸면 주문번호가 새로 나오므로 주소를 바꾸고 이전 번호의 인증 결과를 지웁니다.
+
+결제하기는 화면 금액을 보내고 응답의 `paymentWindow`로 결제창을 엽니다(null이면 열지 않습니다). 결제창에서 돌아오면 저장한 pgOrderId·금액과 대조한 뒤 승인을 요청합니다. 결제 확인 중(PROCESSING)이면 최대 5분 동안 주문을 다시 조회합니다. 만료된 주문은 새 키로 새 주문을 만듭니다.
+
+주문 내역(`/orders/lookup`)은 결제 전 주문에 '이어서 결제', 결제한 주문에는 환불할 수 있는 품목마다 '환불 신청'을 보여 줍니다. 환불은 주문 상세에서 품목과 수량으로 신청하고, 환불 상세(`/payment-groups/{번호}/refunds/{id}`)는 환불 목록에서 찾아 보여 줍니다.
 
 공식 Toss SDK2.10.0의 위젯 provider와 리다이렉트 콜백을 연결했습니다. 결제 인증 방식은 환경 변수로 정합니다(#108).
 
@@ -47,7 +51,7 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 공개키가 있으면 대역보다 위젯이 우선합니다. 둘 다 없으면 주문서에서 인증을 시작하지 않고 "결제 인증 연결 준비 중"을 표시합니다. 형식이 맞지 않는 공개키(`test_ck_` 등)는 인증을 시작할 때 "위젯 공개키와 고객키 설정을 확인해 주세요."로 거부합니다. 실제 토스 테스트 결제(위젯 → 테스트 카드 → PAID)는 아직 실행하지 않았습니다. 계약기준·상태·환경·검증 결과와 한계는 [새 주문서 검증](tests/order-sheet-verification.md)을 참조하세요.
 
-결제창은 `checkouts` 응답의 `pgProvider`로 고릅니다(#111). `TOSS`는 위 토스 위젯(또는 개발용 인증 대역), `MOCK_2`(토스 장애 때 Payment가 고르는 2차 가짜 PG)는 앱 안의 "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면을 엽니다. 확인 화면에서 결제하면 `mock2-<uuid>` 결제 키와 결제창의 pgOrderId·금액으로 토스와 같은 `/order-sheets/{번호}/payment-return` 콜백을 거쳐 승인합니다. 개발용 인증 대역이 켜져 있어도 MOCK_2는 이 확인 화면을 씁니다. 확인 화면은 실제 청구 없이 승인되므로 개발 모드(`npm run dev`)나 `VITE_ENABLE_MOCK2_PG=true`로 빌드했을 때만 들어갑니다. 그 밖의 빌드(운영 `npm run build`)에는 확인 화면 코드가 번들에 없고, 결제창이 MOCK_2면 "결제 인증 설정이 준비되지 않았어요."로 결제를 시작하지 않습니다. `pgProvider`가 null이거나 모르는 값이면 결제를 시작하지 않고 "결제사를 확인하지 못했어요. 다시 시도해 주세요."를 보여 줍니다.
+결제창은 결제하기(`/v1/orders/{번호}/checkout`) 응답의 `pgProvider`로 고릅니다(#111). `TOSS`는 위 토스 위젯(또는 개발용 인증 대역), `MOCK_2`(토스 장애 때 Payment가 고르는 2차 가짜 PG)는 앱 안의 "테스트 결제사(MOCK_2) — 실제 결제 아님" 확인 화면을 엽니다. 확인 화면에서 결제하면 `mock2-<uuid>` 결제 키와 결제창의 pgOrderId·금액으로 토스와 같은 `/order-sheets/{번호}/payment-return` 콜백을 거쳐 승인합니다. 개발용 인증 대역이 켜져 있어도 MOCK_2는 이 확인 화면을 씁니다. 확인 화면은 실제 청구 없이 승인되므로 개발 모드(`npm run dev`)나 `VITE_ENABLE_MOCK2_PG=true`로 빌드했을 때만 들어갑니다. 그 밖의 빌드(운영 `npm run build`)에는 확인 화면 코드가 번들에 없고, 결제창이 MOCK_2면 "결제 인증 설정이 준비되지 않았어요."로 결제를 시작하지 않습니다. `pgProvider`가 모르는 값이면 결제를 시작하지 않고 "결제사를 확인하지 못했어요. 다시 시도해 주세요."를 보여 줍니다.
 
 ### Live 없는 쇼핑 검증
 

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const product = { productId: 1, name: '쿠폰 상품', description: '상품 설명', price: 10000, available: 5, salesStatus: 'ON_SALE', mainImageUrl: null }
 const coupon = { couponId: 'coupon-a', name: '상품 할인 쿠폰', fixedDiscount: 3000, startsAt: '2020-01-01T00:00:00Z', endsAt: '2030-12-01T00:00:00Z', expiresAt: '2030-12-31T00:00:00Z', soldOut: false }
-const memberCoupon = (status = 'AVAILABLE', couponId = 'coupon-a') => ({ id: `mine-${couponId}`, couponId, name: '상품 할인 쿠폰', fixedDiscount: 3000, status, claimedAt: '2026-01-01T00:00:00Z', expiresAt: coupon.expiresAt })
+const memberCoupon = (status = 'AVAILABLE', couponId = 'coupon-a') => ({ id: `mine-${couponId}`, couponId, name: '상품 할인 쿠폰', fixedDiscount: 3000, status, claimedAt: '2026-01-01T00:00:00Z', skuIds: [101], expiresAt: coupon.expiresAt })
 async function fixture(page: Page, options: { status?: string; soldOut?: boolean; noCoupons?: boolean; mineFailure?: boolean; productFailure?: boolean; secondPage?: boolean; claimFailure?: boolean; holdClaim?: Promise<void> } = {}) {
   let claims = 0
   let failed = !!options.mineFailure

@@ -57,7 +57,7 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
       return failCart ? route.fulfill({ status: 409, json: { code: 'OUT_OF_STOCK', message: '재고가 부족해요.' } }) : json(request.postDataJSON())
     }
     if (path.endsWith('/cart/items')) return json({ items: [] })
-    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 201, json: coupon }) }
+    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), skuIds: [101], expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 201, json: coupon }) }
     if (path.endsWith('/restock-alerts')) { restocks.push(request.postDataJSON()); return route.fulfill({ status: 204 }) }
     return route.fulfill({ status: 404 })
   })

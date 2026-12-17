@@ -1,7 +1,4 @@
 .list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.whenEmpty { display: none; }
-.list:empty { display: none; }
-.list:empty + .whenEmpty { display: block; }
 
 /* 카드 박스 대신 주문 사이를 구분선으로 나눈다. */
 .group { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6) 0; border-top: 1px solid var(--border-default); }
@@ -12,6 +9,3 @@
 .detail { flex: none; color: var(--text-secondary); font: 500 14px/20px var(--font-sans); }
 .detail::after { content: ' ›'; }
 .detail:hover { color: var(--text-brand); }
-
-.fallback { display: flex; flex-direction: column; gap: var(--space-3); }
-.status { font: 700 16px/24px var(--font-sans); }

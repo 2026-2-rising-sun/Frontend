@@ -1,4 +1,4 @@
-import type { PaymentAuthentication } from '../../domain/orderSheets'
+import type { PaymentAuthentication } from '../../domain/orders'
 import { beginWidgetReturn } from './widgetReturn'
 import styles from './TossWidgetDialog.module.css'
 /** 2차 PG MOCK_2(가짜 PG, SDK 없음)의 결제창. 결제를 누르면 토스 위젯과 같은 payment-return 콜백으로 이동해 Core 승인을 거친다. */
