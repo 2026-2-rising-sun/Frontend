@@ -146,32 +146,17 @@ export interface LiveDetail extends LiveSummary {
 
 /** 관리 기능은 SELLER 역할만 이용한다. */
 
-/** 관리용 상품 상태. DRAFT = 기본정보만 등록되고 판매 설정(가격·재고)이 아직 없는 상태. */
-export type SellerProductStatus = 'DRAFT' | 'UNKNOWN' | ProductStatus
-export type SellerProductStatusFilter = 'ALL' | Exclude<SellerProductStatus, 'UNKNOWN'>
-
+/** 판매자가 관리하는 상품. READY 면 Core 에 등록하는 중이라 아직 주문할 수 없고 가격·재고도 바꿀 수 없다. */
 export interface SellerProduct {
   id: string
+  /** 이름·설명·사진이 바뀔 때마다 오른다. 수정·삭제할 때 화면이 본 값을 함께 보낸다. */
+  version: number
   name: string
   description: string
   imageUrl: string | null
-  /** 대표 이미지가 등록되었는지. 이미지가 없으면 판매를 시작할 수 없다. */
-  hasImage: boolean
-  /** 판매 설정 전(DRAFT)에는 null */
-  price: number | null
-  stock: number | null
-  /** 결제 대기 주문이 예약한 수량. 판매 가능 재고와 별도다. */
-  reservedStock?: number
-  status: SellerProductStatus
-  /** 기본정보 수정 충돌 감지용. 수정할 때 화면이 본 version 을 함께 보낸다. */
-  version: number
-  /** 본인 상품 확인 후 주문서 조회 또는 판매 설정 응답으로 확인한 ID. */
-  salesId: string | null
-}
-
-export interface SellerProductListParams extends PageParams {
-  status?: SellerProductStatusFilter
-  query?: string
+  status: ProductStatus
+  /** available 은 표시용 재고다. 주문과 재고 변경이 1분 남짓 늦게 보일 수 있다. */
+  skus: (ProductSku & { available: number })[]
 }
 
 export interface ProductBasicInput {
@@ -180,16 +165,6 @@ export interface ProductBasicInput {
   /** 대표 이미지 파일(선택). 화면에서 형식·용량을 확인한 뒤 전달한다. */
   image?: File | null
 }
-
-export interface SaleInfoInput {
-  /** 양의 정수, 원 단위 */
-  price: number
-  /** 0 이상 정수 (최초 재고) */
-  stock: number
-}
-
-/** START_SALE: 판매 준비 → 판매 중 / HIDE: 비공개로 전환 / RESUME: 비공개 → 판매 중(재고 없으면 품절) */
-export type SaleAction = 'START_SALE' | 'HIDE' | 'RESUME'
 
 export interface LiveInput {
   hostName?: string

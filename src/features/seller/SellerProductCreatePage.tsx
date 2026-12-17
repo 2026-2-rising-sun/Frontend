@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
-import { Alert, Button, ButtonLink, ImageUpload, Input, Textarea } from '../../components/ui'
+import { Alert, Button, ButtonLink, Checkbox, ImageUpload, Input, Textarea } from '../../components/ui'
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from '../../domain/constraints'
 import { ApiError } from '../../domain/errors'
 import {
-  INITIAL_SKU_MAX, OPTION_LABEL_MAX, normalizeProductRegistration, parseProductCreateResult,
+  INITIAL_SKU_MAX, OPTION_TYPES, OPTION_VALUE_MAX, normalizeProductRegistration, parseProductCreateResult,
   restoreProductRegistration, validateProductRegistration, type ProductCreateResult,
 } from '../../domain/productRegistration'
+import { optionText } from '../../domain/orders'
+import { optionTypeLabel } from '../../domain/types'
 import { formatPrice } from '../../lib/format'
 import { useSession } from '../auth/useSession'
 import { SellerSection } from './components/SellerSection'
@@ -15,7 +17,10 @@ import { createProductRegistrationAttempt, UnresolvedProductRegistrationError } 
 import { useAction } from './useAction'
 import styles from './seller.module.css'
 
-const blankSku = () => ({ id: crypto.randomUUID(), optionLabel: '', price: '', stock: '' })
+/** 고르는 자리에서는 '옵션 종류'와 헷갈리지 않게 OTHER 를 기타라고 쓴다. */
+const typeLabel = (type: string) => type === 'OTHER' ? '기타' : optionTypeLabel(type)
+/** values 는 옵션 종류별 입력값이다. 고르지 않은 종류의 값은 보내지 않는다. */
+const blankSku = () => ({ id: crypto.randomUUID(), values: {} as Record<string, string>, price: '', stock: '' })
 
 export function SellerProductCreatePage() {
   const session = useSession()
@@ -38,7 +43,8 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
   })
   const [name, setName] = useState(initial.payload?.name ?? '')
   const [description, setDescription] = useState(initial.payload?.description ?? '')
-  const [skus, setSkus] = useState(() => initial.payload?.skus.map(sku => ({ id: crypto.randomUUID(), optionLabel: sku.optionLabel ?? '', price: String(sku.price), stock: String(sku.initialStock) })) ?? [blankSku()])
+  const [skus, setSkus] = useState(() => initial.payload?.skus.map(sku => ({ id: crypto.randomUUID(), values: Object.fromEntries(sku.options.map(option => [option.type, option.value])), price: String(sku.price), stock: String(sku.initialStock) })) ?? [blankSku()])
+  const [types, setTypes] = useState<string[]>(initial.payload?.skus[0].options.map(option => option.type) ?? [])
   const [image, setImage] = useState<File | null>(null)
   const [result, setResult] = useState<ProductCreateResult | null>(initial.result)
   const [locked, setLocked] = useState(!!initial.snapshot && !initial.result)
@@ -48,13 +54,16 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
   const { busy, error, run, clearError } = useAction()
   const disabled = locked || busy !== null
 
-  const updateSku = (id: string, field: 'optionLabel' | 'price' | 'stock', value: string) => {
+  const updateSku = (id: string, field: 'price' | 'stock', value: string) => {
     setSkus(rows => rows.map(row => row.id === id ? { ...row, [field]: value } : row))
+  }
+  const updateOption = (id: string, type: string, value: string) => {
+    setSkus(rows => rows.map(row => row.id === id ? { ...row, values: { ...row.values, [type]: value } } : row))
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const payload = normalizeProductRegistration({ name, description, skus: skus.map(sku => ({
-      optionLabel: sku.optionLabel, price: sku.price.trim() ? Number(sku.price) : NaN,
+      options: types.map(type => ({ type, value: sku.values[type] ?? '' })), price: sku.price.trim() ? Number(sku.price) : NaN,
       initialStock: sku.stock.trim() ? Number(sku.stock) : NaN,
     })) })
     const problem = validateProductRegistration(payload, image)
@@ -91,7 +100,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
     try {
       const snapshot = initial.attempt?.snapshot()
       if (snapshot) initial.attempt!.finish(snapshot.key)
-      setName(''); setDescription(''); setSkus([blankSku()]); setImage(null)
+      setName(''); setDescription(''); setSkus([blankSku()]); setTypes([]); setImage(null)
       setResult(null); setLocked(false); setPendingFilename(undefined); setValidation(null); setStorageWarning(null); clearError()
     } catch { setStorageWarning('복구 기록을 정리하지 못했어요. 브라우저 저장소를 확인해 주세요.') }
   }
@@ -104,24 +113,21 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
     </div>
     {initial.error ? <Alert type="danger" title="등록 복구 기록을 확인해 주세요">{initial.error} 브라우저 저장소를 사용할 수 있는지 확인해 주세요. 이전 요청이 있다면 상품 목록에서 결과를 먼저 확인해 주세요.</Alert>
       : result ? <SellerSection title="등록 결과">
-        <Alert type="success" title="상품을 판매 허용 상태로 등록했어요">상품 ID {result.productId} · 이미지 ID {result.mainImageId}</Alert>
+        <Alert type="success" title="상품을 등록했어요">상품 ID {result.productId}{result.status === 'READY' && ' · 판매를 준비하고 있어요. 잠시 뒤 자동으로 판매가 시작돼요.'}</Alert>
         {storageWarning && <Alert type="warning" title="등록 결과 보관 안내">{storageWarning}</Alert>}
         <h2 className="t-h4">{name}</h2>
         <p className={styles.hint}>등록 시점의 결과예요. 이후 가격·재고 변경은 이 기록에 반영되지 않아요.</p>
         <ul className={styles.skuResults} aria-label="등록된 판매 옵션">
           {result.skus.map(sku => <li key={sku.skuId} className={styles.skuResult}>
-            <strong>{sku.optionLabel || '기본 옵션'}</strong>
+            <strong>{optionText(sku.options) || '기본 옵션'}</strong>
             <span>SKU ID {sku.skuId}</span>
-            <span>{formatPrice(sku.price)} · 초기 재고 {sku.available}개</span>
+            <span>{formatPrice(sku.price)} · 재고 {sku.available}개</span>
             <span>{sku.available === 0 ? '품절' : '재고 있음'}</span>
           </li>)}
         </ul>
-        <Alert type="info" title="상품 조회 안내">{result.skus.length > 1
-          ? '여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요. 판매자 목록·상세도 조회가 제한돼요. 이 등록 결과에서 옵션별 내용을 확인해 주세요.'
-          : '상품 조회에 반영되기까지 시간이 걸릴 수 있어요. 조회되지 않아도 등록은 완료됐으니 다시 등록하지 마세요.'}</Alert>
         <div className={styles.actions}>
           <ButtonLink to="/seller/products" variant="secondary">상품 목록</ButtonLink>
-          {result.skus.length === 1 && <ButtonLink to={`/seller/products/${encodeURIComponent(result.productId)}`} variant="secondary">기본정보 확인</ButtonLink>}
+          <ButtonLink to={`/seller/products/${encodeURIComponent(result.productId)}`} variant="secondary">상품 관리</ButtonLink>
           <Button onClick={startNew}>다른 상품 등록</Button>
         </div>
       </SellerSection> : <form onSubmit={submit} noValidate className={styles.registrationForm} aria-busy={busy !== null}>
@@ -130,19 +136,22 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
           {validation || (error?.code === 'CONFLICT' ? '같은 요청 키에 다른 내용이 전달됐어요. 이전 이미지와 입력을 확인해 주세요. 새 키로 자동 등록하지 않아요.' : error?.message)}
           {locked && <p>등록 처리 중이거나 응답을 받지 못한 경우에도 같은 내용으로 재시도해 주세요.</p>}
         </Alert>}
-        <SellerSection title="상품정보" description="등록을 완료하면 별도 판매 시작 없이 판매 허용 상태가 돼요.">
+        <SellerSection title="상품정보" description="등록하면 잠시 뒤 자동으로 판매가 시작돼요.">
           <div className={styles.form}>
             <Input label="상품명" value={name} onChange={e => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX} disabled={disabled} required />
             <Textarea label="상품 설명" value={description} onChange={e => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} disabled={disabled} required />
             <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} note="상품정보·가격·재고와 함께 등록해요. 재고가 0인 옵션은 품절로 표시해요." />
           </div>
         </SellerSection>
-        <SellerSection title="판매 옵션" description={`최대 ${INITIAL_SKU_MAX}개까지 등록해요. 여러 옵션은 서로 다른 옵션명이 필요해요.`}>
+        <SellerSection title="판매 옵션" description={`최대 ${INITIAL_SKU_MAX}개까지 등록해요. 옵션이 여러 개면 옵션 종류를 고르고 조합을 서로 다르게 입력해 주세요.`}>
           <div className={styles.form}>
-            {skus.length > 1 && <Alert type="warning" title="여러 옵션 상품의 조회 안내">현재 여러 옵션 상품이 포함되면 판매자 상품 목록·상세 조회가 제한돼요. 등록 후 이 화면에서 결과를 확인할 수 있으며, 같은 탭에서 다시 열어도 보관된 결과를 볼 수 있어요.</Alert>}
+            <fieldset className={styles.optionTypes} disabled={disabled}>
+              <legend>옵션 종류</legend>
+              {OPTION_TYPES.map(type => <Checkbox key={type} label={typeLabel(type)} checked={types.includes(type)} onChange={e => setTypes(OPTION_TYPES.filter(t => t === type ? e.target.checked : types.includes(t)))} />)}
+            </fieldset>
             {skus.map((sku, index) => <fieldset key={sku.id} className={styles.skuFields} disabled={disabled}>
               <legend>판매 옵션 {index + 1}</legend>
-              <Input label={`옵션명 ${index + 1}`} value={sku.optionLabel} onChange={e => updateSku(sku.id, 'optionLabel', e.target.value)} maxLength={OPTION_LABEL_MAX} placeholder="예: 검정 / M" helper={skus.length === 1 ? '단일 옵션은 비워도 돼요.' : undefined} />
+              {types.map(type => <Input key={type} label={`${typeLabel(type)} ${index + 1}`} value={sku.values[type] ?? ''} onChange={e => updateOption(sku.id, type, e.target.value)} maxLength={OPTION_VALUE_MAX} required />)}
               <div className={`${styles.formRow} ${styles.formRow2}`}>
                 <Input label={`판매 가격 ${index + 1}(원)`} inputMode="numeric" value={sku.price} onChange={e => updateSku(sku.id, 'price', e.target.value)} required />
                 <Input label={`초기 재고 ${index + 1}(개)`} inputMode="numeric" value={sku.stock} onChange={e => updateSku(sku.id, 'stock', e.target.value)} required />
@@ -155,7 +164,6 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
         <div className={styles.actions}>
           <Button type="submit" disabled={busy !== null}>{busy ? '등록 중…' : locked ? '같은 요청으로 재시도' : '상품 등록'}</Button>
         </div>
-        <p className={styles.hint}>여러 옵션 상품의 고객 조회·구매는 아직 지원하지 않아요. 등록 후 각 옵션의 결과를 확인해 주세요.</p>
       </form>}
   </>
 }

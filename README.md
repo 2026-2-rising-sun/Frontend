@@ -14,7 +14,7 @@ npm run build
 
 Vite, `local:kind`, `local:frontend`, 기본 Playwright 설정은 같은 방송 값을 읽습니다. 개발 모드 우선순위는 쉘 환경변수 → `.env.development.local` → `.env.development` → `.env.local` → `.env`입니다. 값이 정확히 `true`일 때 켜지며, 미설정 개발 모드는 꺼집니다. 값을 바꾼 뒤에는 실행 중인 Vite를 종료하고 다시 실행합니다. 배포 빌드는 Vite의 production 환경 파일을 읽고, 미설정일 때 켜집니다.
 
-공개 상품 목록·상세·purchase-check·상품 쿠폰은 `/api/catalog/v1/...`, 판매자 상품·이미지·판매·주문·장바구니·쿠폰 발급/관리·결제·환불은 `/api/commercecore/v1/...`로 요청합니다. 판매자 등록 직후에는 Core 원본을 조회하고, 공개 화면은 Catalog 사본 반영 후 노출됩니다. 이미지 URL은 Core가 제공한 값을 그대로 표시하며, 결제 완료는 Core 주문/묶음 상태로 판단합니다.
+상품 목록·상세·상품 쿠폰과 판매자 상품 관리(등록·수정·삭제·가격·재고)는 `/api/catalog/v1/...`, 주문·장바구니·쿠폰 발급/관리·결제·환불은 `/api/commercecore/v1/...`로 요청합니다. 등록한 상품은 판매 준비(READY)가 끝나면 공개 화면에 나옵니다. 판매자용 상품 한 건 조회 API가 없어 수정 화면은 본인 상품 목록에서 상품을 찾습니다. 이미지 URL은 서버가 준 값을 그대로 표시하며, 결제 완료는 Core 주문/묶음 상태로 판단합니다.
 
 개발 프록시는 `/api/<service>`를 제거하여 서비스의 `/v1/...`로 전달합니다. Infra/실제 Ingress 라우팅은 별도 반영이 필요하며 이 저장소의 변경만으로 배포 경로가 바뀌지는 않습니다. Vercel은 API reverse proxy 또는 `VITE_API_BASE_URL`의 실제 서버 연결 설정이 추가로 필요합니다.
 

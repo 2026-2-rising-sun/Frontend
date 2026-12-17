@@ -7,7 +7,7 @@ const running = new Map<string, Promise<string>>()
 
 /**
  * 주문을 만들고 주문번호를 돌려준다. 응답을 받지 못하면 다음 시도도 같은 키로 보내 주문이 중복되지 않게 하고,
- * 주문을 받으면 키를 지워 다음 주문은 새 키를 쓴다. 같은 화면이 두 번 실행돼도 요청은 하나다.
+ * 주문을 받으면 키를 지워 다음 주문은 새 키를 쓴다. 같은 품목이어도 slot(주문 경로)이 다르면 키가 다르다. 같은 화면이 두 번 실행돼도 요청은 하나다.
  */
 export function startOrder(api: Api, member: string, slot: string, build: () => NewOrder | Promise<NewOrder>): Promise<string> {
   const key = `${member}:${slot}`
@@ -15,7 +15,7 @@ export function startOrder(api: Api, member: string, slot: string, build: () => 
   if (current) return current
   const task = (async () => {
     const input = await build()
-    const identity = requestIdentity(member, 'create-order', input)
+    const identity = requestIdentity(member, `create-order:${slot}`, input)
     const order = await api.orders.create(input, identity.key)
     identity.clear()
     return order.orderNumber

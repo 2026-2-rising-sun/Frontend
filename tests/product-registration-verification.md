@@ -1,5 +1,7 @@
 # 상품 통합 등록 구현·검증
 
+> 이전 Core 등록 API 기준의 기록이다. 지금은 Catalog의 `POST /v1/seller/products/registrations`를 쓰고 옵션은 `options: [{type, value}]`로 보낸다. 같은 키로 다시 보내면 내용을 비교하지 않고 이미 등록한 상품을 돌려준다.
+
 ## 기준 계약
 
 Backend [PR #374](https://github.com/2026-2-rising-sun/Backend/pull/374)는 2026-11-19 병합됐으며 #372는 종료됐다. 병합 커밋 `3537340c4686fec3b962da8ed02d368829d639af`의 `contracts/api/commercecore-service.yaml`을 기준으로 구현했다.
