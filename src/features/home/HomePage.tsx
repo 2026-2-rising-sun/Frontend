@@ -1,3 +1,4 @@
+import { exhibitionsEnabled } from '../../app/exhibitionsEnabled'
 import { liveEnabled } from '../../app/liveEnabled'
 import { useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
@@ -18,7 +19,7 @@ import { ExclusiveAds } from './ExclusiveAds'
 import { ExclusiveLives } from './ExclusiveLives'
 import { HeroCarousel, type HeroSlide } from './HeroCarousel'
 import { HomePicks } from './HomePicks'
-import { HourlyRanking } from './HourlyRanking'
+import { HomeRanking } from './HomeRanking'
 import { PromoSlide } from './PromoSlide'
 import { TrendingViews } from './TrendingViews'
 import styles from './HomePage.module.css'
@@ -30,13 +31,13 @@ const STATUS_OPTIONS: { value: ProductStatusFilter; label: string }[] = [
   { value: 'SOLD_OUT', label: '품절' },
 ]
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: 'LATEST', label: '최신 등록순' },
+  { value: 'LATEST', label: '신상품순' },
   { value: 'PRICE_ASC', label: '낮은 가격순' },
   { value: 'PRICE_DESC', label: '높은 가격순' },
 ]
 
 /**
- * 메인. 배너, 요즘 주목 받는 상품, 브랜드 띠 배너, "라이브 예고", "Today's Brand"(기획전), 시간별 판매 인기, 브랜드 띠 배너, "조회 급상승, 인기템" 순서로 보여 준다.
+ * 메인. 배너, 요즘 주목 받는 상품, 브랜드 띠 배너, "라이브 예고", "Today's Brand"(기획전), 많이 본 상품, 브랜드 띠 배너, "조회 급상승, 인기템" 순서로 보여 준다.
  * 헤더 검색어(?q=)가 있으면 그 자리에 검색 결과 목록을 보여 준다.
  */
 export function HomePage() {
@@ -51,8 +52,8 @@ export function HomePage() {
       {liveEnabled && <HomePicks />}
       {brandBanners('HOME_BRAND_TOP')}
       {liveEnabled && <ExclusiveLives />}
-      <ExclusiveAds />
-      <HourlyRanking />
+      {exhibitionsEnabled && <ExclusiveAds />}
+      <HomeRanking />
       {brandBanners('HOME_BRAND_BOTTOM')}
       <TrendingViews />
     </>}
@@ -62,15 +63,17 @@ export function HomePage() {
 /**
  * 홈 배너(카탈로그). 조회가 실패하면 배너 자리만 비우고 나머지 홈은 그대로 둔다.
  * promoSlides 는 메인 배너 뒤에 붙는 기획전 슬라이드이고, 조회 중이면 undefined 다.
- * Live 가 꺼져 있으면 /today 화면이 없으므로 그곳으로 가는 배너는 뺀다.
+ * Live 나 기획전이 꺼져 있으면 그 화면이 없으므로 그곳으로 가는 배너는 뺀다.
  */
-/** /today, /today/, /today?x=1 모두 오늘의 라이브 화면이다. */
-const isTodayPath = (url: string) => url.split(/[?#]/)[0].replace(/\/+$/, '') === '/today'
+const isClosedPath = (url: string) => {
+  const path = url.split(/[?#]/)[0].replace(/\/+$/, '')
+  return (!liveEnabled && path === '/today') || (!exhibitionsEnabled && /^\/exhibitions(\/|$)/.test(path))
+}
 
 function useHomeBanners() {
   const api = useApi()
   const result = useAsync(() => api.banners.current(), [api])
-  const items = (result.data ?? []).filter(banner => liveEnabled || !isTodayPath(banner.linkUrl))
+  const items = (result.data ?? []).filter(banner => !isClosedPath(banner.linkUrl))
   const inSlot = (slot: BannerSlot): Banner[] => items.filter(banner => banner.slot === slot)
   const promoSlides: HeroSlide[] | undefined = !result.data && !result.error ? undefined
     : inSlot('HOME_HERO').map((banner, i) => ({ key: `banner-${banner.bannerId}`, node: <PromoSlide banner={banner} position={i + 1} /> }))
@@ -92,8 +95,7 @@ function SearchResults({ query }: { query: string }) {
 
   return <section id="products" className={styles.section} aria-labelledby="product-heading">
     <div className={styles.head}>
-      <h1 id="product-heading" className="t-h2">'{query}' 상품 검색</h1>
-      <ButtonLink to="/" variant="secondary" size="S">홈으로</ButtonLink>
+      <h1 id="product-heading" className="t-h1">'{query}' 검색 결과</h1>
     </div>
     <div className={styles.tools}>
       <div className={styles.chips} role="group" aria-label="판매 상태">
@@ -101,8 +103,8 @@ function SearchResults({ query }: { query: string }) {
       </div>
       <Select aria-label="정렬 기준" value={sort} options={SORT_OPTIONS} onChange={v => setParam('sort', v, 'LATEST')} />
     </div>
-    <PagedView infinite state={products} skeleton={<ProductGridSkeleton />} emptyTitle="조건에 맞는 상품이 없어요" emptyMessage="검색어나 판매 상태를 변경해 보세요.">
-      {items => <ProductGrid products={items} variant="random" />}
+    <PagedView infinite state={products} skeleton={<ProductGridSkeleton />} emptyTitle="조건에 맞는 상품이 없어요" emptyMessage="다른 검색어로 찾아보세요.">
+      {items => <ProductGrid products={items} />}
     </PagedView>
   </section>
 }

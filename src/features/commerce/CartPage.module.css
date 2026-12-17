@@ -1,35 +1,36 @@
-.card {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-}
+.layout { display: flex; flex-direction: column; gap: var(--space-5); }
+.list { min-width: 0; border-top: 1px solid var(--text-primary); }
+.listHead { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-default); }
 
-.summary {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
+/* 모바일: 체크·사진·이름·삭제 한 줄, 그 아래 수량과 금액 */
+.row { display: grid; grid-template-columns: 20px 72px minmax(0, 1fr) 32px; align-items: start; gap: var(--space-3); padding: var(--space-4) 0; border-bottom: 1px solid var(--border-default); }
+.thumb { border-radius: var(--radius-sm); }
+.text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.name { font: 400 14px/20px var(--font-sans); }
+.meta { color: var(--text-secondary); font: 400 13px/18px var(--font-sans); }
+.reason { color: var(--danger-text); font: 400 13px/18px var(--font-sans); }
+.remove { display: inline-flex; align-items: center; justify-content: center; grid-area: 1 / 4; width: 32px; height: 32px; margin-top: -6px; padding: 0; border: 0; background: none; color: var(--text-tertiary); cursor: pointer; }
+.remove:hover { color: var(--text-primary); }
+.remove:disabled { color: var(--text-disabled); cursor: not-allowed; }
+.quantity { grid-column: 1 / 4; grid-row: 2; padding-left: 32px; }
+.amount { grid-column: 3 / 5; grid-row: 2; align-self: center; font: 700 16px/24px var(--font-sans); text-align: right; white-space: nowrap; }
 
-.details { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+/* 모바일에서는 합계와 주문 버튼이 화면 아래에 붙는다. */
+.summary { position: sticky; bottom: 0; z-index: 10; display: grid; gap: var(--space-3); margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-default); background: var(--bg-surface); }
+.amounts { display: grid; gap: var(--space-3); margin: 0; }
+.amounts > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font: 400 14px/22px var(--font-sans); }
+.amounts dt { color: var(--text-secondary); }
+.amounts dd { margin: 0; }
+.detail { display: none !important; }
+.total dd { font: 700 20px/28px var(--font-sans); }
 
 @media (min-width: 768px) {
-  .card { padding: var(--space-6); }
-  .summary { grid-template-columns: 96px minmax(0, 1fr); }
+  .row { grid-template-columns: 20px 88px minmax(0, 1fr) auto 110px 32px; align-items: center; gap: var(--space-4); }
+  .quantity, .amount, .remove { grid-area: auto; margin: 0; padding: 0; }
 }
-
-.total {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
+@media (min-width: 1024px) {
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--space-8); }
+  .summary { top: calc(var(--header-height) + var(--space-5)); bottom: auto; gap: var(--space-5); margin: 0; padding: var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+  .detail { display: flex !important; }
+  .total { padding-top: var(--space-4); border-top: 1px solid var(--border-default); }
 }
-.total small { flex-basis: 100%; color: var(--text-secondary); }

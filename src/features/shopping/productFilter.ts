@@ -4,9 +4,7 @@ import type { ProductSort } from '../../domain/types'
 export interface ProductFilter { sort: ProductSort; freeShipping: boolean; minPrice?: number; maxPrice?: number }
 
 export const SORT_OPTIONS: { value: ProductSort; label: string; description?: string }[] = [
-  { value: 'RANKING', label: '랭킹순', description: '상품의 판매량, 리뷰 수, 등록일 등을 반영해 일정 시간마다 순위가 업데이트됩니다.' },
-  { value: 'SALES', label: '누적 판매량순' },
-  { value: 'REVIEWS', label: '리뷰 많은순' },
+  { value: 'RANKING', label: '랭킹순', description: '최근 7일 동안 많이 본 순서' },
   { value: 'LATEST', label: '신상품순' },
   { value: 'PRICE_ASC', label: '낮은 가격순' },
   { value: 'PRICE_DESC', label: '높은 가격순' },

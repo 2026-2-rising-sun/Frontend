@@ -2,8 +2,10 @@ import { liveEnabled } from '../../app/liveEnabled'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
-import { Alert, Button } from '../../components/ui'
+import { PageContainer } from '../../components/PageContainer'
+import { Alert, Button, ButtonLink, ResultState } from '../../components/ui'
 import { notificationTarget, type Notification } from '../../domain/notifications'
+import { formatFullDateTime } from '../../lib/format'
 import { useSession } from '../auth/useSession'
 import styles from './notifications.module.css'
 
@@ -53,22 +55,29 @@ export function NotificationsPage() {
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '전체 읽음 처리에 실패했어요.') }
     finally { if (run === generation.current) { readBusy.current = false; setReading(false) } }
   }
-  if (!session) return <div className={styles.page}><h1 className="t-h1">알림함</h1><Link to="/login" state={{ from: '/notifications' }}>로그인하고 알림 확인하기</Link></div>
-  return <main className={styles.page}>
-    <Link to="/notifications/subscriptions">내 알림 신청 관리</Link>
-    <div className={styles.row}><h1 className="t-h1">알림함</h1><Button variant="secondary" size="S" disabled={loading || reading} onClick={() => void load(null)}>새로고침</Button><Button size="S" disabled={loading || reading} onClick={() => void markAllRead()}>{reading ? '처리 중…' : '전체 읽음'}</Button></div>
-    {notice && <p role="status">{notice}</p>}
+  if (!session) return <PageContainer><h1 className="t-h1">알림함</h1><Link to="/login" state={{ from: '/notifications' }}>로그인하고 알림 확인하기</Link></PageContainer>
+  return <PageContainer>
+    <div className={styles.head}>
+      <h1 className="t-h1">알림함</h1>
+      <div className={styles.row}>
+        <Link to="/notifications/subscriptions" className={styles.link}>알림 신청 관리</Link>
+        <Button variant="secondary" size="S" disabled={loading || reading} onClick={() => void load(null)}>새로고침</Button>
+        <Button variant="secondary" size="S" disabled={loading || reading} onClick={() => void markAllRead()}>{reading ? '처리 중…' : '전체 읽음'}</Button>
+      </div>
+    </div>
+    {notice && <p className={styles.meta} role="status">{notice}</p>}
     {error && <Alert type="danger" title={error}><Button variant="secondary" size="S" disabled={loading || reading} onClick={() => void load(null)}>다시 시도</Button></Alert>}
-    {loading && <p role="status">알림을 불러오는 중이에요.</p>}
-    {!loading && !error && !items.length && <div className={styles.card}><h2 className="t-h4">아직 받은 알림이 없어요</h2>{liveEnabled ? <><p>관심 있는 방송과 품절 상품의 알림을 신청해 보세요.</p><Link to="/lives">방송 둘러보기</Link></> : <Link to="/">상품 둘러보기</Link>}</div>}
-    <ul className={styles.list}>{items.map(item => {
+    {loading && <p className={styles.meta} role="status">알림을 불러오는 중이에요.</p>}
+    {!loading && !error && !items.length && <ResultState type="empty" title="아직 받은 알림이 없어요" action={<ButtonLink to={liveEnabled ? '/lives' : '/'}>{liveEnabled ? '방송 둘러보기' : '쇼핑하러 가기'}</ButtonLink>} />}
+    {items.length > 0 && <ul className={styles.list}>{items.map(item => {
       const target = item.linkType === 'BROADCAST' && !liveEnabled ? null : notificationTarget(item)
-      return <li key={item.id} className={`${styles.card} ${!item.readAt ? styles.unread : ''}`}>
-        <div className={styles.row}><strong>{item.title}</strong>{!item.readAt && <span className={styles.meta}>새 알림</span>}</div>
-        <p>{item.body}</p><time className={styles.meta} dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString('ko-KR')}</time>
-        <div className={styles.row}>{target && <Link to={target}>자세히 보기</Link>}</div>
-      </li>
-    })}</ul>
-    {hasNext && <Button variant="secondary" disabled={loading || reading} onClick={() => void load(cursor)}>알림 더 보기</Button>}
-  </main>
+      const content = <>
+        <p className={styles.title}>{!item.readAt && <span className={styles.dot}><span className="sr-only">새 알림</span></span>}<span>{item.title}</span></p>
+        <p>{item.body}</p>
+        <time className={styles.meta} dateTime={item.occurredAt}>{formatFullDateTime(item.occurredAt)}</time>
+      </>
+      return <li key={item.id}>{target ? <Link to={target} className={styles.item}>{content}</Link> : <div className={styles.item}>{content}</div>}</li>
+    })}</ul>}
+    {hasNext && <div className={styles.more}><Button variant="secondary" disabled={loading || reading} onClick={() => void load(cursor)}>알림 더 보기</Button></div>}
+  </PageContainer>
 }

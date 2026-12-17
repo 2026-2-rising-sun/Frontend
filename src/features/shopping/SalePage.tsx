@@ -2,47 +2,33 @@ import { useSearchParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { PagedView } from '../../components/PagedView'
 import { PageContainer } from '../../components/PageContainer'
-import { Chip } from '../../components/ui'
+import { ButtonLink, Chip } from '../../components/ui'
 import type { ProductSort } from '../../domain/types'
 import { usePaged } from '../../hooks/usePaged'
-import { ProductCard } from './components/ProductCard'
-import { ProductGridSkeleton } from './components/ProductGrid'
+import { ProductGrid, ProductGridSkeleton } from './components/ProductGrid'
 import { fetchSalePage } from './saleProducts'
-import styles from './SalePage.module.css'
+import styles from './CategoryPage.module.css'
 
-type SaleSort = ProductSort | 'POPULAR' | 'SALES'
-/** 인기순과 판매수량순은 집계 API가 생기면 enabled 를 켠다. */
-const SORTS: { value: SaleSort; label: string; enabled: boolean }[] = [
-  { value: 'POPULAR', label: '인기순', enabled: false },
-  { value: 'LATEST', label: '최근등록순', enabled: true },
-  { value: 'SALES', label: '판매수량순', enabled: false },
-  { value: 'PRICE_ASC', label: '낮은 가격순', enabled: true },
-  { value: 'PRICE_DESC', label: '높은 가격순', enabled: true },
+const SORTS: { value: ProductSort; label: string }[] = [
+  { value: 'LATEST', label: '신상품순' },
+  { value: 'PRICE_ASC', label: '낮은 가격순' },
+  { value: 'PRICE_DESC', label: '높은 가격순' },
 ]
 
-/** 세일: 지금 쿠폰 할인을 받을 수 있는 판매 중 상품. 정렬은 서버가 지원하는 기준만 켠다. */
+/** 세일: 지금 쿠폰 할인을 받을 수 있는 판매 중 상품 */
 export function SalePage() {
   const api = useApi()
   const [params, setParams] = useSearchParams()
-  const sort = (SORTS.find(s => s.enabled && s.value === params.get('sort'))?.value ?? 'LATEST') as ProductSort
+  const sort = SORTS.find(s => s.value === params.get('sort'))?.value ?? 'LATEST'
   const sale = usePaged((page, cursor) => fetchSalePage(api, sort, page, cursor), [api, sort])
 
   return <PageContainer>
-    <div className={styles.head}>
-      <h1 className="t-h1">세일</h1>
-      <p className={styles.caption}>지금 쿠폰 할인을 받을 수 있는 상품이에요.</p>
+    <h1 className="t-h1">쿠폰 할인 상품</h1>
+    <div className={styles.tabs} role="group" aria-label="정렬 기준">
+      {SORTS.map(item => <Chip key={item.value} selected={item.value === sort} onClick={() => setParams(item.value === 'LATEST' ? {} : { sort: item.value })}>{item.label}</Chip>)}
     </div>
-    <div className={styles.sorts} role="group" aria-label="정렬 기준">
-      {SORTS.map(item => <Chip key={item.value} selected={item.value === sort} disabled={!item.enabled} onClick={() => setParams(item.value === 'LATEST' ? {} : { sort: item.value })}>
-        {item.label}{!item.enabled && <span className={styles.soon}> 준비 중</span>}
-      </Chip>)}
-    </div>
-    <PagedView infinite state={sale} skeleton={<ProductGridSkeleton />} emptyTitle="지금 세일 중인 상품이 없어요" emptyMessage="쿠폰 행사가 열리면 이곳에 모아 보여드려요.">
-      {items => <ul className={styles.grid}>
-        {items.map(({ product, discount }) => <li key={product.id} className={styles.item}>
-          <ProductCard product={product} variant="deal" couponDiscount={discount} />
-        </li>)}
-      </ul>}
+    <PagedView infinite state={sale} skeleton={<ProductGridSkeleton />} emptyTitle="지금 할인 중인 상품이 없어요" emptyAction={<ButtonLink variant="secondary" to="/ranking">랭킹 보기</ButtonLink>}>
+      {items => <ProductGrid products={items.map(item => item.product)} discountOf={product => items.find(item => item.product.id === product.id)?.discount} />}
     </PagedView>
   </PageContainer>
 }

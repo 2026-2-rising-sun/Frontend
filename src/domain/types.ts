@@ -83,8 +83,8 @@ export const categoryLabel = (value: ProductCategory | null | undefined) => PROD
 const CONTRACT_CATEGORIES: readonly string[] = ['FASHION', 'BEAUTY', 'FOOD', 'LIVING', 'DIGITAL', 'KIDS', 'ETC']
 export const isProductCategory = (value: string | null | undefined): value is ProductCategory => CONTRACT_CATEGORIES.includes(value ?? '')
 
-/** 상품 정렬. LATEST, PRICE_ASC, PRICE_DESC 만 계약에 있고 RANKING(기본), SALES, REVIEWS 는 아직 화면 확인용이다. */
-export type ProductSort = 'RANKING' | 'SALES' | 'REVIEWS' | 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC'
+/** 상품 정렬. RANKING 은 최근 7일 상세 조회수가 많은 순서다. */
+export type ProductSort = 'RANKING' | 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC'
 export type ProductStatusFilter = 'ALL' | 'SELLING' | 'SOLD_OUT'
 
 /** 목록 조회는 일정 개수씩(페이지 단위) 가져온다. page 는 0부터 시작. */

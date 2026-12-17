@@ -7,8 +7,8 @@ const products = [
   { productId: 3, name: '수량 미제공 상품', mainImageUrl: null, price: 25000, salesStatus: 'ON_SALE' },
   { productId: 4, name: '판매 중 예약 소진 상품', mainImageUrl: null, price: 32000, salesStatus: 'ON_SALE', available: 0 },
 ]
-/** 메인 "OO시 기준 판매 인기" 칸 */
-const RANKING = /^오늘 \d+시 기준 판매 인기$/
+/** 메인 "많이 본 상품" 칸 */
+const RANKING = '많이 본 상품'
 const lives = [
   { id: 11, title: '오늘의 라이브', status: 'LIVE', scheduledAt: '2026-10-26T09:00:00Z', playbackUrl: null },
   { id: 12, title: '다음 라이브', status: 'PREPARING', scheduledAt: '2026-10-27T09:00:00Z', playbackUrl: null },
@@ -38,7 +38,7 @@ async function fixture(page: Page, options: { currentContract?: boolean; catalog
 }
 
 for (const width of [1440, 390]) {
-  test(`${width}px 메인 판매 인기 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, { tag: '@live' }, async ({ page }, testInfo) => {
+  test(`${width}px 메인 많이 본 상품 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, { tag: '@live' }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 })
     const api = await fixture(page)
     await page.goto('/')
@@ -46,9 +46,9 @@ for (const width of [1440, 390]) {
     {
       const selling = section.getByRole('link', { name: /데일리 텀블러/ })
       await expect(selling.getByText('18,000원', { exact: true })).toBeVisible()
-      await expect(selling.getByText('쿠폰 혜택', { exact: true })).toBeVisible()
+      await expect(selling.getByText('쿠폰', { exact: true })).toBeVisible()
       const soldOut = section.getByRole('link', { name: /품절 머그컵/ })
-      await expect(soldOut.getByText('품절', { exact: true })).toHaveCount(2)
+      await expect(soldOut.getByText('품절', { exact: true })).toHaveCount(1)
       const unknown = section.getByRole('link', { name: /수량 미제공 상품/ })
       await expect(unknown.getByText('품절', { exact: true })).toHaveCount(0)
       // 예약분 소진과 Commerce 판매 상태는 서로 다른 계약이다.
@@ -76,18 +76,18 @@ test('수량이 누락된 응답에서도 판매 상태를 유지하고 재고�
   {
     const section = page.getByRole('region', { name: RANKING })
     await expect(section.getByText(/재고/)).toHaveCount(0)
-    await expect(section.getByRole('link', { name: /품절 머그컵/ }).getByText('품절', { exact: true })).toHaveCount(2)
+    await expect(section.getByRole('link', { name: /품절 머그컵/ }).getByText('품절', { exact: true })).toHaveCount(1)
   }
 })
 
-test('판매 인기 조회 실패를 품절·재고 0으로 대체하지 않고 재조회한다', { tag: '@live' }, async ({ page }) => {
+test('많이 본 상품 조회 실패를 품절·재고 0으로 대체하지 않고 재조회한다', { tag: '@live' }, async ({ page }) => {
   const api = await fixture(page, { catalogFailure: true, linkedFailure: true })
   await page.goto('/')
   const catalog = page.getByRole('region', { name: RANKING })
-  await expect(catalog.getByText('판매 인기 상품을 불러오지 못했어요.', { exact: true })).toBeVisible()
+  await expect(catalog.getByText('상품을 불러오지 못했어요.', { exact: true })).toBeVisible()
   await expect(catalog.getByText('품절', { exact: true })).toHaveCount(0)
   api.recover()
-  await catalog.getByRole('button', { name: '순위 다시 조회', exact: true }).click()
+  await catalog.getByRole('button', { name: '다시 시도', exact: true }).click()
   await expect(catalog.getByRole('link', { name: /데일리 텀블러/ }).getByText('18,000원', { exact: true })).toBeVisible()
 })
 

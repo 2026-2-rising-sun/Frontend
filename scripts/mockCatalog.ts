@@ -158,8 +158,6 @@ const reviews = (product: MockProduct) => Object.values(product.satisfaction).re
 const rankScore = (product: MockProduct, now: number) => Math.log10(product.salesCount + 1) * 3 + Math.log10(reviews(product) + 1) * 2 - (now - Date.parse(product.createdAt)) / DAY_MS / 10
 const SORTS = {
   RANKING: (a: MockProduct, b: MockProduct) => rankScore(b, Date.now()) - rankScore(a, Date.now()),
-  SALES: (a: MockProduct, b: MockProduct) => b.salesCount - a.salesCount,
-  REVIEWS: (a: MockProduct, b: MockProduct) => reviews(b) - reviews(a),
   LATEST: (a: MockProduct, b: MockProduct) => b.createdAt.localeCompare(a.createdAt),
   PRICE_ASC: (a: MockProduct, b: MockProduct) => a.price - b.price,
   PRICE_DESC: (a: MockProduct, b: MockProduct) => b.price - a.price,

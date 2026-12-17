@@ -22,8 +22,8 @@ test('장바구니 주문은 응답을 잃어도 같은 키로 한 번만 만들
   await login(page)
   await page.goto('/cart')
   await page.getByLabel('상품 3 선택').uncheck()
-  await page.getByRole('link', { name: '선택 상품 주문', exact: true }).click()
-  await expect(page.getByText('주문서를 만들지 못했어요', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '2개 주문하기', exact: true }).click()
+  await expect(page.getByText(/서버 응답을 확인하지 못했어요/)).toBeVisible()
   expect(sent('POST', '/v1/orders')).toHaveLength(1)
   loseCreate = false
   await page.reload()
@@ -36,7 +36,7 @@ test('장바구니 주문은 응답을 잃어도 같은 키로 한 번만 만들
   await expect(page.getByLabel('연락처')).toHaveCount(0)
 
   await page.getByLabel(agree).check()
-  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
   await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
   expect(sent('POST', '/checkout')[0].body).toEqual({ amount: 30000 })
   expect(sent('POST', '/approval')[0].body).toEqual({ paymentKey: 'test-key', pgOrderId: 'pg-PG-1' })
@@ -67,10 +67,10 @@ test('결제 전 수량 변경은 같은 주문번호를, 결제 대기 중 변�
   Object.assign(core.orders[0], { status: 'PENDING', expiresAt: soon() })
   await page.evaluate(() => sessionStorage.setItem('sheet:buyer:PG-A:approval', JSON.stringify({ paymentKey: 'old', pgOrderId: 'old', amount: 1 })))
   await page.reload()
-  await expect(page.getByText(/결제 가능 시간/)).toBeVisible()
+  await expect(page.getByText(/안에 결제해 주세요/)).toBeVisible()
   await first.getByRole('button', { name: '수량 늘리기' }).click()
   await expect(page).toHaveURL(/PG-1-new$/)
-  await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
+  await expect(page.getByText(/안에 결제해 주세요/)).toHaveCount(0)
   await expect(page.getByText('39,000원', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => sessionStorage.getItem('sheet:buyer:PG-A:approval'))).toBeNull()
   // 새 번호로 옮긴 뒤 없어진 이전 번호를 다시 조회하지 않는다.
@@ -97,14 +97,14 @@ test('결제 대기 주문을 바꾼 응답을 잃어 이전 번호가 없어지
   failure = 'unavailable'
   await more.click()
   await expect(page.getByText(/서버 응답을 확인하지 못했어요/)).toBeVisible()
-  await expect(page.getByRole('button', { name: '결제하기', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /원 결제하기$/ })).toBeVisible()
 
   failure = 'lost'
   await expect(more).toBeEnabled()
   await more.click()
   await expect(page.getByText('주문을 찾을 수 없습니다.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '결제하기', exact: true })).toHaveCount(0)
-  await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /원 결제하기$/ })).toHaveCount(0)
+  await expect(page.getByText(/안에 결제해 주세요/)).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('link', { name: '장바구니', exact: true })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: '주문 내역', exact: true })).toBeVisible()
   expect(await page.evaluate(() => sessionStorage.getItem('sheet:buyer:PG-A:approval'))).toBeNull()
@@ -117,12 +117,12 @@ test('결제 금액이 바뀌었으면 결제창을 열지 않고 바뀐 금액�
   await login(page); await page.goto('/order-sheets/PG-A')
   await page.getByLabel(agree).check()
   core.orders[0].items[0].unitPrice = 12000
-  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
   await expect(page.getByText('결제 금액이 변경되었습니다. 바뀐 금액을 확인해 주세요.')).toBeVisible()
   await expect(page.getByLabel(agree)).not.toBeChecked()
   expect(windows).toBe(0)
   await page.getByLabel(agree).check()
-  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
   await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
   expect(sent('POST', '/checkout').map(call => call.body)).toEqual([{ amount: 10000 }, { amount: 12000 }])
 })
@@ -135,7 +135,7 @@ test('결제하기 응답에 결제창이 없으면 열지 않고 주문 상태�
     core.orders[0].status = 'PROCESSING'; await ok(route, { status: 'PROCESSING', paymentWindow: null }); return true
   } })
   await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
-  await page.getByRole('button', { name: '결제하기', exact: true }).click()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
   await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
   expect(windows).toBe(0)
 })
@@ -148,10 +148,10 @@ test('승인이 거절되면 사유를 보여 주고 새 결제창으로 다시 
     declines--; await ok(route, { status: 'PENDING', declineMessage: '한도를 초과했습니다.' }); return true
   } })
   await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
-  const pay = page.getByRole('button', { name: '결제하기', exact: true })
+  const pay = page.getByRole('button', { name: /원 결제하기$/ })
   await pay.click()
   await expect(page.getByText('한도를 초과했습니다.')).toBeVisible()
-  await expect(page.getByRole('button', { name: '같은 인증 결과로 승인 다시 확인' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '결제 결과 다시 확인' })).toHaveCount(0)
   await pay.click()
   await expect(page.getByText('주문이 완료되었어요', { exact: true })).toBeVisible()
   expect(sent('POST', '/checkout')).toHaveLength(2); expect(sent('POST', '/approval')).toHaveLength(2)
@@ -162,8 +162,8 @@ for (const outcome of ['cancelled', 'failed', 'expired'] as const) {
     const { core, sent } = await fakeCore(page, { orders: [order('PG-A')] })
     await fakeAuthentication(page, () => { if (outcome !== 'expired') return outcome; core.orders[0].status = 'EXPIRED'; return 'authenticated' })
     await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
-    await page.getByRole('button', { name: '결제하기', exact: true }).click()
-    const message = { cancelled: '결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.', failed: '결제 인증에 실패했어요. 승인 요청은 보내지 않았어요.', expired: '주문 기한이 지났어요' }[outcome]
+    await page.getByRole('button', { name: /원 결제하기$/ }).click()
+    const message = { cancelled: '결제를 취소했어요.', failed: '결제 인증에 실패했어요. 승인 요청은 보내지 않았어요.', expired: '주문 기한이 지났어요' }[outcome]
     await expect(page.getByText(message, { exact: true })).toBeVisible()
     expect(sent('POST', '/approval')).toHaveLength(0)
   })
@@ -172,9 +172,9 @@ for (const outcome of ['cancelled', 'failed', 'expired'] as const) {
 test('결제를 확인하지 못하고 만료된 주문은 환불됐다고 단정하지 않고, 새 키로 새 주문을 만든다', async ({ page }) => {
   const { sent } = await fakeCore(page, { orders: [order('PG-A', { status: 'EXPIRED', paymentUnconfirmed: true })] })
   await login(page); await page.goto('/order-sheets/PG-A')
-  await expect(page.getByText('결제된 금액이 있으면 환불됩니다.')).toBeVisible()
+  await expect(page.getByText('결제된 금액이 있으면 환불해 드려요.')).toBeVisible()
   await expect(page.getByText(/환불했어요|환불이 완료/)).toHaveCount(0)
-  await page.getByRole('button', { name: '같은 상품으로 다시 주문하기' }).click()
+  await page.getByRole('button', { name: '다시 주문하기' }).click()
   await expect(page).toHaveURL(/\/order-sheets\/PG-1$/)
   expect(sent('POST', '/v1/orders')).toHaveLength(1)
   expect(sent('POST', '/v1/orders')[0].key).toBeTruthy()
@@ -188,11 +188,11 @@ test('결제 확인 중이면 최대 5분 동안 다시 조회하고 멈춘다',
   await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
   const gets = () => sent('GET', '/orders/PG-A').length
   for (let minute = 0; minute < 4; minute++) for (let step = 0; step < 30; step++) { const before = gets(); await page.clock.runFor(2000); await expect.poll(gets).toBeGreaterThan(before) }
-  await expect(page.getByText(/자동 조회를 멈췄어요/)).toHaveCount(0)
+  await expect(page.getByText(/결제 결과 확인이 늦어지고 있어요/)).toHaveCount(0)
   for (let step = 0; step < 35; step++) { await page.clock.runFor(2000); await page.waitForTimeout(20) }
-  await expect(page.getByText(/자동 조회를 멈췄어요/)).toBeVisible()
+  await expect(page.getByText(/결제 결과 확인이 늦어지고 있어요/)).toBeVisible()
   const stopped = gets(); await page.clock.runFor(20000); expect(gets()).toBe(stopped)
-  await page.getByRole('button', { name: '주문 상태 다시 확인' }).click()
+  await page.getByRole('button', { name: '다시 확인' }).click()
   await expect.poll(gets).toBeGreaterThan(stopped)
 })
 
@@ -245,7 +245,7 @@ test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이
     if (!call.path.endsWith('/approval')) return false
     core.orders[0].status = 'PROCESSING'; await ok(route, { status: 'PROCESSING', declineMessage: null }); return true
   } })
-  await login(page); await page.goto('/order-sheets/OS-sdk'); await expect(page.getByText(/결제 가능 시간/)).toBeVisible()
+  await login(page); await page.goto('/order-sheets/OS-sdk'); await expect(page.getByText(/안에 결제해 주세요/)).toBeVisible()
   await page.evaluate(async()=>{
     const {tossWidgetAuthentication}=await import('/src/features/commerce/tossWidgetAuthentication.ts')
     const calls:string[]=[];const save=()=>sessionStorage.setItem('SDK_INTERFACE_DOUBLE:calls',JSON.stringify(calls))
@@ -258,7 +258,7 @@ test('실 위젯 provider의 SDK 인터페이스 대역에서 렌더→리다이
     void provider.authenticate({orderNumber:'OS-sdk',pgOrderId:'pg-sdk',amount:4000})
   })
   await expect(page.getByRole('dialog', { name: '결제 수단 선택' })).toBeVisible(); expect(sent('POST', '/approval')).toHaveLength(0)
-  await page.getByRole('button', { name: '선택한 수단으로 인증', exact: true }).click()
+  await page.getByRole('button', { name: '결제하기', exact: true }).click()
   await expect(page.getByText('결제 결과를 확인하고 있어요', { exact: true })).toBeVisible()
   expect(sent('POST', '/approval').map(call => call.body)).toEqual([{ paymentKey: 'SDK_INTERFACE_DOUBLE_ONLY', pgOrderId: 'pg-sdk' }])
   expect(page.url()).not.toContain('paymentKey'); expect(referrers.every(x => !x.includes('paymentKey'))).toBe(true)
@@ -300,5 +300,5 @@ test('위젯 실패 URL에 orderId가 없어도 주문으로 복원하며 승인
   })
   await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
   const url=await page.evaluate(async()=>{const {beginWidgetReturn}=await import('/src/features/commerce/widgetReturn.ts');return beginWidgetReturn({memberId:'widget-fail-member',orderNumber:'OS-fail',pgOrderId:'pg-fail',amount:4000},window.location.origin).failUrl})
-  await page.goto(url+'&code=PAY_PROCESS_CANCELED');await expect(page.getByText('결제 인증을 취소했어요. 승인 요청은 보내지 않았어요.')).toBeVisible();expect(page.url()).not.toContain('state=');expect(mutations).toBe(0)
+  await page.goto(url+'&code=PAY_PROCESS_CANCELED');await expect(page.getByText('결제를 취소했어요.')).toBeVisible();expect(page.url()).not.toContain('state=');expect(mutations).toBe(0)
 })

@@ -86,6 +86,6 @@ export function selectAuthentication(
   if (!isPgProvider(pgProvider)) return { error: '결제사를 확인하지 못했어요. 다시 시도해 주세요.' }
   if (paymentWindow.amount !== amount) return { error: '결제 금액이 달라졌어요. 금액을 확인하고 다시 결제해 주세요.' }
   const authentication = authentications?.[pgProvider]
-  if (!authentication) return { error: '결제 인증 설정이 준비되지 않았어요. 주문 기한 안에 다시 확인해 주세요.' }
+  if (!authentication) return { error: '지금은 결제할 수 없어요. 잠시 뒤 다시 시도해 주세요.' }
   return { authentication, pgProvider }
 }

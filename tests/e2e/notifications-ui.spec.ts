@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/(live|catalog)\/v1\/(broadcasts|products)\/\d+$/, route => route.fulfill({ status: 404 }))
+  await page.route('**/api/commercecore/v1/cart/items', route => route.fulfill({ json: { items: [] } }))
 })
 
 for (const succeeds of [true, false]) {
@@ -82,7 +83,7 @@ test('내 신청 목록을 다시 접속해도 유지하고 해제 실패는 목
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '내 알림 신청 방송 시작·재입고 알림 관리', exact: true }).click()
+  await page.getByRole('link', { name: '내 알림 신청', exact: true }).click()
   const broadcasts = page.getByRole('region', { name: '방송 시작 신청 목록' })
   await expect(broadcasts.getByText('방송 #42', { exact: true })).toBeVisible()
   await page.reload()
@@ -126,15 +127,15 @@ test('상세 신청 상태 조회 실패를 재시도하고 신청·새로고침
   await page.goto('/lives/42')
   const region = page.getByRole('region', { name: '방송 시작 알림', exact: true })
   await expect(region.getByText('상태 조회 지연', { exact: true })).toBeVisible()
-  await expect(region.getByRole('button', { name: '알림 신청', exact: true })).toHaveCount(0)
+  await expect(region.getByRole('button', { name: '방송 시작 알림 신청', exact: true })).toBeDisabled()
   stateFails = false
-  await region.getByRole('button', { name: '상태 새로고침', exact: true }).click()
-  await region.getByRole('button', { name: '알림 신청', exact: true }).click()
-  await expect(region.getByText('알림을 신청한 상태예요.', { exact: true })).toBeVisible()
+  await region.getByRole('button', { name: '다시 시도', exact: true }).click()
+  await region.getByRole('button', { name: '방송 시작 알림 신청', exact: true }).click()
+  await expect(region.getByText('방송 시작 알림 신청 완료', { exact: true })).toBeVisible()
   await page.reload()
-  await expect(region.getByRole('button', { name: '알림 해제', exact: true })).toBeEnabled()
-  await region.getByRole('button', { name: '알림 해제', exact: true }).click()
-  await expect(region.getByText('알림을 신청하지 않았어요.', { exact: true })).toBeVisible()
+  await expect(region.getByRole('button', { name: '해제', exact: true })).toBeEnabled()
+  await region.getByRole('button', { name: '해제', exact: true }).click()
+  await expect(region.getByRole('button', { name: '방송 시작 알림 신청', exact: true })).toBeEnabled()
 })
 
 async function namesFixture(page: import('@playwright/test').Page) {
@@ -172,20 +173,19 @@ async function loginNames(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page).toHaveURL(/\/notifications\/subscriptions$/)
 }
-test('알림 신청 이름·번호, 추가 조회와 삭제 대상 해제, 이름 재조회 복구를 유지한다', async ({ page }) => {
+test('알림 신청 이름, 추가 조회와 삭제 대상 해제, 이름 재조회 복구를 유지한다', async ({ page }) => {
   const state = await namesFixture(page)
   await loginNames(page)
-  await expect(page.getByText('가을 라이브', { exact: true })).toBeVisible()
-  await expect(page.getByText('방송 #42', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '가을 라이브', exact: true })).toHaveAttribute('href', '/lives/42')
   const product = page.getByRole('listitem').filter({ hasText: '상품 #7' })
-  await expect(product.getByText('이름을 확인하지 못했어요.', { exact: true })).toBeVisible()
+  await expect(product.getByText('이름을 불러오지 못했어요.')).toBeVisible()
   state.productFailed = false
-  await product.getByRole('button', { name: '이름 다시 확인' }).click()
+  await product.getByRole('button', { name: '다시 시도' }).click()
   await expect(page.getByText('가을 니트', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '신청 더 보기', exact: true }).click()
   const deleted = page.getByRole('listitem').filter({ hasText: '방송 #43' })
-  await expect(deleted.getByText('삭제되었거나 공개되지 않은 대상이에요.', { exact: true })).toBeVisible()
-  await expect(deleted.getByRole('link', { name: '상세 보기' })).toHaveCount(0)
+  await expect(deleted.getByText('지금은 볼 수 없어요.', { exact: true })).toBeVisible()
+  await expect(deleted.getByRole('link')).toHaveCount(0)
   await deleted.getByRole('button', { name: '알림 해제' }).click()
   await expect(deleted).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })

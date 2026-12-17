@@ -30,10 +30,10 @@ export function captureWidgetReturn() {
     if (!raw) return
     const intent: WidgetIntent = JSON.parse(raw)
     if (intent.orderNumber !== decodeURIComponent(match[1]) || intent.state !== state) return
-    let result: WidgetReturn = { outcome: 'failure', message: '인증 결과와 저장한 결제창이 일치하지 않아요. 주문 상태를 확인해 주세요.' }
+    let result: WidgetReturn = { outcome: 'failure', message: '결제 정보를 확인하지 못했어요. 주문 상태를 확인해 주세요.' }
     const unique = ['state', 'outcome', 'paymentKey', 'orderId', 'amount'].every(key => url.searchParams.getAll(key).length <= 1)
     if (unique && url.searchParams.get('outcome') === 'failure') {
-      result = { outcome: 'failure', message: url.searchParams.get('code') === 'PAY_PROCESS_CANCELED' ? '결제 인증을 취소했어요. 승인 요청은 보내지 않았어요.' : '결제 인증에 실패했어요. 승인 요청은 보내지 않았어요.' }
+      result = { outcome: 'failure', message: url.searchParams.get('code') === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요.' : '결제하지 못했어요. 다시 시도해 주세요.' }
     } else if (unique && url.searchParams.get('outcome') === 'success') {
       const amount = Number(url.searchParams.get('amount')); const paymentKey = url.searchParams.get('paymentKey') ?? ''; const pgOrderId = url.searchParams.get('orderId') ?? ''
       if (/^[0-9]+$/.test(url.searchParams.get('amount') ?? '') && Number.isSafeInteger(amount) && amount > 0 && amount === intent.amount && pgOrderId === intent.pgOrderId && paymentKey.length > 0 && paymentKey.length <= 200) result = { outcome: 'success', payment: { paymentKey, pgOrderId, amount } }
@@ -46,7 +46,7 @@ export function captureWidgetReturn() {
 }
 export function readWidgetReturn(member: string, number: string): WidgetReturn | null {
   try {
-    if (invalid.has(number) || sessionStorage.getItem(invalidKey(number))) return { outcome: 'failure', message: '인증 복구 정보를 확인할 수 없어요. 주문 상태를 확인해 주세요.' }
+    if (invalid.has(number) || sessionStorage.getItem(invalidKey(number))) return { outcome: 'failure', message: '결제 정보를 확인하지 못했어요. 주문 상태를 확인해 주세요.' }
     return JSON.parse(sessionStorage.getItem(returnKey(member, number)) ?? 'null')
   } catch { return null }
 }

@@ -1,12 +1,12 @@
 /* 제목 줄 오른쪽 정렬 버튼 */
-.sortButton { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) 0; border: 0; background: none; color: var(--text-secondary); font: 500 15px/22px var(--font-sans); cursor: pointer; }
+.sortButton { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) 0; border: 0; background: none; color: var(--text-secondary); font: 400 14px/20px var(--font-sans); cursor: pointer; }
 .sortButton:hover { color: var(--text-primary); }
 
 /* 무료배송, 가격 칩 */
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 40px; padding: 0 var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-full); background: var(--bg-surface); color: var(--text-primary); font: 500 15px/22px var(--font-sans); cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font: 400 14px/20px var(--font-sans); cursor: pointer; }
 .chip:hover { border-color: var(--text-secondary); }
-.chip[aria-pressed="true"] { border-color: var(--text-primary); background: var(--bg-inverse); color: var(--color-neutral-0); }
+.chip[aria-pressed="true"] { border-color: var(--brand-default); color: var(--brand-default); font-weight: 700; }
 
 /* 공통 창 머리 */
 .dialogHead, .drawerHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }

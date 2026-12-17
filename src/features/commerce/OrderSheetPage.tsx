@@ -19,6 +19,7 @@ import { PaymentAuthenticationContext } from './PaymentAuthenticationContext'
 import { approveAuthenticatedPayment, forgetApproval } from './sheetApproval'
 import { savedApproval, saveApproval } from './sheetRecovery'
 import { startOrder } from './startOrder'
+import styles from './OrderSheetPage.module.css'
 
 const POLL_INTERVAL = 2000
 /** 계약: 결제 확인 중이면 최대 5분 동안 주문을 다시 조회한다. */
@@ -60,6 +61,7 @@ function SheetScope({ number }: { number: string }) {
     if (order.status !== 'PAID') sawUnpaid.current = true
     else if (sawUnpaid.current) {
       sawUnpaid.current = false
+      window.dispatchEvent(new Event('cart-changed'))
       setParams(old => {
         const next = new URLSearchParams(old)
         next.set('completed', '1')
@@ -105,7 +107,7 @@ function SheetScope({ number }: { number: string }) {
     inFlight.current = true; setBusy(true); setError('')
     let moved = false
     try { moved = await action(order, member) === 'moved' }
-    catch (cause) { setError(cause instanceof Error ? cause.message : '요청 결과를 확인하지 못했어요. 주문을 다시 확인해 주세요.') }
+    catch (cause) { setError(cause instanceof Error ? cause.message : '결제 결과를 확인하지 못했어요.') }
     finally { inFlight.current = false; if (!moved) reload() }
   }
 
@@ -140,15 +142,15 @@ function SheetScope({ number }: { number: string }) {
       amount,
       pgProvider: selected.pgProvider,
     })
-    if (!payment) { setError('결제 인증을 취소했어요. 아직 승인 요청은 보내지 않았어요.'); return }
-    if (payment.pgOrderId !== paymentWindow.pgOrderId || payment.amount !== amount || !payment.paymentKey) throw new Error('인증 결과와 주문 금액이 일치하지 않아요.')
+    if (!payment) { setError('결제를 취소했어요.'); return }
+    if (payment.pgOrderId !== paymentWindow.pgOrderId || payment.amount !== amount || !payment.paymentKey) throw new Error('결제 금액이 주문 금액과 달라요. 다시 결제해 주세요.')
     saveApproval(member, number, payment)
     if (mounted.current) await approve(member, payment, signal)
   })
 
   const retryApproval = () => run(async (_, member) => {
     const payment = savedApproval(member, number)
-    if (!payment) throw new Error('저장된 인증 결과가 없어요. 주문 상태를 확인해 주세요.')
+    if (!payment) throw new Error('결제 결과를 확인하지 못했어요.')
     await approve(member, payment)
   })
 
@@ -166,21 +168,22 @@ function SheetScope({ number }: { number: string }) {
   if (order?.status === 'PAID') return <OrderDetail order={order} completed={completed} warning={warning} reload={reload} />
   const editable = order?.status === 'DRAFT' || order?.status === 'PENDING'
   const saved = member && order?.status === 'PENDING' ? savedApproval(member, number) : null
-  return <PageContainer narrow={!!order && !editable}>
-    <h1 className="t-h1">{!order || editable ? '주문서' : '주문 상세'}</h1>
-    {warning && <Alert type="warning" title="요청 결과를 확인해 주세요">{warning}</Alert>}
+  const canRetry = !!order && saved?.amount === order.paymentAmount
+  return <PageContainer>
+    <h1 className="t-h1">{!order || editable ? '주문/결제' : '주문 상세'}</h1>
+    {warning && <Alert type="warning" title={warning} />}
     {!order && !loadError && <Skeleton height={320} radius={14} />}
     {order && editable && <>
       {declined && (
-        <Alert type="warning" title="카드 승인이 거절됐어요. 다시 결제해 주세요.">
-          {declined.message ?? '새 결제창을 열어 다시 인증해 주세요.'}
+        <Alert type="warning" title="결제가 거절됐어요. 다시 결제해 주세요.">
+          {declined.message}
         </Alert>
       )}
       <OrderForm
         order={order}
         busy={busy}
         ready={!!authentications?.TOSS}
-        canRetryApproval={saved?.amount === order.paymentAmount}
+        canRetryApproval={canRetry}
         onChange={changeItems}
         onPay={pay}
         onRetryApproval={retryApproval}
@@ -190,28 +193,30 @@ function SheetScope({ number }: { number: string }) {
     {order && !editable && <>
       <StatusNotice order={order} />
       <OrderReceipt order={order} />
-      {order.status === 'EXPIRED' && <Button disabled={busy} onClick={() => { void reorder() }}>같은 상품으로 다시 주문하기</Button>}
+      {order.status === 'EXPIRED' && <Button disabled={busy} onClick={() => { void reorder() }}>다시 주문하기</Button>}
     </>}
-    {paused && <p>자동 조회를 멈췄어요. 잠시 뒤 주문 상태를 다시 확인해 주세요.</p>}
-    {(!order || warning || paused || isSettling(order)) && (
-      <Button variant="secondary" disabled={busy} onClick={() => { setError(''); reload() }}>주문 상태 다시 확인</Button>
+    {paused && <p>결제 결과 확인이 늦어지고 있어요. 잠시 뒤 다시 확인해 주세요.</p>}
+    <div className={styles.actions}>
+    {(!order || (warning && !canRetry) || paused || isSettling(order)) && (
+      <Button variant="secondary" disabled={busy} onClick={() => { setError(''); reload() }}>다시 확인</Button>
     )}
     {(!order || !editable) && <>
       <ButtonLink variant="secondary" to="/cart">장바구니</ButtonLink>
       <ButtonLink variant="secondary" to="/orders/lookup">주문 내역</ButtonLink>
     </>}
+    </div>
   </PageContainer>
 }
 
 const CLOSED_NOTICE: Partial<Record<OrderStatus, { title: string; message: string }>> = {
   PROCESSING: { title: '결제 결과를 확인하고 있어요', message: '결과가 나오기 전에는 다시 결제하지 마세요.' },
-  EXPIRED: { title: '주문 기한이 지났어요', message: '다시 주문하려면 새로 결제해 주세요.' },
-  CANCELLED: { title: '주문이 취소되었어요', message: '취소된 주문이에요.' },
+  EXPIRED: { title: '주문 기한이 지났어요', message: '' },
+  CANCELLED: { title: '주문이 취소되었어요', message: '' },
 }
 function StatusNotice({ order }: { order: Order }) {
   const notice = CLOSED_NOTICE[order.status]
   if (!notice) return null
   return <Alert type="info" title={notice.title}>
-    {order.paymentUnconfirmed ? '결제 결과를 확인하지 못했어요. 결제된 금액이 있으면 환불됩니다.' : notice.message}
+    {order.paymentUnconfirmed ? '결제 결과를 확인하지 못했어요. 결제된 금액이 있으면 환불해 드려요.' : notice.message}
   </Alert>
 }

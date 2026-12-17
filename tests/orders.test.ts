@@ -117,7 +117,7 @@ test('결제창은 응답의 pgProvider로 고르고, 모르는 PG·다른 금�
   assert.deepEqual(selectAuthentication(paymentWindow, 6000, { TOSS: toss }), { authentication: toss, pgProvider: 'TOSS' })
   assert.match(JSON.stringify(selectAuthentication({ ...paymentWindow, pgProvider: 'KCP' }, 6000, { TOSS: toss })), /결제사를 확인하지 못했어요/)
   assert.match(JSON.stringify(selectAuthentication({ ...paymentWindow, amount: 5000 }, 6000, { TOSS: toss })), /금액이 달라졌어요/)
-  assert.match(JSON.stringify(selectAuthentication({ ...paymentWindow, pgProvider: 'MOCK_2' }, 6000, { TOSS: toss })), /설정이 준비되지 않았어요/)
+  assert.match(JSON.stringify(selectAuthentication({ ...paymentWindow, pgProvider: 'MOCK_2' }, 6000, { TOSS: toss })), /지금은 결제할 수 없어요/)
 })
 
 test('승인이 거절되면 저장한 인증 결과를 지우고 사유를 돌려준다', async () => {

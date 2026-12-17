@@ -8,10 +8,9 @@ import { ApiError } from '../../domain/errors'
 import { orderPath } from '../../domain/orders'
 import { REFUND_STATUS_LABEL } from '../../domain/refunds'
 import { useAsync } from '../../hooks/useAsync'
-import { formatFullDateTime, formatOrderDate, formatPrice } from '../../lib/format'
+import { formatFullDateTime, formatPrice } from '../../lib/format'
 import { useSession } from '../auth/useSession'
 import { ActionRow, OrderItemRow } from '../commerce/components/OrderItem'
-import { OrderNumber } from '../commerce/components/OrderNumber'
 import styles from './refunds.module.css'
 
 export function BuyerRefundDetailPage() {
@@ -36,18 +35,11 @@ function BuyerRefundDetail({ number, refundId }: { number: string; refundId: str
     const timer = setTimeout(reload, 3000)
     return () => clearTimeout(timer)
   }, [pending, state.loading, reload])
-  return <PageContainer narrow>
-    <h1 className="t-h1">환불 상세</h1>
-    {state.error && state.data && <Alert type="warning" title="최신 환불 상태를 확인하지 못했어요">마지막으로 확인한 결과입니다. 다시 조회해 주세요.</Alert>}
+  return <PageContainer>
+    <div><Link to={orderPath(number)} className={styles.detailLink}><span aria-hidden="true">← </span>주문 상세</Link><h1 className="t-h1">환불 상세</h1></div>
+    {state.error && state.data && <Alert type="warning" title="최신 환불 상태를 확인하지 못했어요" />}
     <AsyncView state={state} skeleton={<Skeleton height={240} />}>
       {({ refund, order }) => <article className={styles.detail}>
-        <div className={styles.detailHeader}>
-          <div className={styles.detailMeta}>
-            <p className={styles.detailDate}>{formatOrderDate(refund.requestedAt)} 신청</p>
-            <OrderNumber value={number} />
-          </div>
-          <Link to={orderPath(number)} className={styles.detailLink}>주문 상세</Link>
-        </div>
         <h2 className="t-h3">{REFUND_STATUS_LABEL[refund.status]}</h2>
         {refund.status === 'FAILED' && (
           <Alert type="warning" title="환불이 완료되지 않았어요">주문 상세에서 다시 신청해 주세요.</Alert>
@@ -63,7 +55,7 @@ function BuyerRefundDetail({ number, refundId }: { number: string; refundId: str
             return item && <div key={row.orderItemId} className={styles.detailItem}>
               <OrderItemRow item={item} quantity={row.quantity} amount={row.amount} />
               <ActionRow>
-                <ButtonLink variant="secondary" to={`/products/${encodeURIComponent(item.productId)}`}>재구매</ButtonLink>
+                <ButtonLink size="S" variant="secondary" to={`/products/${encodeURIComponent(item.productId)}`}>재구매</ButtonLink>
               </ActionRow>
             </div>
           })}
@@ -72,6 +64,7 @@ function BuyerRefundDetail({ number, refundId }: { number: string; refundId: str
         <section className={styles.detailBlock} aria-labelledby="refund-info">
           <h3 id="refund-info" className="t-h4">환불 정보</h3>
           <dl className={styles.facts}>
+            <div><dt>주문번호</dt><dd>{number}</dd></div>
             <div><dt>신청 일시</dt><dd>{formatFullDateTime(refund.requestedAt)}</dd></div>
             <div><dt>{refund.status === 'FAILED' ? '처리 일시' : '완료 일시'}</dt><dd>{refund.completedAt ? formatFullDateTime(refund.completedAt) : '처리 중'}</dd></div>
             <div className={styles.factTotal}><dt>환불 금액</dt><dd>{formatPrice(refund.amount)}</dd></div>
@@ -79,6 +72,6 @@ function BuyerRefundDetail({ number, refundId }: { number: string; refundId: str
         </section>
       </article>}
     </AsyncView>
-    <Button variant="secondary" onClick={reload} disabled={state.loading}>상태 새로고침</Button>
+    {(pending || state.error) && <Button variant="secondary" onClick={reload} disabled={state.loading}>새로고침</Button>}
   </PageContainer>
 }

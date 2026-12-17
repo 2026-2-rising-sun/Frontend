@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function sellerSession(page: Page) {
   await page.route('**/api/notification/**', route => route.fulfill({ json: { unreadCount: 0 } }))
+  await page.route('**/api/commercecore/v1/cart/items', route => route.fulfill({ json: { items: [] } }))
   await page.route('**/broadcasts/*/viewers', route => route.fulfill({ json: { broadcastId: 1, total: 2, measuredAt: new Date().toISOString(), expiresAfterSeconds: 60 } }))
   await page.route('**/api/member/**', route => route.fulfill({ json: {
     success: true,

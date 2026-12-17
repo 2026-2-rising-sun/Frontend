@@ -43,16 +43,16 @@ async function login(page: Page) {
   await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
 }
 
-test('목록의 쿠폰 혜택 표시에서 상세의 로그인·받기 안내로 이어진다', async ({ page }) => {
+test('목록의 쿠폰 표시에서 상세의 로그인·받기 안내로 이어진다', async ({ page }) => {
   await fixture(page)
   await page.goto('/?q=쿠폰')
   const item = page.locator('#products').getByRole('link', { name: /쿠폰 상품/ })
-  await expect(item.getByText('쿠폰 혜택', { exact: true })).toBeVisible()
+  await expect(item.getByText('쿠폰', { exact: true })).toBeVisible()
   await item.click()
   const region = page.getByRole('region', { name: '상품 쿠폰' })
-  await expect(region.getByText('받을 수 있어요', { exact: true })).toBeVisible()
-  await expect(region.getByText('쿠폰 적용 예상가 7,000원', { exact: true })).toBeVisible()
-  await expect(region.getByText('일부 옵션에만 적용될 수 있어요.', { exact: false })).toBeVisible()
+  await expect(region.getByText('3,000원 할인', { exact: true })).toBeVisible()
+  await expect(region.getByText(/^적용가 7,000원 · .*까지 받기$/)).toBeVisible()
+  await expect(region.getByText(/일부 옵션 제외/)).toHaveCount(0) // 적용 옵션은 받기 전에는 알 수 없다
   await expect(region.getByRole('link', { name: '로그인하고 쿠폰 받기' })).toHaveAttribute('href', '/login')
 })
 
@@ -64,20 +64,19 @@ test('받기 완료 후 사용 가능 상태로 바꾸고 중복 발급 버튼�
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   await expect(page.getByRole('button', { name: '받는 중…' })).toBeDisabled()
   release()
-  await expect(page.getByText('보유 · 사용 가능', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '받은 쿠폰' })).toBeDisabled()
+  await expect(page.getByText('쿠폰을 받았어요.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
   expect(api.claims()).toBe(1)
   await page.reload()
-  await expect(page.getByRole('button', { name: '받은 쿠폰' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
   expect(api.claims()).toBe(1)
 })
 
-for (const [status, label] of [['AVAILABLE', '사용 가능'], ['RESERVED', '주문에 적용 중'], ['USED', '사용 완료'], ['EXPIRED', '기간 만료']]) {
+for (const [status, label] of [['AVAILABLE', '받기 완료'], ['RESERVED', '주문에 적용 중'], ['USED', '사용 완료'], ['EXPIRED', '기간 만료']]) {
   test(`보유 쿠폰 ${status} 상태를 표시하고 다시 받지 않는다`, async ({ page }) => {
     const api = await fixture(page, { status, soldOut: true })
     await login(page); await page.goto('/products/1')
-    await expect(page.getByText(`보유 · ${label}`, { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: '받은 쿠폰' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: label })).toBeDisabled()
     await expect(page.getByRole('button', { name: '쿠폰 받기', exact: true })).toHaveCount(0)
     expect(api.claims()).toBe(0)
   })
@@ -86,7 +85,7 @@ for (const [status, label] of [['AVAILABLE', '사용 가능'], ['RESERVED', '주
 test('보유 쿠폰 다음 페이지까지 확인해 이미 받은 쿠폰을 구분한다', async ({ page }) => {
   const api = await fixture(page, { secondPage: true, status: 'AVAILABLE' })
   await login(page); await page.goto('/products/1')
-  await expect(page.getByText('보유 · 사용 가능', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
   expect(api.pages).toContain('1')
   expect(api.claims()).toBe(0)
 })
@@ -94,25 +93,26 @@ test('보유 쿠폰 다음 페이지까지 확인해 이미 받은 쿠폰을 구
 test('보유 조회 실패를 미보유로 처리하지 않고 재조회 후 받기를 허용한다', async ({ page }) => {
   const api = await fixture(page, { mineFailure: true })
   await login(page); await page.goto('/products/1')
-  await expect(page.getByText('보유 여부 확인 필요', { exact: true })).toBeVisible()
+  await expect(page.getByText('받은 쿠폰을 확인하지 못했어요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '쿠폰 받기', exact: true })).toBeDisabled()
-  api.recover(); await page.getByRole('button', { name: '보유 쿠폰 다시 조회', exact: true }).click()
+  api.recover(); await page.getByRole('button', { name: '다시 확인', exact: true }).click()
   await expect(page.getByRole('button', { name: '쿠폰 받기', exact: true })).toBeEnabled()
   expect(api.claims()).toBe(0)
 })
 
-test('수량 소진·상품 쿠폰 없음·발급 거절 상태를 명확하게 표시한다', async ({ page }) => {
+test('수량 소진과 발급 거절을 알리고, 상품 쿠폰이 없으면 구역을 숨긴다', async ({ page }) => {
   await fixture(page, { soldOut: true })
   await page.goto('/products/1')
   await expect(page.getByRole('button', { name: '수량 소진', exact: true })).toBeDisabled()
   await fixture(page, { noCoupons: true }); await page.reload()
-  await expect(page.getByText('지금 받을 수 있는 상품 쿠폰이 없어요.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '쿠폰 상품' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '상품 쿠폰' })).toHaveCount(0)
   const api = await fixture(page, { claimFailure: true })
   await login(page); await page.goto('/products/1')
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   await expect(page.getByText('발급 수량이 소진됐어요.', { exact: true })).toBeVisible()
-  await expect(page.getByText('지금 받을 수 있는 상품 쿠폰이 없어요.', { exact: false })).toBeVisible() // 상품 쿠폰을 다시 조회한다
-  await expect(page.getByRole('button', { name: '받은 쿠폰' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '상품 쿠폰' }).getByRole('article')).toHaveCount(0) // 상품 쿠폰을 다시 조회한다
+  await expect(page.getByRole('button', { name: '받기 완료' })).toHaveCount(0)
   expect(api.claims()).toBe(1)
 })
 
@@ -122,7 +122,7 @@ test('화면을 열어 둔 동안 사용 기한이 지나면 만료 상태로 �
   await fixture(page, { status: 'AVAILABLE' })
   await page.route('**/api/commercecore/v1/me/coupons?**', route => route.fulfill({ json: [{ ...memberCoupon(), expiresAt: '2026-10-17T00:00:03Z' }] }))
   await login(page); await page.goto('/products/1')
-  await expect(page.getByText('보유 · 사용 가능', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '받기 완료' })).toBeVisible()
   await page.clock.fastForward(5000)
-  await expect(page.getByText('보유 · 기간 만료', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '기간 만료' })).toBeDisabled()
 })

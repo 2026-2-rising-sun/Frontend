@@ -32,7 +32,7 @@ function ProductPage({ productId }: { productId: string }) {
   const product = useAsync(() => api.products.get(productId), [api, productId])
   return <div className={styles.surface}><PageContainer className={styles.page}>
     <Breadcrumb category={product.data?.category ?? null} subcategory={product.data?.subcategory ?? null} />
-    <AsyncView state={product} skeleton={<div className={styles.layout}><Skeleton height={0} style={{ aspectRatio: '672 / 520', height: 'auto' }} radius={20} /><Skeleton height={320} radius={14} /></div>}>
+    <AsyncView state={product} skeleton={<div className={styles.layout}><Skeleton height={0} style={{ aspectRatio: '1 / 1', height: 'auto' }} radius={4} /><Skeleton height={320} radius={14} /></div>}>
       {p => <ProductDetail product={p} />}
     </AsyncView>
   </PageContainer></div>
@@ -91,7 +91,7 @@ function ProductDetail({ product }: { product: Product }) {
         : e instanceof Error ? e.message : '장바구니를 바꾸지 못했어요.'
       setNotice({ type: 'danger', text })
     }
-    finally { inFlight.current = false; setBusy(false); cart.reload() }
+    finally { inFlight.current = false; setBusy(false); cart.reload(); window.dispatchEvent(new Event('cart-changed')) }
   }
 
   function addCart() {
@@ -102,24 +102,23 @@ function ProductDetail({ product }: { product: Product }) {
 
   return <div className={styles.product} ref={productRef}>
     <div className={styles.layout}>
-      <div className={styles.gallery}><Thumbnail src={product.imageUrl} alt={product.name} ratio="672 / 520" className={styles.image} /><p>상품 이미지</p></div>
+      <Thumbnail src={product.imageUrl} alt={product.name} className={styles.image} />
       <div className={styles.info}>
         {product.status !== 'SELLING' && <StatusBadge status={productBadge(product.status)} />}
         <div className={styles.titleBlock}>
           {product.brand && <p className={styles.brand}>{product.brand}</p>}
-          <h1 className={`t-h1 ${styles.name}`}>{product.name}</h1>
+          <h1 className={styles.name}>{product.name}</h1>
           <ReviewLine product={product} />
           <ActivityLine product={product} deal={shown.deal !== null} />
           {product.freeShipping && <p className={styles.tags}><span className={styles.tag}>무료배송</span></p>}
         </div>
         <div className={styles.prices}>
           {shown.before !== null && <del className={styles.original} aria-label={`할인 전 ${formatPrice(shown.before)}`}>{formatPrice(shown.before)}</del>}
-          <p className="t-price-lg">{shown.deal && <span className={styles.deal}>베리특가</span>}{formatPrice(shown.price)}</p>
+          <p className={styles.price}>{shown.deal && <span className={styles.deal}>베리특가</span>}{formatPrice(shown.price)}</p>
         </div>
         {shown.deal && <p className={styles.dealInfo}><strong>베리특가 안내</strong><span>{dealPeriod(shown.deal)}</span></p>}
-        {product.description && <a href="#product-description" className={styles.summary}>{product.description}</a>}
         {liveEnabled && product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
-        <ProductCoupons productId={product.id} price={product.price} />
+        <ProductCoupons productId={product.id} price={product.price} skuIds={skus.map(item => item.skuId)} />
         {product.status === 'SOLD_OUT' && <AlertSubscription kind="restock" targetId={product.id} />}
         {groups.length > 0 && <ProductOptions groups={groups} chosen={chosen} onChange={next => { setChosen(next); setNotice(null) }} disabled={!buyable || busy} />}
         <div className={styles.actions} ref={actionsRef}>
@@ -127,7 +126,7 @@ function ProductDetail({ product }: { product: Product }) {
             <div className={styles.qtyRow}><span>수량</span><QuantityStepper value={quantity} onChange={setQuantity} max={product.stock ?? 1} disabled={!buyable || busy} /></div>
             <div className={styles.totalRow}><span>총 상품 금액</span><strong className="t-price-lg">{formatPrice(unitPrice * quantity)}</strong></div>
           </div>
-          {groups.length > 0 && <p className={styles.picked} aria-live="polite">{sku ? `선택한 옵션: ${picked.join(', ')}` : picked.length === groups.length ? '판매하지 않는 옵션 조합이에요. 다른 옵션을 골라 주세요' : '옵션을 모두 선택해 주세요'}</p>}
+          {groups.length > 0 && buyable && !sku && <p className={styles.picked} role="status">{picked.length === groups.length ? '판매하지 않는 옵션 조합이에요. 다른 옵션을 골라 주세요' : '옵션을 선택해 주세요'}</p>}
           {notice && <Alert type={notice.type} title={notice.text} />}
           {inCart && <div className={styles.cartRow} role="group" aria-label="장바구니에 담은 수량">
             <span>장바구니에 담은 수량</span>
@@ -142,7 +141,7 @@ function ProductDetail({ product }: { product: Product }) {
       </div>
     </div>
     {product.satisfaction && <SatisfactionSummary satisfaction={product.satisfaction} />}
-    <section id="product-description" className={styles.description} aria-labelledby="description-heading"><h2 id="description-heading" className="t-h2">상품 설명</h2><p>{product.description || '등록된 상품 설명이 없어요.'}</p></section>
+    <section id="product-description" className={styles.description} aria-labelledby="description-heading"><h2 id="description-heading" className="t-h3">상품 설명</h2><p>{product.description || '등록된 상품 설명이 없어요.'}</p></section>
   </div>
 }
 

@@ -4,18 +4,15 @@ import type { Api } from '../src/domain/ports'
 import type { LiveSummary } from '../src/domain/types'
 import { loadUpcomingLives, weekSchedule } from '../src/features/live/liveSchedule'
 import { formatScheduleTime } from '../src/lib/format'
-import { msUntilNextHour, rankingHour } from '../src/features/shopping/rankingProducts'
+import { loadRanking } from '../src/features/shopping/rankingProducts'
 
 const live = (id: string, scheduledAt: string): LiveSummary => ({ id, title: id, thumbnailUrl: null, status: 'READY', scheduledAt, startedAt: null, endedAt: null, hostName: '진행자' })
 
-test('판매 인기 기준 시각은 한국 시간의 정시다', () => {
-  assert.equal(rankingHour(new Date('2026-11-12T08:59:59Z')), 17)
-  assert.equal(rankingHour(new Date('2026-11-12T15:00:00Z')), 0)
-})
-
-test('다음 정각까지 남은 시간으로 순위를 다시 불러온다', () => {
-  assert.equal(msUntilNextHour(new Date('2026-11-12T08:30:00Z')), 30 * 60_000)
-  assert.equal(msUntilNextHour(new Date('2026-11-12T08:00:00Z')), 60 * 60_000)
+test('많이 본 상품은 판매 중인 상품을 서버 랭킹순으로 불러온다', async () => {
+  const queries: unknown[] = []
+  const api = { products: { list: async (query: unknown) => { queries.push(query); return { items: [], hasNext: false } } } } as unknown as Api
+  await loadRanking(api, 'FOOD', 10)
+  assert.deepEqual(queries, [{ status: 'SELLING', sort: 'RANKING', size: 10, category: 'FOOD' }])
 })
 
 test('라이브 예고는 예정 방송만 모든 페이지에서 모아 시작이 빠른 다섯 개를 고른다', async () => {
