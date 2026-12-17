@@ -143,15 +143,13 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   expect(await description.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(actionTop)
 })
 
-test('품절 상품의 구매는 막고 재입고 알림 요청은 유지한다', async ({ page }) => {
-  const api = await setup(page)
+test('품절 상품은 구매할 수 없고 재입고 알림 신청을 표시하지 않는다', async ({ page }) => {
+  await setup(page)
   await login(page)
   await page.goto('/products/2')
   await expect(page.getByRole('button', { name: '품절', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '장바구니 담기', exact: true })).not.toBeVisible()
-  await page.getByRole('button', { name: '재입고 알림 신청', exact: true }).click()
-  await expect(page.getByText('재입고 알림 신청 완료', { exact: true })).toBeVisible()
-  expect(api.restocks).toEqual([{ productId: 2 }])
+  await expect(page.getByRole('button', { name: '재입고 알림 신청', exact: true })).toHaveCount(0)
 })
 
 test('비회원 장바구니 진입은 로그인 후 같은 상품으로 돌아온다', async ({ page }) => {

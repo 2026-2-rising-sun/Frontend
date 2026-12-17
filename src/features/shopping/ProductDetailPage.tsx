@@ -10,7 +10,6 @@ import { isApiError } from '../../domain/errors'
 import { useAsync } from '../../hooks/useAsync'
 import { formatPrice } from '../../lib/format'
 import { ProductCoupons } from '../coupons/ProductCoupons'
-import { AlertSubscription } from '../notifications/AlertSubscription'
 import { useSession } from '../auth/useSession'
 import { ProductOptions } from './components/ProductOptions'
 import { findSku, optionGroups } from './productOptions'
@@ -118,7 +117,6 @@ function ProductDetail({ product }: { product: Product }) {
         {shown.deal && <p className={styles.dealInfo}><strong>베리특가 안내</strong><span>{dealPeriod(shown.deal)}</span></p>}
         {liveEnabled && product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
         <ProductCoupons productId={product.id} price={product.price} skuIds={skus.map(item => item.skuId)} />
-        {product.status === 'SOLD_OUT' && <AlertSubscription kind="restock" targetId={product.id} />}
         {groups.length > 0 && <ProductOptions groups={groups} chosen={chosen} onChange={next => { setChosen(next); setNotice(null) }} disabled={!buyable || busy} />}
         <div className={styles.actions}>
           <div className={styles.purchaseSummary}>
