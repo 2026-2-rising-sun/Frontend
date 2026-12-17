@@ -51,7 +51,7 @@ async function openSheet(
     outcome: options.outcome,
   })
   await login(page, buyer.email, buyer.password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   if (options.fromDetail) {
     await page.goto(`/products/${productId()}`)
     await page.getByRole('link', { name: '바로 구매', exact: true }).click()

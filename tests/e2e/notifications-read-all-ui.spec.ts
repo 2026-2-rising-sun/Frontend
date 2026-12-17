@@ -51,7 +51,7 @@ async function login(page: Page, email = 'a@test.dev') {
   await page.getByLabel('아이디 또는 이메일').fill(email)
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.getByRole('link', { name: '알림함', exact: true }).click()
   await expect(page.getByRole('button', { name: '전체 읽음', exact: true })).toBeEnabled()
 }

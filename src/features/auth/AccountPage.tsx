@@ -37,7 +37,7 @@ export function AccountPage() {
     } finally { setBusy(false) }
   }
   return <PageContainer>
-    <h1 className="t-h1">내 계정</h1>
+    <h1 className="t-h1">마이페이지</h1>
     <section className={styles.profile} aria-label="내 프로필">
       <div className={styles.profileText}><h2 className="t-h3"><span>{session.displayName}</span>님</h2><p>{session.email}</p></div>
       <Button variant="secondary" size="S" disabled={busy} onClick={() => { setName(session.displayName); setEditingName(true); setNotice(null) }}>이름 변경</Button>
@@ -56,8 +56,10 @@ export function AccountPage() {
     </section>
     <section className={styles.section} aria-labelledby="settings-title">
       <h2 id="settings-title" className="t-h4">계정 설정</h2>
-      <div className={styles.settingRow}><h3>로그아웃</h3><Button variant="secondary" disabled={busy} onClick={() => action(async () => { await auth.logout(); navigate('/login') }, '')}>로그아웃</Button></div>
-      {session.role === 'SELLER' && <div className={styles.settingRow}><h3>모든 기기에서 로그아웃</h3><Button variant="secondary" disabled={busy} onClick={() => action(async () => { await auth.revokeSessions(); navigate('/login') }, '')}>모두 로그아웃</Button></div>}
+      <div className={styles.logout}>
+        <Button variant="secondary" disabled={busy} onClick={() => action(async () => { await auth.logout(); navigate('/login') }, '')}>로그아웃</Button>
+        {session.role === 'SELLER' && <Button variant="secondary" disabled={busy} onClick={() => action(async () => { await auth.revokeSessions(); navigate('/login') }, '')}>모든 기기에서 로그아웃</Button>}
+      </div>
       <div className={styles.withdraw}>
         <button type="button" className={styles.withdrawToggle} aria-expanded={confirm} aria-controls="withdraw-form" disabled={busy} onClick={() => { setConfirm(v => !v); setPassword(''); setNotice(null) }}>회원 탈퇴 <span aria-hidden="true">{confirm ? '−' : '+'}</span></button>
         {confirm && <form id="withdraw-form" className={styles.form} onSubmit={e => { e.preventDefault(); void action(async () => { await auth.withdraw(password); navigate('/') }, '') }}>

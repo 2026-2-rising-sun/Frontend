@@ -51,7 +51,7 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByLabel('아이디 또는 이메일').fill('user')
   await page.getByLabel('비밀번호', { exact: true }).fill('user')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 }
 
 test('방송: 좋아요·취소·새로고침과 방송 종료 후 응답 유실 재확인을 검증한다', { tag: '@live' }, async ({ page, request }) => {

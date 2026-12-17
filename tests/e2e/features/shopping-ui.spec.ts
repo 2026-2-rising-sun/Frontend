@@ -74,7 +74,7 @@ async function login(page: Page) {
   await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 }
 
 test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한 스크롤 커서 조회와 정렬을 유지한다', { tag: '@live' }, async ({ page }) => {

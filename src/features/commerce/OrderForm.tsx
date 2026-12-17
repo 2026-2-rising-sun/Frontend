@@ -62,7 +62,7 @@ export function OrderForm({ order, busy, ready, canRetryApproval, onChange, onPa
         {coupons.error && <Alert type="warning" title="쿠폰을 불러오지 못했어요"><Button size="S" variant="secondary" onClick={coupons.reload}>다시 시도</Button></Alert>}
       </section>
     </div>
-    <aside className={styles.side}><section className={styles.card} aria-labelledby="order-amount"><h2 id="order-amount" className="t-h4">결제 금액</h2>
+    <aside className={styles.side}><section className={styles.card} aria-labelledby="order-amount"><h2 id="order-amount" className="t-h4">결제 정보</h2>
       <dl className={styles.rows}>
         <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
         {order.discountAmount > 0 && <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}

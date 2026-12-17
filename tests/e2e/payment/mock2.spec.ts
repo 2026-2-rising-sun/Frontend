@@ -75,7 +75,7 @@ test('토스 장애로 결제창이 MOCK_2면 MOCK_2 확인 화면으로 결제�
   // 화면 구매자의 주문서를 먼저 만들어 둔다. 서킷이 열려 있는 시간(약 30초) 안에 결제를 끝내기 위해서다.
   const { email, password } = await signUpBuyer(request)
   await login(page, email, password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.goto(`/checkout?productId=${productId}&quantity=1`)
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')

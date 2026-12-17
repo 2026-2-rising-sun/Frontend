@@ -21,7 +21,7 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
   await installAuthenticationDouble(page)
 
   await login(page, email, password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'BERRY ON 홈', exact: true }).click()
   const detail = response('GET', '/api/catalog/v1/products/' + productId)
   await page.locator(`a[href="/products/${productId}"]`).first().click()

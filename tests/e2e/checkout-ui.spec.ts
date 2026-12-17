@@ -230,7 +230,7 @@ test('지운 옛 결제 화면(결제 묶음·단건 주문) 주소는 옛 API�
   await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev')
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   for (const path of ['/payment-groups/PG-OLD', '/orders/OD-OLD']) {
     await page.goto(path)
     await expect(page.getByText('페이지를 찾을 수 없어요', { exact: true })).toBeVisible()
@@ -298,7 +298,7 @@ test('위젯 실패 URL에 orderId가 없어도 주문으로 복원하며 승인
     if(route.request().method()==='POST')mutations++
     return route.fulfill({status:404})
   })
-  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
+  await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'마이페이지',exact:true})).toBeVisible()
   const url=await page.evaluate(async()=>{const {beginWidgetReturn}=await import('/src/features/commerce/widgetReturn.ts');return beginWidgetReturn({memberId:'widget-fail-member',orderNumber:'OS-fail',pgOrderId:'pg-fail',amount:4000},window.location.origin).failUrl})
   await page.goto(url+'&code=PAY_PROCESS_CANCELED');await expect(page.getByText('결제를 취소했어요.')).toBeVisible();expect(page.url()).not.toContain('state=');expect(mutations).toBe(0)
 })
