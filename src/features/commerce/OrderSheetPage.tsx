@@ -94,13 +94,14 @@ function SheetScope({ number }: { number: string }) {
     return () => { disposed = true; if (timer) clearTimeout(timer) }
   }, [api, number, member, round])
 
-  /** 요청 하나를 실행한다. 실패해도 서버에는 반영됐을 수 있어 끝나면 주문을 다시 조회한다. */
-  async function run(action: (current: Order, member: string) => Promise<void>) {
+  /** 요청 하나를 실행한다. 실패해도 서버에는 반영됐을 수 있어 끝나면 주문을 다시 조회한다. 새 주문번호로 옮겼으면 조회하지 않는다. */
+  async function run(action: (current: Order, member: string) => Promise<void | 'moved'>) {
     if (inFlight.current || !member || !order) return
     inFlight.current = true; setBusy(true); setError('')
-    try { await action(order, member) }
+    let moved = false
+    try { moved = await action(order, member) === 'moved' }
     catch (cause) { setError(cause instanceof Error ? cause.message : '요청 결과를 확인하지 못했어요. 주문을 다시 확인해 주세요.') }
-    finally { inFlight.current = false; reload() }
+    finally { inFlight.current = false; if (!moved) reload() }
   }
 
   const changeItems = (items: OrderItemInput[]) => run(async (_, member) => {
@@ -109,6 +110,7 @@ function SheetScope({ number }: { number: string }) {
     // 결제 대기 주문을 바꾸면 주문번호가 새로 나온다. 이전 번호의 결제 정보는 더 쓸 수 없다.
     forgetApproval(member, number)
     if (mounted.current) navigate(orderPath(next.orderNumber), { replace: true })
+    return 'moved'
   })
 
   const approve = async (member: string, payment: Parameters<typeof saveApproval>[2] & object, signal?: AbortSignal) => {
@@ -152,6 +154,7 @@ function SheetScope({ number }: { number: string }) {
       items: current.items.map(({ skuId, productVersion, quantity }) => ({ skuId, productVersion, quantity })),
     }))
     if (mounted.current) navigate(orderPath(next), { replace: true })
+    return 'moved'
   })
 
   const warning = error || loadError

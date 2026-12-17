@@ -73,6 +73,9 @@ test('결제 전 수량 변경은 같은 주문번호를, 결제 대기 중 변�
   await expect(page.getByText(/결제 가능 시간/)).toHaveCount(0)
   await expect(page.getByText('39,000원', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => sessionStorage.getItem('sheet:buyer:PG-A:approval'))).toBeNull()
+  // 새 번호로 옮긴 뒤 없어진 이전 번호를 다시 조회하지 않는다.
+  const changed = core.calls.findLastIndex(call => call.method === 'PUT')
+  expect(core.calls.slice(changed + 1).filter(call => call.path.endsWith('/orders/PG-A'))).toEqual([])
 })
 
 test('결제 금액이 바뀌었으면 결제창을 열지 않고 바뀐 금액을 보여 준 뒤 다시 결제한다', async ({ page }) => {
