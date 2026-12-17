@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
-import { Alert, Button, ButtonLink, Checkbox, ImageUpload, Input, Textarea } from '../../components/ui'
+import { Alert, Button, ButtonLink, Checkbox, ImageUpload, Input, Select, Textarea } from '../../components/ui'
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from '../../domain/constraints'
 import { ApiError } from '../../domain/errors'
 import {
@@ -9,7 +9,7 @@ import {
   restoreProductRegistration, validateProductRegistration, type ProductCreateResult,
 } from '../../domain/productRegistration'
 import { optionText } from '../../domain/orders'
-import { optionTypeLabel } from '../../domain/types'
+import { PRODUCT_CATEGORIES, optionTypeLabel, type ProductCategory } from '../../domain/types'
 import { formatPrice } from '../../lib/format'
 import { useSession } from '../auth/useSession'
 import { SellerSection } from './components/SellerSection'
@@ -44,6 +44,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
   })
   const [name, setName] = useState(initial.payload?.name ?? '')
   const [description, setDescription] = useState(initial.payload?.description ?? '')
+  const [category, setCategory] = useState<ProductCategory | ''>(initial.payload?.category ?? '')
   const [skus, setSkus] = useState(() => initial.payload?.skus.map(sku => ({ id: crypto.randomUUID(), values: Object.fromEntries(sku.options.map(option => [option.type, option.value])), price: String(sku.price), stock: String(sku.initialStock) })) ?? [blankSku()])
   const [types, setTypes] = useState<string[]>(initial.payload?.skus[0].options.map(option => option.type) ?? [])
   const [image, setImage] = useState<File | null>(null)
@@ -63,7 +64,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const payload = normalizeProductRegistration({ name, description, skus: skus.map(sku => ({
+    const payload = normalizeProductRegistration({ name, description, category: category || null, skus: skus.map(sku => ({
       options: types.map(type => ({ type, value: sku.values[type] ?? '' })), price: sku.price.trim() ? Number(sku.price) : NaN,
       initialStock: sku.stock.trim() ? Number(sku.stock) : NaN,
     })) })
@@ -101,7 +102,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
     try {
       const snapshot = initial.attempt?.snapshot()
       if (snapshot) initial.attempt!.finish(snapshot.key)
-      setName(''); setDescription(''); setSkus([blankSku()]); setTypes([]); setImage(null)
+      setName(''); setDescription(''); setCategory(''); setSkus([blankSku()]); setTypes([]); setImage(null)
       setResult(null); setLocked(false); setPendingFilename(undefined); setValidation(null); setStorageWarning(null); clearError()
     } catch { setStorageWarning('새로 등록하지 못했어요. 페이지를 새로고침해 주세요.') }
   }
@@ -140,6 +141,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
         <SellerSection title="상품 정보">
           <div className={styles.form}>
             <Input label="상품명" value={name} onChange={e => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX} disabled={disabled} required />
+            <Select label="카테고리" value={category} options={[{ value: '', label: '카테고리 선택', disabled: true }, ...PRODUCT_CATEGORIES]} onChange={setCategory} disabled={disabled} required />
             <Textarea label="상품 설명" value={description} onChange={e => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} disabled={disabled} required />
             <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} />
           </div>

@@ -31,6 +31,7 @@ async function setup(page: Page, register: (route: Route) => Promise<void>) {
 
 async function fill(page: Page, multiple = true) {
   await page.getByLabel('상품명', { exact: true }).fill('통합 등록 상품')
+  await page.getByLabel('카테고리', { exact: true }).selectOption({ label: '패션' })
   await page.getByLabel('상품 설명', { exact: true }).fill('상품 설명')
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles(image)
   await page.getByLabel('색상', { exact: true }).check({ force: true })
@@ -57,6 +58,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
     expect(body).toContain('name="file"; filename="product.png"')
     expect(body).toContain('name="request"')
     expect(body).toContain('Content-Type: application/json')
+    expect(body).toContain('"category":"FASHION"')
     expect(body).toContain('{"options":[{"type":"COLOR","value":"흰색"}],"price":1400,"initialStock":0}')
     await route.fulfill({ status: 201, json: { success: true, data: result } })
   })
@@ -77,6 +79,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
   await page.screenshot({ path: 'test-results/product-registration-mobile.png', fullPage: true })
   await page.getByRole('button', { name: '다른 상품 등록', exact: true }).click()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('')
   await fill(page, false)
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles({ ...image, name: 'second.png' })
   await submit(page)
@@ -96,6 +99,7 @@ test('응답 유실 후 입력을 복구하고 같은 파일로 같은 키를 �
   await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeEnabled()
   await page.reload()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('통합 등록 상품')
+  await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('FASHION')
   await expect(page.getByText('이미지(product.png)를 다시 선택하고 다시 시도를 눌러 주세요.', { exact: true })).toBeVisible()
   await expect(page.getByLabel('판매 가격 1(원)', { exact: true })).toBeDisabled()
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles({ ...image, buffer: Buffer.from('different') })
@@ -134,6 +138,10 @@ test('입력·옵션 중복·파일 오류를 서버 호출 전에 안내한다'
   await setup(page, async route => { count++; await route.fulfill({ status: 500, json: {} }) })
   await submit(page)
   await expect(page.getByRole('alert')).toContainText('상품명')
+  await page.getByLabel('상품명', { exact: true }).fill('상품')
+  await page.getByLabel('상품 설명', { exact: true }).fill('설명')
+  await submit(page)
+  await expect(page.getByRole('alert')).toContainText('카테고리를 선택해 주세요.')
   await fill(page)
   await page.getByLabel('색상 2', { exact: true }).fill(' 검정 ')
   await submit(page)
@@ -176,8 +184,8 @@ test('서버 입력 거절은 수정 가능하고 키 충돌은 기존 요청을
 
 const PRODUCTS = '/api/catalog/v1/seller/products'
 /** 수정 화면이 읽는 본인 상품 목록과 변경 요청을 흉내 낸다. */
-async function seller(page: Page, options: { status?: string; stockFailure?: 'unknown' | 'network' } = {}) {
-  const product = { ...structuredClone(result), status: options.status ?? 'ON_SALE' }
+async function seller(page: Page, options: { status?: string; category?: string; stockFailure?: 'unknown' | 'network' } = {}) {
+  const product = { ...structuredClone(result), status: options.status ?? 'ON_SALE', category: options.category ?? null }
   const changes: { method: string; path: string; body?: unknown }[] = []
   let deleted = false
   await setup(page, async () => { throw new Error('기존 상품 수정에서 등록 호출 금지') })
@@ -201,12 +209,14 @@ test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재
   const changes = await seller(page)
   await expect(page.getByRole('button', { name: /판매 시작|비공개/ })).toHaveCount(0)
   await page.getByLabel('상품명', { exact: true }).fill('수정한 상품')
+  await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('')
+  await page.getByLabel('카테고리', { exact: true }).selectOption({ label: '뷰티' })
   await page.getByLabel('대표 이미지', { exact: true }).setInputFiles(image)
   await page.getByRole('button', { name: '기본 정보 저장', exact: true }).click()
   await expect(page.getByText('기본 정보를 저장했어요.', { exact: true })).toBeVisible()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('수정한 상품')
   expect(changes[0]).toMatchObject({ method: 'PATCH', path: '/42' })
-  expect(changes[0].body).toContain('{"version":1,"name":"수정한 상품","description":"상품 설명"}')
+  expect(changes[0].body).toContain('{"version":1,"name":"수정한 상품","description":"상품 설명","category":"BEAUTY"}')
   expect(changes[0].body).toContain('filename="product.png"')
 
   await page.getByLabel('검정 판매 가격(원)', { exact: true }).fill('1500')
@@ -229,6 +239,14 @@ test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재
     { method: 'POST', path: '/42/skus/82/stock-adjustments', body: { quantityDelta: -2 } },
     { method: 'DELETE', path: '/42?version=2', body: null },
   ])
+})
+
+test('카테고리를 고르지 않으면 보내지 않아 화면에 없는 분류가 바뀌지 않는다', async ({ page }) => {
+  const changes = await seller(page, { category: 'KIDS' })
+  await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('')
+  await page.getByRole('button', { name: '기본 정보 저장', exact: true }).click()
+  await expect(page.getByText('기본 정보를 저장했어요.', { exact: true })).toBeVisible()
+  expect(changes[0].body).not.toContain('category')
 })
 
 for (const [stockFailure, message] of [['unknown', '재고가 변경됐는지 확인하지 못했습니다. 현재 재고를 먼저 확인해 주세요.'], ['network', '재고가 변경됐는지 확인하지 못했어요. 현재 재고를 먼저 확인해 주세요.']] as const) {

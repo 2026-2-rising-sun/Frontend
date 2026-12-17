@@ -35,13 +35,13 @@ export function createSellerProducts(request: HttpClient): SellerProductsPort {
       const payload = normalizeProductRegistration(input)
       const error = validateProductRegistration(payload, input.image)
       if (error) throw new ApiError('VALIDATION', error)
-      if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 64) throw new ApiError('VALIDATION', '등록 요청 키를 확인해 주세요.')
+      if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 64) throw new ApiError('VALIDATION', '상품을 등록하지 못했어요. 다시 시도해 주세요.')
       return parseProductCreateResult(await request<unknown>(`${PRODUCTS}/registrations`, {
         method: 'POST', headers: { 'X-Idempotency-Key': input.idempotencyKey }, body: form(payload, input.image),
       }))
     },
-    async updateBasicInfo(id, { name, description, image, version }) {
-      await request(productPath(id), { method: 'PATCH', body: form({ version, name, description }, image) })
+    async updateBasicInfo(id, { name, description, category, image, version }) {
+      await request(productPath(id), { method: 'PATCH', body: form({ version, name, description, category }, image) })
     },
     remove: (id, version) => request(productPath(id), { method: 'DELETE', query: { version } }),
     changePrice: (id, skuId, price) => request(`${skuPath(id, skuId)}/price`, { method: 'PUT', body: { price } }),

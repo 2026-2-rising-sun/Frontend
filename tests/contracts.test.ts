@@ -46,7 +46,7 @@ test('통합 등록 응답 유실 뒤 같은 파일·JSON·멱등키로 재시�
       skus: [{ skuId: 4, options: [], price: 1200, available: 0 }] }
   }) as HttpClient
   const api = createSellerProducts(request)
-  const input = { name: '상품', description: '설명', image: new File(['png'], 'image.png', { type: 'image/png' }),
+  const input = { name: '상품', description: '설명', category: 'FASHION' as const, image: new File(['png'], 'image.png', { type: 'image/png' }),
     skus: [{ options: [], price: 1200, initialStock: 0 }], idempotencyKey: 'same-key' }
   await assert.rejects(api.create(input), /connection lost/)
   assert.equal((await api.create(input)).productId, '3')
