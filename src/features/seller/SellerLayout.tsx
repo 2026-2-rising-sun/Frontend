@@ -13,7 +13,7 @@ const NAV = [
 ] as const
 
 /**
- * 판매자 콘솔 레이아웃.
+ * 판매자 센터 레이아웃.
  * 모바일: 상단 가로 메뉴 / PC(≥1024px): 왼쪽 사이드바.
  */
 export function SellerLayout() {
@@ -29,7 +29,7 @@ export function SellerLayout() {
       <aside className={styles.sidebar}>
         <Link to="/seller/products" className={styles.logo}>
           <span className={styles.mark} aria-hidden="true" />
-          판매자 콘솔
+          판매자 센터
         </Link>
         <nav className={styles.nav} aria-label="관리 메뉴">
           {NAV.map((item) => (

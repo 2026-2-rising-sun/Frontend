@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AlertIcon, SearchIcon } from '../icons'
+import { AlertIcon } from '../icons'
 import { Spinner } from './Spinner'
 import styles from './ResultState.module.css'
 
@@ -20,9 +20,9 @@ interface ResultStateProps {
 export function ResultState({ type, title, message, action }: ResultStateProps) {
   return (
     <div className={styles.root} role={type === 'error' ? 'alert' : 'status'}>
-      <div className={[styles.icon, type === 'error' && styles.iconError].filter(Boolean).join(' ')}>
-        {type === 'processing' ? <Spinner size={28} /> : type === 'error' ? <AlertIcon size={28} /> : <SearchIcon size={28} />}
-      </div>
+      {type !== 'empty' && <div className={[styles.icon, type === 'error' && styles.iconError].filter(Boolean).join(' ')}>
+        {type === 'processing' ? <Spinner size={28} /> : <AlertIcon size={28} />}
+      </div>}
       <p className={styles.title}>{title}</p>
       {message && <p className={styles.message}>{message}</p>}
       {action}

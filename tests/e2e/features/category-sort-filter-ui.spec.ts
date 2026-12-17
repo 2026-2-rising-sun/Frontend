@@ -25,10 +25,10 @@ test('카테고리 목록은 랭킹순이 기본이고, 정렬 창에서 고른 
   await page.goto('/categories/food')
   const sort = page.getByRole('button', { name: '정렬: 랭킹순' })
   await expect(sort).toBeVisible()
-  await expect.poll(() => api.last().get('sort')).toBeNull() // 랭킹순은 계약 기본값으로 요청한다
+  await expect.poll(() => api.last().get('sort')).toBe('RANKING') // 서버 기본값은 최신순이라 랭킹순도 보낸다
   await sort.click()
   const dialog = page.getByRole('dialog', { name: '상품 정렬' })
-  await expect(dialog.getByRole('radio')).toHaveCount(6)
+  await expect(dialog.getByRole('radio')).toHaveCount(4)
   await expect(dialog.getByRole('radio', { name: /^랭킹순/ })).toBeChecked()
   await dialog.getByRole('radio', { name: '낮은 가격순' }).click() // 고르면 창이 바로 닫힌다
   await expect(dialog).toHaveCount(0)

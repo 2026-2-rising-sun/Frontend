@@ -3,7 +3,7 @@ import styles from './PageContainer.module.css'
 
 interface PageContainerProps {
   children: ReactNode
-  /** 폼·결과 화면처럼 좁은 중앙 정렬 폭이 필요할 때 */
+  /** 로그인처럼 입력 하나만 있는 화면의 좁은 폭 */
   narrow?: boolean
   className?: string
 }

@@ -42,14 +42,14 @@ function CategoryProducts({ value, label }: { value: (typeof PRODUCT_CATEGORIES)
     </nav>
     <section className={styles.section} aria-labelledby="category-heading">
       <div className={styles.head}>
-        <h1 id="category-heading" className="t-h2">{sub ? sub.label : label}</h1>
+        <h1 id="category-heading" className="t-h1">{sub ? sub.label : label}</h1>
         <SortButton sort={filter.sort} onChange={sort => update({ ...filter, sort })} />
       </div>
       <FilterChips filter={filter} onChange={update} />
       <PagedView infinite state={products} skeleton={<ProductGridSkeleton />}
         emptyTitle={filter.freeShipping || filter.minPrice !== undefined || filter.maxPrice !== undefined ? '조건에 맞는 상품이 없어요' : `${sub?.label ?? label} 상품이 아직 없어요`}
-        emptyMessage={filter.freeShipping || filter.minPrice !== undefined || filter.maxPrice !== undefined ? '필터를 바꿔 보세요.' : '다른 카테고리를 둘러보세요.'}>
-        {items => <ProductGrid products={items} variant="random" />}
+        emptyMessage={filter.freeShipping || filter.minPrice !== undefined || filter.maxPrice !== undefined ? '필터를 바꿔 보세요.' : undefined}>
+        {items => <ProductGrid products={items} />}
       </PagedView>
     </section>
   </PageContainer>

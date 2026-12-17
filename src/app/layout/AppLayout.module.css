@@ -1,10 +1,14 @@
 .root { min-height: 100svh; display: flex; flex-direction: column; }
 .main { flex: 1; }
 
-.footer { padding: var(--space-6) var(--space-4); text-align: center; font: 400 12px/18px var(--font-sans); color: var(--text-tertiary); }
-.footer a:hover { color: var(--text-brand); text-decoration: underline; }
+.footer { margin-top: var(--space-10); border-top: 1px solid var(--border-default); background: var(--bg-page); color: var(--text-secondary); font: 400 12px/18px var(--font-sans); }
+.footerInner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); width: 100%; max-width: calc(var(--container-max) + 2 * var(--space-6)); margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.footerBrand { color: var(--text-primary); font: italic 800 14px/18px var(--font-logo); }
+.footer a:hover { color: var(--text-primary); text-decoration: underline; }
+.footer p { margin-left: auto; }
 
+@media (min-width: 768px) { .footerInner { padding: var(--space-8) var(--space-6); } }
 @media (max-width: 767px) {
   .withBottomNav { padding-bottom: 0; }
-  .footer { padding-bottom: calc(var(--bottom-nav-height) + var(--space-6)); }
+  .footer { padding-bottom: var(--bottom-nav-height); }
 }

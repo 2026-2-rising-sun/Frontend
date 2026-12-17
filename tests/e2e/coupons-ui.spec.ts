@@ -54,7 +54,7 @@ for (const claimable of [true, false]) {
     await expect(page.getByRole('heading', { name: '쿠폰 21', exact: true })).toBeVisible()
     pages.length = 0
     await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
-    await expect(page.getByText(claimable ? '쿠폰을 받았어요. 내 쿠폰에서 확인하세요.' : '발급 가능한 쿠폰이 없습니다.', { exact: true })).toBeVisible()
+    await expect(page.getByText(claimable ? '쿠폰을 받았어요.' : '발급 가능한 쿠폰이 없습니다.', { exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: '쿠폰 1', exact: true })).toBeVisible()
     expect(new Set(pages)).toEqual(new Set(['0']))
   })

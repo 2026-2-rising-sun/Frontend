@@ -58,7 +58,7 @@ test('내 계정에서 이름 변경 성공·실패를 구분하고 탈퇴 취�
   await expect(shopping.getByRole('link', { name: /취소·환불 내역/ }))
     .toHaveAttribute('href', '/orders/claims')
   await expect(shopping.getByRole('link', { name: /내 알림 신청/ })).toHaveAttribute('href', '/notifications/subscriptions')
-  await expect(page.getByRole('region', { name: '판매자 센터' })).not.toBeVisible()
+  await expect(shopping.getByRole('link', { name: '판매자 센터' })).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.getByRole('button', { name: '이름 변경', exact: true }).click()
@@ -79,7 +79,7 @@ test('내 계정에서 이름 변경 성공·실패를 구분하고 탈퇴 취�
   expect(api.withdrawals()).toBe(0)
 })
 
-test('판매자 내 계정에서 판매자 콘솔과 세션 관리를 제공한다', async ({ page }, testInfo) => {
+test('판매자 내 계정에서 판매자 센터와 세션 관리를 제공한다', async ({ page }, testInfo) => {
   await setup(page, 'SELLER')
   await page.goto('/login'); await login(page)
   await expect(page).toHaveURL(/\/seller\/products$/)
@@ -94,8 +94,8 @@ test('판매자 내 계정에서 판매자 콘솔과 세션 관리를 제공한�
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', `/seller/${path}`)
   }
   await page.goto('/account')
-  await expect(page.getByRole('region', { name: '판매자 센터' }).getByRole('link')).toHaveAttribute('href', '/seller/products')
-  await expect(page.getByRole('button', { name: '내 모든 세션 종료', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: '판매자 센터' })).toHaveAttribute('href', '/seller/products')
+  await expect(page.getByRole('button', { name: '모두 로그아웃', exact: true })).toBeVisible()
 })
 
 for (const [path, heading] of [

@@ -48,7 +48,7 @@ export function ItemRefundRequest({ order, initial, onClose, onRejected, onSubmi
       onSubmitted(receipt)
     } catch (error) {
       setConfirming(false)
-      setFailure(error instanceof Error ? error.message : '환불 신청 결과를 확인하지 못했어요.')
+      setFailure(error instanceof Error && !(isApiError(error) && error.code === 'NETWORK') ? error.message : '환불 신청 결과를 확인하지 못했어요. 다시 신청해 주세요.')
       if (isApiError(error) && error.code === 'REFUND_NOT_ALLOWED') onRejected()
     } finally {
       inFlight.current = false; setBusy(false)
@@ -59,7 +59,7 @@ export function ItemRefundRequest({ order, initial, onClose, onRejected, onSubmi
       <h2 id="refund-request-heading" className="t-h3">환불 신청</h2>
       <Button size="S" variant="secondary" onClick={onClose} disabled={busy}>닫기</Button>
     </div>
-    <p className={styles.meta}>결제 후 7일 이내에 신청할 수 있어요. 환불할 상품과 수량을 골라 주세요. 환불 금액은 접수하면 알려 드려요.</p>
+    <p className={styles.meta}>결제 후 7일 이내에 신청할 수 있어요.</p>
     {order.items.some(item => item.memberCouponId) && (
       <p className={styles.couponNote}>쿠폰을 쓴 품목의 수량을 모두 환불하면 쿠폰을 돌려드려요.</p>
     )}
@@ -76,9 +76,9 @@ export function ItemRefundRequest({ order, initial, onClose, onRejected, onSubmi
         })}
       </ul>
     ) : <p>지금 환불할 수 있는 상품이 없어요.</p>}
-    {failure && <Alert type="warning" title="환불 신청 결과를 확인해 주세요">{failure}</Alert>}
+    {failure && <Alert type="warning" title={failure} />}
     {!confirming ? (
-      <Button size="L" fullWidth disabled={!chosen.length || busy} onClick={() => setConfirming(true)}>환불 신청</Button>
+      <ActionRow><Button disabled={!chosen.length || busy} onClick={() => setConfirming(true)}>환불 신청</Button></ActionRow>
     ) : (
       <div className={styles.confirm} role="region" aria-label="환불 신청 확인">
         <p>선택한 상품 {chosen.length}개를 환불할까요? 접수한 환불은 되돌릴 수 없어요.</p>

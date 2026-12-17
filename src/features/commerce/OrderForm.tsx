@@ -59,7 +59,7 @@ export function OrderForm({ order, busy, ready, canRetryApproval, onChange, onPa
             </div>
           </div>
         })}
-        {coupons.error && <Alert type="warning" title="내 쿠폰을 확인하지 못했어요"><Button size="S" variant="secondary" onClick={coupons.reload}>다시 조회</Button></Alert>}
+        {coupons.error && <Alert type="warning" title="쿠폰을 불러오지 못했어요"><Button size="S" variant="secondary" onClick={coupons.reload}>다시 시도</Button></Alert>}
       </section>
     </div>
     <aside className={styles.side}><section className={styles.card} aria-labelledby="order-amount"><h2 id="order-amount" className="t-h4">결제 금액</h2>
@@ -67,18 +67,19 @@ export function OrderForm({ order, busy, ready, canRetryApproval, onChange, onPa
         <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
         {order.discountAmount > 0 && <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}
       </dl>
-      <div className={styles.total}><span>최종 결제 금액</span><strong className="t-price-lg">{formatPrice(amount)}</strong></div>
+      <div className={styles.total}><span>결제 금액</span><strong>{formatPrice(amount)}</strong></div>
       {/* 매초 바뀌는 값이라 role="status" 밖에 둔다. 화면 낭독기가 매초 읽지 않게. */}
       {remaining !== null && (expired
-        ? <p className="t-caption">결제 가능 시간이 지나 주문을 확인하고 있어요.</p>
-        : <p className="t-caption">결제 가능 시간 {formatRemaining(remaining)}</p>)}
+        ? <p className={styles.remaining}>결제 가능 시간이 지났어요.</p>
+        : <p className={styles.remaining}><strong>{formatRemaining(remaining)}</strong> 안에 결제해 주세요</p>)}
       {amount < 1 && <Alert type="warning" title="0원은 결제할 수 없어요">쿠폰이나 수량을 바꿔 주세요.</Alert>}
-      {!ready && <Alert type="warning" title="결제 인증 연결 준비 중">지금은 결제창을 열 수 없어요.</Alert>}
-      {canRetryApproval ? (
-        <Button size="L" fullWidth disabled={busy || expired} onClick={onRetryApproval}>같은 인증 결과로 승인 다시 확인</Button>
-      ) : <>
+      {!ready && <Alert type="warning" title="지금은 결제할 수 없어요" />}
+      {canRetryApproval ? <>
+        <Alert type="warning" title="결제 결과를 확인하지 못했어요" />
+        <Button size="L" fullWidth disabled={busy || expired} onClick={onRetryApproval}>결제 결과 다시 확인</Button>
+      </> : <>
         <Checkbox label="주문 내용을 확인했으며 결제에 동의합니다" checked={agreed} disabled={busy} onChange={event => setAgreedAmount(event.target.checked ? amount : null)} />
-        <Button size="L" fullWidth disabled={busy || expired || !ready || !agreed || amount < 1} onClick={() => { void onPay().then(coupons.reload) }}>{busy ? '처리 중…' : '결제하기'}</Button>
+        <Button size="L" fullWidth disabled={busy || expired || !ready || !agreed || amount < 1} onClick={() => { void onPay().then(coupons.reload) }}>{busy ? '처리 중…' : `${formatPrice(amount)} 결제하기`}</Button>
       </>}
     </section></aside>
   </div>

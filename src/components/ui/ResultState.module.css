@@ -3,7 +3,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-8) var(--space-5);
+  padding: var(--space-16) var(--space-5);
   text-align: center;
 }
 
@@ -20,5 +20,5 @@
 
 .iconError { background: var(--danger-subtle); color: var(--danger-default); }
 
-.title { font: 700 16px/24px var(--font-sans); }
+.title { font: 500 16px/24px var(--font-sans); }
 .message { max-width: 360px; font: 400 14px/22px var(--font-sans); color: var(--text-secondary); }
