@@ -12,7 +12,6 @@ import { ExhibitionListPage } from '../features/exhibitions/ExhibitionListPage'
 import { ExhibitionPage } from '../features/exhibitions/ExhibitionPage'
 import { SellerRefundListPage } from '../features/refunds/SellerRefundListPage'
 import { SellerRefundDetailPage } from '../features/refunds/SellerRefundDetailPage'
-import { CartCheckoutPage } from '../features/commerce/CartCheckoutPage'
 import { CartPage } from '../features/commerce/CartPage'
 import { RequireSession } from '../features/auth/RequireSession'
 import { SignupPage } from '../features/auth/SignupPage'
@@ -80,7 +79,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="cart" element={<RequireSession><CartPage /></RequireSession>} />
             <Route path="order-sheets/:orderNumber/payment-return" element={<RequireSession><PaymentReturnPage /></RequireSession>} />
             <Route path="order-sheets/:orderNumber" element={<RequireSession><OrderSheetPage /></RequireSession>} />
-            <Route path="checkout/cart" element={<RequireSession><CartCheckoutPage /></RequireSession>} />
+            <Route path="checkout/cart" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="payment-groups/:groupNumber/refunds/:refundId" element={<RequireSession><BuyerRefundDetailPage /></RequireSession>} />
             <Route path="checkout" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="orders/lookup" element={<RequireSession><OrderLookupPage /></RequireSession>} />

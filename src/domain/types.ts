@@ -20,6 +20,10 @@ export interface Product {
   linkId?: string
   missing?: boolean
   status: ProductStatus
+  /** 상품 상세에만 있다. 주문할 때 고객이 본 버전으로 보낸다. 이전 Core 상품은 null 이며 주문할 수 없다. */
+  version?: number | null
+  /** 상품 상세에만 있다. 옵션이 없는 상품도 SKU 가 하나 있다. */
+  skus?: ProductSku[]
   /** 이 상품을 소개한 방송 (있는 경우) */
   featuredLive?: { id: string; title: string } | null
   /** 1단계 상품 분류. null 은 미분류. */
@@ -33,8 +37,6 @@ export interface Product {
   /** 리뷰 만족도 4단계별 인원 */
   satisfaction?: Satisfaction | null
   freeShipping?: boolean
-  /** 선택 옵션 묶음(컬러, 사이즈, 구성 등). 비어 있으면 옵션 없는 상품이다. */
-  options?: ProductOptionGroup[]
   /** 라이브 방송 쿠폰 할인(베리특가). 방송이 정한 기간 안에서만 붙는다. */
   liveDeal?: LiveDeal | null
   /** 지금 주문 진행 중인 수 */
@@ -56,8 +58,12 @@ export interface NetContent { amount: number; unit: 'g' | 'ml' | '개' }
 /** 라이브 할인. discount 는 베리특가에서 빼는 금액(원), 기간은 양 끝 포함이다. */
 export interface LiveDeal { broadcastId: string; broadcastTitle: string; discount: number; startsAt: string; endsAt: string }
 
-/** 옵션 묶음 하나. 값마다 기본 가격에 더할 금액(음수 가능)과 품절 여부가 있다. */
-export interface ProductOptionGroup { name: string; values: { label: string; extraPrice: number; soldOut: boolean }[] }
+/** SKU 옵션 하나. type 은 COLOR, SIZE, OTHER 이며 한 SKU 에 종류마다 값이 하나다. */
+export interface SkuOption { type: string; value: string }
+/** 옵션 조합 하나에 해당하는 판매 단위. 가격은 표시용이고 주문 금액은 Core 가 계산한다. */
+export interface ProductSku { skuId: string; options: SkuOption[]; price: number }
+const OPTION_TYPE_LABELS: Record<string, string> = { COLOR: '색상', SIZE: '사이즈', OTHER: '옵션' }
+export const optionTypeLabel = (type: string) => OPTION_TYPE_LABELS[type] ?? type
 
 /** 리뷰 만족도 4단계(매우 만족해요, 만족해요, 아쉬워요, 매우 아쉬워요)별 인원 */
 export interface Satisfaction { veryGood: number; good: number; bad: number; veryBad: number }
@@ -236,7 +242,3 @@ export interface SellerLive extends LiveDetail {
 }
 
 export interface CartSelection { itemId: string; version: number }
-export interface CartCheckoutItem extends CartSelection {
-  productId: string; productName: string; quantity: number; unitPrice: number; totalAmount: number
-}
-export interface CartCheckout { items: CartCheckoutItem[]; totalAmount: number; discountAmount?: number; payableAmount?: number; couponId?: string | null }

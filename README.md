@@ -30,9 +30,9 @@ JDK 21, Docker, kind, kubectl과 Frontend 옆의 Backend 저장소가 필요합�
 
 ## Cart 그룹 응답 호환
 
-`GET /commercecore/v1/cart/items`의 상품별 그룹에서 각 SKU 항목을 화면의 Cart 행으로 변환합니다. 부모 productId·상품명·이미지와 항목의 Cart ID·skuId·version·quantity·unitPrice·available·purchasable을 보존하며, 수정/삭제/견적/주문에는 Cart 항목 ID와 최신 version을 사용합니다. 그룹 응답의 현재 가격·재고·구매가능 표시는 별도 Catalog 조회로 덮지 않습니다. 구 평면 fixture의 Catalog 조회 fallback은 기존 검사 호환에만 사용합니다.
+장바구니는 SKU ID로 구분합니다. `GET /commercecore/v1/cart/items`는 현재 가격·재고·상태와 상품 정보(버전·이름·사진·옵션)를 함께 주며, 담기는 `{skuId, quantity}`, 수정·삭제는 `/v1/cart/items/{skuId}`로 요청합니다. 이미 담은 SKU는 409 `ALREADY_IN_CART`이고, 상품 정보를 확인할 수 없으면 503이라 빈 장바구니로 표시하지 않습니다.
 
-이 수정은 현재 지원되는 단일 SKU 상품 흐름의 소비자 호환 복구입니다. 공개 다중 SKU·대표가·옵션 UI나 구 견적의 복수 SKU 409를 우회하지 않습니다. 최종 금액·판매 가능 여부는 서버가 주문 생성 시 다시 검증합니다. Backend [Cart PR341](https://github.com/2026-2-rising-sun/Backend/pull/341)·[Order PR343](https://github.com/2026-2-rising-sun/Backend/pull/343)와 함께 검토합니다. 최초 Cart 응답 호환 검증과 후속 새 주문서 승인 전환의 실행 범위는 별도 기록합니다.
+상품 상세는 `skus`에서 고른 옵션과 맞는 SKU를 찾아 SKU ID·상품 버전·수량을 주문서로 넘깁니다. 버전과 SKU가 없는 이전 Core 상품은 구매할 수 없습니다. 최종 금액·판매 가능 여부는 서버가 주문 생성 시 다시 검증합니다.
 
 ## 새 주문서와 인증 후 승인
 

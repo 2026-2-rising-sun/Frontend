@@ -16,6 +16,8 @@ import { OrderSummary } from './components/OrderSummary'
 import styles from './CheckoutPage.module.css'
 export function CheckoutPage() {
   const [params] = useSearchParams(); const session = useSession()
+  // 상품 상세와 장바구니는 이제 SKU ID 를 넘긴다. 새 주문 API 로 주문서를 바꿀 때 이 안내를 없앤다.
+  if (!params.get('productId')) return <PageContainer><h1 className="t-h1">주문서</h1><Alert type="info" title="주문서를 새 주문 API로 바꾸는 중이에요" /></PageContainer>
   return <CheckoutScope key={`${session?.memberId}:${params.toString()}`} />
 }
 function CheckoutScope() {
