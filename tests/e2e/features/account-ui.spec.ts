@@ -49,7 +49,7 @@ test('로그인 비밀번호 표시와 오류 복구 후 원래 요청한 화면
   await expect(page.getByRole('region', { name: '내 프로필' })).toContainText('쇼핑라이브님')
 })
 
-test('내 계정에서 이름 변경 성공·실패를 구분하고 탈퇴 취소는 요청을 보내지 않는다', async ({ page }) => {
+test('마이페이지에서 이름 변경 성공·실패를 구분하고 탈퇴 취소는 요청을 보내지 않는다', async ({ page }) => {
   const api = await setup(page)
   await page.goto('/login'); await login(page)
   const shopping = page.getByRole('region', { name: '나의 쇼핑' })
@@ -79,7 +79,7 @@ test('내 계정에서 이름 변경 성공·실패를 구분하고 탈퇴 취�
   expect(api.withdrawals()).toBe(0)
 })
 
-test('판매자 내 계정에서 판매자 센터와 세션 관리를 제공한다', async ({ page }, testInfo) => {
+test('판매자 마이페이지에서 판매자 센터와 세션 관리를 제공한다', async ({ page }, testInfo) => {
   await setup(page, 'SELLER')
   await page.goto('/login'); await login(page)
   await expect(page).toHaveURL(/\/seller\/products$/)
@@ -95,7 +95,7 @@ test('판매자 내 계정에서 판매자 센터와 세션 관리를 제공한�
   }
   await page.goto('/account')
   await expect(page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: '판매자 센터' })).toHaveAttribute('href', '/seller/products')
-  await expect(page.getByRole('button', { name: '모두 로그아웃', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '모든 기기에서 로그아웃', exact: true })).toBeVisible()
 })
 
 for (const [path, heading] of [

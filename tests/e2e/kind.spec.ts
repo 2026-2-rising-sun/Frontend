@@ -32,7 +32,7 @@ async function openHomeProduct(page: Page, request: APIRequestContext, product: 
 async function login(page: Page, name = 'user', password = name) {
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill(name); await page.getByLabel('비밀번호', { exact: true }).fill(password)
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: name === 'seller' ? '상품 관리' : '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: name === 'seller' ? '상품 관리' : '마이페이지', exact: true })).toBeVisible()
 }
 async function bearer(request: APIRequestContext, account = 'seller') {
   const response = await request.post('/api/member/v1/auth/login', { data: { email: account + '@local.test', password: account } }); expect(response.ok()).toBeTruthy()

@@ -40,7 +40,7 @@ async function fixture(page: Page, options: { status?: string; soldOut?: boolean
 async function login(page: Page) {
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 }
 
 test('목록의 쿠폰 표시에서 상세의 로그인·받기 안내로 이어진다', async ({ page }) => {

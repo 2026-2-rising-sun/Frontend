@@ -15,7 +15,7 @@ for (const target of ['tab', 'page']) {
       return route.fulfill({ status: 404 })
     })
     await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
-    await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
     await page.goto('/coupons'); await page.getByRole('button', { name: '받을 수 있는 쿠폰', exact: true }).click()
     await expect(page.getByRole('heading', { name: '이전 쿠폰 0', exact: true })).toBeVisible()
     failed = true
@@ -48,7 +48,7 @@ for (const claimable of [true, false]) {
       return route.fulfill({ status: 404 })
     })
     await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
-    await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
     await page.goto('/coupons'); await page.getByRole('button', { name: '받을 수 있는 쿠폰', exact: true }).click()
     await page.getByRole('button', { name: '다음', exact: true }).click()
     await expect(page.getByRole('heading', { name: '쿠폰 21', exact: true })).toBeVisible()

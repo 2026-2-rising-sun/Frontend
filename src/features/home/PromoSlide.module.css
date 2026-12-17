@@ -18,14 +18,14 @@
 .raspberry .art > span { background: var(--color-secondary-500); opacity: 0.25; }
 .plum .art > span { background: var(--color-emphasis-400); }
 .art > span:nth-child(1) { width: 220px; height: 220px; right: -60px; top: -40px; }
-.art > span:nth-child(2) { width: 120px; height: 120px; right: 120px; bottom: -30px; opacity: 0.35; }
-.art > span:nth-child(3) { width: 56px; height: 56px; right: 60px; top: 50%; opacity: 0.8; }
+.art > span:nth-child(n + 2) { display: none; } /* 좁은 화면에서는 설명 글과 겹친다 */
 
 @media (min-width: 768px) {
   .promo { min-height: 320px; }
   .text { justify-content: center; padding: var(--space-10) var(--space-10) calc(var(--space-8) + 64px); }
   .title { font-size: 38px; line-height: 50px; }
   .art > span:nth-child(1) { width: 380px; height: 380px; right: 4%; top: -60px; }
-  .art > span:nth-child(2) { width: 200px; height: 200px; right: 30%; bottom: -60px; }
-  .art > span:nth-child(3) { width: 90px; height: 90px; right: 22%; top: 30%; }
+  .art > span:nth-child(n + 2) { display: block; }
+  .art > span:nth-child(2) { opacity: 0.35; width: 200px; height: 200px; right: 30%; bottom: -60px; }
+  .art > span:nth-child(3) { opacity: 0.8; width: 90px; height: 90px; right: 22%; top: 30%; }
 }
