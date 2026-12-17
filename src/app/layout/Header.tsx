@@ -6,7 +6,6 @@ import { NotificationBadge } from '../../features/notifications/NotificationBadg
 import { useSession } from '../../features/auth/useSession'
 import { UserIcon } from '../../components/icons'
 import { SearchBox } from '../../components/SearchBox'
-import { subcategoriesOf } from '../../domain/subcategories'
 import { PRODUCT_CATEGORIES, type ProductCategory } from '../../domain/types'
 import { useApi } from '../apiContext'
 import { CartLink } from './CartLink'
@@ -66,7 +65,7 @@ export function Header() {
   )
 }
 
-/** "카테고리"를 누르면 머리글 아래에 분류와 세부 분류를 펼친다. 바깥 클릭, Esc, 항목 선택 시 닫는다. */
+/** "카테고리"를 누르면 머리글 아래에 분류를 펼친다. 바깥 클릭, Esc, 항목 선택 시 닫는다. */
 function CategoryMenu() {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
@@ -90,11 +89,6 @@ function CategoryMenu() {
       <ul className={styles.categoryGrid}>
         {PRODUCT_CATEGORIES.map(category => <li key={category.value} className={styles.categoryColumn}>
           <Link to={categoryPath(category.value)} className={styles.categoryName} onClick={() => setOpen(false)}>{category.label}<span aria-hidden="true">›</span></Link>
-          <ul className={styles.subList} aria-label={`${category.label} 세부 카테고리`}>
-            {subcategoriesOf(category.value).map(sub => <li key={sub.value}>
-              <Link to={`${categoryPath(category.value)}?sub=${sub.value}`} className={styles.subLink} onClick={() => setOpen(false)}>{sub.label}</Link>
-            </li>)}
-          </ul>
         </li>)}
       </ul>
     </div>}

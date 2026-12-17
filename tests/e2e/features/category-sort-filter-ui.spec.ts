@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// 카테고리 목록의 정렬(기본 랭킹순)과 무료배송, 가격 필터가 주소와 요청에 담기는지 본다.
+// 카테고리 목록의 정렬(기본 랭킹순)과 가격 필터가 주소와 요청에 담기는지 본다.
 const products = [
   { productId: 1, name: '국내산 냉장 삼겹살 1kg', mainImageUrl: null, price: 17300, salesStatus: 'ON_SALE', available: 10, category: 'FOOD', freeShipping: true },
   { productId: 2, name: '제주 감귤 3kg', mainImageUrl: null, price: 9000, salesStatus: 'ON_SALE', available: 10, category: 'FOOD' },
@@ -37,14 +37,12 @@ test('카테고리 목록은 랭킹순이 기본이고, 정렬 창에서 고른 
   await expect(page.getByRole('button', { name: '정렬: 낮은 가격순' })).toBeVisible()
 })
 
-test('무료배송과 가격 필터는 요청과 주소에 담기고, 가격은 오른쪽 필터 창에서 고른다', async ({ page }) => {
+test('가격 필터는 요청과 주소에 담기고, 가격은 오른쪽 필터 창에서 고른다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const api = await fixture(page)
   await page.goto('/categories/food')
   const chips = page.getByRole('group', { name: '상품 필터' })
-  await chips.getByRole('button', { name: '무료배송' }).click()
-  await expect(chips.getByRole('button', { name: '무료배송' })).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(() => api.last().get('freeShipping')).toBe('true')
+  await expect(chips.getByRole('button')).toHaveCount(1)
   await chips.getByRole('button', { name: '가격' }).click()
   const drawer = page.getByRole('dialog', { name: '필터' })
   // 화면 오른쪽에 붙는다(밀려 들어오는 동작이 끝난 뒤 확인)
@@ -62,24 +60,20 @@ test('무료배송과 가격 필터는 요청과 주소에 담기고, 가격은 
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveCount(0)
   await expect(chips.getByRole('button', { name: '가격: 30,000원 ~ 50,000원' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page).toHaveURL(/free=1.*min=30000.*max=50000|min=30000.*max=50000.*free=1/)
+  await expect(page).toHaveURL(/min=30000.*max=50000/)
   await chips.getByRole('button', { name: /^가격/ }).click()
   await drawer.getByRole('button', { name: '가격 필터 초기화' }).click()
   await expect.poll(() => api.last().get('minPrice')).toBeNull()
 })
 
-test('카테고리 화면의 칩은 그 분류의 세부 카테고리이고, 고르면 세부 분류로 다시 불러온다', async ({ page }) => {
+test('계약에 없는 세부 분류와 무료배송 조건은 옛 주소로 들어와도 보이거나 보내지 않는다', async ({ page }) => {
   const api = await fixture(page)
-  await page.goto('/categories/food?sort=PRICE_ASC')
-  const chips = page.getByRole('navigation', { name: '식품 세부 카테고리' })
-  await expect(chips.getByRole('link')).toHaveText(['전체', '쌀/과일/농축수산물', '가공식품', '음료/생수/커피'])
-  await expect(chips.getByRole('link', { name: '전체' })).toHaveAttribute('aria-current', 'page')
-  await chips.getByRole('link', { name: '가공식품' }).click()
-  await expect(page).toHaveURL(/sub=processed/)
-  await expect(page).toHaveURL(/sort=PRICE_ASC/) // 정렬은 그대로 둔다
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('가공식품')
-  await expect.poll(() => api.last().get('subcategory')).toBe('processed')
-  await expect(chips.getByRole('link', { name: '가공식품' })).toHaveAttribute('aria-current', 'page')
-  await chips.getByRole('link', { name: '전체' }).click()
-  await expect.poll(() => api.last().get('subcategory')).toBeNull()
+  await page.goto('/categories/food?sub=processed&free=1&sort=PRICE_ASC')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('식품')
+  await expect.poll(() => api.last().get('sort')).toBe('PRICE_ASC')
+  expect(api.last().get('category')).toBe('FOOD')
+  expect(api.last().has('subcategory')).toBe(false)
+  expect(api.last().has('freeShipping')).toBe(false)
+  await expect(page.getByRole('navigation', { name: /세부 카테고리/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '무료배송' })).toHaveCount(0)
 })

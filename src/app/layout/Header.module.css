@@ -20,9 +20,6 @@
 .categoryName { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) 0; color: var(--text-primary); font: 700 15px/24px var(--font-sans); }
 .categoryName > span { color: var(--text-tertiary); font-size: 22px; }
 .categoryName:hover { color: var(--text-brand); }
-.subList { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.subLink { display: block; padding: var(--space-1) 0; color: var(--text-secondary); font: 400 14px/20px var(--font-sans); }
-.subLink:hover { color: var(--text-primary); text-decoration: underline; }
 
 /* 로고·검색·바로가기 줄 */
 .inner { display: flex; align-items: center; gap: var(--space-4); width: 100%; max-width: calc(var(--container-max) + 2 * var(--space-6)); min-height: 56px; margin: 0 auto; padding: 0 var(--space-4); }
