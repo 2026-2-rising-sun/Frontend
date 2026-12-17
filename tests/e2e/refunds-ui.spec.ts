@@ -1,162 +1,118 @@
-import { test, expect, type Page, type Request } from '@playwright/test'
-test('판매자 환불 조회가 3초보다 느려도 중복 조회 없이 완료 상태를 반영한다', async ({ page }) => {
-  let requests = 0; let slow = false; let completed = false; let release!: () => void
-  const delayed = new Promise<void>(resolve => { release = resolve })
-  await page.route(/\/api\/(member|commercecore|catalog|notification)\//, async route => {
-    const path = new URL(route.request().url()).pathname
-    if (path.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'test-token', refreshToken: 'test-refresh' } } })
-    if (path.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: '00000000-0000-0000-0000-000000000001', displayName: '회원', email: 'user@test.dev', roles: ['SELLER'] } } })
-    if (path.endsWith('/unread-count')) return route.fulfill({ json: { success: true, data: { unreadCount: 0 } } })
-    if (path.endsWith('/seller/products')) return route.fulfill({ json: { success: true, data: { items: [], page: 0, size: 20, totalPages: 0, totalElements: 0 } } })
-    if (path.endsWith('/seller/refunds/42')) {
-      requests++
-      if (slow) await delayed
-      const refund = { id: 42, paymentGroupNumber: 'PG-SLOW', status: completed ? 'SUCCESS' : 'PROCESSING', refundAmount: 1000, cumulativeRefundAmount: completed ? 1000 : 0, requestedAt: '2026-10-17T00:00:00Z', resolvedAt: completed ? '2026-10-17T00:00:01Z' : null, targets: [], recovery: null }
-      return route.fulfill({ json: refund })
-    }
-    return route.fulfill({ status: 404 })
-  })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page).not.toHaveURL(/\/login$/)
-  await page.clock.install()
-  await page.goto('/seller/refunds/42')
-  await expect(page.getByRole('heading', { name: '환불 처리 중', exact: true })).toBeVisible()
-  const initialRequests = requests; slow = true
-  await page.clock.fastForward(3100)
-  await expect.poll(() => requests).toBe(initialRequests + 1)
-  const refresh = page.getByRole('button', { name: '상태 새로고침', exact: true })
-  await expect(refresh).toBeDisabled()
-  await page.clock.fastForward(15000)
-  expect(requests).toBe(initialRequests + 1)
-  completed = true; release()
-  await expect(page.getByRole('heading', { name: '환불 완료', exact: true })).toBeVisible()
-  await expect(refresh).toBeEnabled()
+import { test, expect } from '@playwright/test'
+import { fail, fakeCore, item, login, ok, order, type FakeRefund } from './support/fakeOrders'
+
+const paid = (overrides = {}) => item(1, { status: 'PAID', quantity: 3, refundableQuantity: 3, ...overrides })
+const refund = (overrides: Partial<FakeRefund> = {}): FakeRefund => ({
+  requestId: 51, status: 'PENDING', amount: 9000, requestedAt: '2026-12-18T01:00:00Z', completedAt: null,
+  items: [{ orderItemId: 101, quantity: 1, amount: 9000 }], ...overrides,
 })
 
-test('판매자 환불 복구 정보는 처리 중에만 표시하고 완료 시각과 구분한다', async ({ page }) => {
-  let status = 'PROCESSING'; let exhausted = false; let recovery = true
-  await page.route(/\/api\/(member|commercecore|catalog|notification|live)\//, async route => {
-    const path = new URL(route.request().url()).pathname
-    let data: unknown
-    if (path.includes('/auth/')) data = { accessToken: 'token', refreshToken: 'refresh' }
-    else if (path.endsWith('/members/me')) data = { memberId: '00000000-0000-0000-0000-000000000001', displayName: '회원', email: 'user@test.dev', roles: ['SELLER'] }
-    else if (path.endsWith('/unread-count')) data = { unreadCount: 0 }
-    else if (path.endsWith('/seller/products')) data = { items: [], page: 0, size: 20, totalElements: 0 }
-    else if (path.includes('/refunds')) {
-      const refund = { id: 42, paymentGroupNumber: 'PG-R', status, refundAmount: 1000, cumulativeRefundAmount: 0, requestedAt: '2026-10-17T00:00:00Z', resolvedAt: null, targets: [], recovery: recovery ? { retryCount: 2, retryExhausted: exhausted, nextActionAt: '2026-10-17T01:00:00Z' } : null }
-      data = refund
-    } else return route.fulfill({ status: 404 })
-    return route.fulfill({ json: { success: true, data } })
-  })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page).not.toHaveURL(/\/login$/)
-  await page.goto('/seller/refunds/42')
-  await expect(page.getByText('추가 재시도 2회', { exact: true })).toBeVisible()
-  await expect(page.getByText(/환불 완료 시각이 아닙니다/)).toBeVisible()
-  const refresh = page.getByRole('button', { name: '상태 새로고침', exact: true })
-  status = 'UNKNOWN'; exhausted = true; await refresh.click()
-  await expect(page.getByText(/자동 재시도 이후에도 기존 요청의 결과/)).toBeVisible()
-  for (const terminal of ['SUCCESS', 'FAILED']) {
-    status = terminal; await refresh.click()
-    await expect(page.getByRole('heading', { name: terminal === 'SUCCESS' ? '환불 완료' : '환불 실패', exact: true })).toBeVisible()
-    await expect(page.getByText(/추가 재시도/)).toHaveCount(0)
+test('주문 내역은 주문마다 묶어 보여 주고 환불할 수 있는 품목에만 환불 신청을 둔다', async ({ page }) => {
+  await fakeCore(page, { orders: [
+    order('PG-WAIT', { status: 'PENDING', items: [item(4)] }),
+    order('PG-PAID', { status: 'PAID', items: [paid(), item(2, { status: 'REFUNDED', refundedQuantity: 1 }), item(3, { status: 'PAID', product: null })] }),
+    order('PG-LATE', { status: 'EXPIRED', paymentUnconfirmed: true, items: [item(5)] }),
+  ] })
+  await login(page); await page.goto('/orders/lookup')
+  const cards = page.getByRole('main').getByRole('listitem')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(0).getByRole('link', { name: '이어서 결제' })).toHaveAttribute('href', '/order-sheets/PG-WAIT')
+  await expect(cards.nth(0).getByRole('button')).toHaveCount(0)
+  await expect(cards.nth(1).getByRole('link', { name: '환불 신청' })).toHaveCount(1)
+  await expect(cards.nth(1).getByRole('link', { name: '환불 신청' })).toHaveAttribute('href', '/order-sheets/PG-PAID?refund=101')
+  await expect(cards.nth(1).getByText('상품 정보를 불러올 수 없어요')).toBeVisible()
+  await expect(cards.nth(2).getByText('결제된 금액이 있으면 환불됩니다.')).toBeVisible()
+  await page.goto('/orders/claims')
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(cards).toHaveCount(1); await expect(cards.getByText('환불 완료')).toBeVisible()
+})
+
+test('수량을 줄여 환불을 신청하고, 응답을 잃으면 같은 키로 다시 보내며 접수한 금액을 보여 준다', async ({ page }) => {
+  let lose = true
+  const { core, sent } = await fakeCore(page, { orders: [order('PG-PAID', { status: 'PAID', items: [paid({ memberCouponId: 'c1', discountAmount: 3000 })] })], async on(route, call) {
+    if (call.method !== 'POST' || !call.path.endsWith('/refunds')) return false
+    if (lose) { lose = false; await route.abort('connectionreset'); return true }
+    core.orders[0].items[0].refundableQuantity = 1; core.refunds = [refund({ amount: 18000, items: [{ orderItemId: 101, quantity: 2, amount: 18000 }] })]
+    await ok(route, { requestId: 51, status: 'PENDING', amount: 18000 }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-PAID')
+  await page.getByRole('button', { name: '환불 신청', exact: true }).click()
+  const panel = page.getByRole('region', { name: '환불 신청', exact: true })
+  await expect(panel.getByText('쿠폰을 쓴 품목의 수량을 모두 환불하면 쿠폰을 돌려드려요.')).toBeVisible()
+  await expect(panel.getByText(/예상/)).toHaveCount(0)
+  await panel.getByRole('button', { name: '수량 줄이기' }).click()
+  for (let i = 0; i < 2; i++) {
+    await panel.getByRole('button', { name: '환불 신청', exact: true }).click()
+    await panel.getByRole('button', { name: '환불 신청하기' }).click()
+    if (i === 0) await expect(panel.getByText('환불 신청 결과를 확인해 주세요')).toBeVisible()
   }
-  status = 'PROCESSING'; recovery = false; await refresh.click()
-  await expect(page.getByRole('heading', { name: '환불 처리 중', exact: true })).toBeVisible()
-  await expect(page.getByText(/다음 처리 대상 시각/)).toHaveCount(0)
+  await expect(page.getByText('환불을 접수했어요. 환불 금액은 18,000원이에요.')).toBeVisible()
+  const posts = sent('POST', '/refunds')
+  expect(posts).toHaveLength(2); expect(posts[0].key).toBeTruthy(); expect(posts[1].key).toBe(posts[0].key)
+  expect(posts[1].body).toEqual({ items: [{ orderItemId: 101, quantity: 2 }] })
+  await expect(page.getByText('환불 처리 중').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: '환불 상세', exact: true })).toHaveAttribute('href', '/payment-groups/PG-PAID/refunds/51')
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.includes('refund')))).toEqual([])
+})
+
+test('환불할 수 없다는 응답을 받으면 환불 가능 수량을 다시 읽는다', async ({ page }) => {
+  const { core } = await fakeCore(page, { orders: [order('PG-PAID', { status: 'PAID', items: [paid()] })], async on(route, call) {
+    if (call.method !== 'POST') return false
+    core.orders[0].items[0].refundableQuantity = 1
+    await fail(route, 409, 'REFUND_NOT_ALLOWED', '환불할 수 없습니다. 환불 기간과 수량을 확인해 주세요.'); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-PAID?refund=101')
+  const panel = page.getByRole('region', { name: '환불 신청', exact: true })
+  await panel.getByRole('button', { name: '환불 신청', exact: true }).click()
+  await panel.getByRole('button', { name: '환불 신청하기' }).click()
+  await expect(panel.getByText('환불할 수 없습니다. 환불 기간과 수량을 확인해 주세요.')).toBeVisible()
+  await expect(panel.getByRole('group', { name: '수량', exact: true }).locator('output')).toHaveText('1')
+})
+
+test('처리 중 환불은 끝날 때까지 다시 조회해 주문 상태까지 새로 보여 준다', async ({ page }) => {
+  const { core, sent } = await fakeCore(page, { orders: [order('PG-PAID', { status: 'PAID', items: [paid({ refundableQuantity: 0 })] })], refunds: [refund()] })
+  await login(page); await page.clock.install(); await page.goto('/order-sheets/PG-PAID')
+  await expect(page.getByText('환불 처리 중').first()).toBeVisible()
+  core.refunds = [refund({ status: 'SUCCEEDED', completedAt: '2026-12-18T01:00:03Z' })]
+  Object.assign(core.orders[0].items[0], { status: 'PARTIALLY_REFUNDED', refundedQuantity: 1, refundableQuantity: 2 })
+  await page.clock.runFor(3100)
+  await expect(page.getByText('부분 환불', { exact: true })).toBeVisible()
+  await expect(page.getByText(/3개 \(1개 환불\)/)).toBeVisible()
+  const lists = sent('GET', '/refunds').length
+  await page.clock.runFor(15000); expect(sent('GET', '/refunds')).toHaveLength(lists)
+})
+
+test('환불 상세 직접 링크는 로그인 후 돌아와 주문 품목의 정보로 보여 주고, 없는 환불은 찾을 수 없다고 알린다', async ({ page }) => {
+  await fakeCore(page, { orders: [order('PG-PAID', { status: 'PAID', items: [paid()] })], refunds: [refund({ status: 'SUCCEEDED', completedAt: '2026-12-18T01:00:03Z' })] })
+  await page.goto('/payment-groups/PG-PAID/refunds/51')
+  await expect(page).toHaveURL(/\/login$/)
+  await page.getByLabel('아이디 또는 이메일').fill('buyer@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page).toHaveURL(/refunds\/51$/)
+  await expect(page.getByRole('heading', { name: '환불 완료', exact: true })).toBeVisible()
+  await expect(page.getByText('상품 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('흰색 / 1개')).toBeVisible()
+  await expect(page.getByRole('link', { name: '주문 상세', exact: true })).toHaveAttribute('href', '/order-sheets/PG-PAID')
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.goto('/payment-groups/PG-PAID/refunds/99')
+  await expect(page.getByText('찾을 수 없어요', { exact: true })).toBeVisible()
 })
 
-
-// 구매자 주문 상세(OrderDetail·ItemRefundRequest): 결제 완료 주문서 OS-R의 상품 1개(orderItemId 301, 단가 1000원).
-const sheet = (quantity: number) => ({
-  order: { orderNumber: 'OS-R', status: 'PAID', failureReason: null, totalAmount: 1000 * quantity, discountAmount: 0, payableAmount: 1000 * quantity, expiresAt: '2026-10-17T00:10:00Z', processingExpiresAt: null, paymentId: 9, couponId: null, couponOrderItemId: null, createdAt: '2026-10-17T00:00:00Z',
-    items: [{ orderItemId: 301, skuId: 71, productId: 4, productName: '환불 상품', sellerId: 'seller', mainImageUrl: null, selectedOptions: null, quantity, unitPrice: 1000, totalAmount: 1000 * quantity, discountAmount: 0, payableAmount: 1000 * quantity, sourceCartItemId: null, sourceCartVersion: null, status: 'PAID' }] },
-  payment: { orderNumber: 'OS-R', orderStatus: 'PAID', paymentId: 9, paymentStatus: 'APPROVED', pgProvider: 'TOSS', pgOrderId: 'pg-r', amount: 1000 * quantity, expiresAt: '2026-10-17T00:10:00Z', processingExpiresAt: null, refundStatus: null },
-})
-const target = (quantity: number) => ({ orderId: 301, cartItemId: null, productName: '환불 상품', quantity, refundAmount: 1000 * quantity, refundable: true, unavailableReason: null, unitPrice: 1000 })
-const buyerRefund = (status: string, quantity = 1) => ({ id: 51, paymentGroupNumber: 'OS-R', status, refundAmount: 1000 * quantity, cumulativeRefundAmount: status === 'SUCCESS' ? 1000 * quantity : 0, requestedAt: '2026-10-17T00:01:00Z', resolvedAt: null, targets: [{ orderId: 301, cartItemId: null, productId: 4, productName: '환불 상품', quantity, refundAmount: 1000 * quantity }], recovery: null })
-/** targets·refunds가 숫자를 돌려주면 그 HTTP 상태의 오류로 응답한다. */
-async function buyerSheet(page: Page, quantity: number, targets: () => unknown, refunds: (request: Request) => unknown | Promise<unknown>) {
-  await page.route(/\/api\/(member|commercecore|catalog|notification|live)\//, async route => {
+test('판매자 환불 화면은 메뉴와 주소에 없다', async ({ page }) => {
+  await page.route(/\/api\/(member|commercecore|catalog|notification)\//, route => {
     const path = new URL(route.request().url()).pathname
-    let data: unknown
-    if (path.includes('/auth/')) data = { accessToken: 'token', refreshToken: 'refresh' }
-    else if (path.endsWith('/members/me')) data = { memberId: '00000000-0000-0000-0000-000000000001', displayName: '회원', email: 'user@test.dev', roles: ['USER'] }
-    else if (path.endsWith('/unread-count')) data = { unreadCount: 0 }
-    else if (path.endsWith('/order-sheets/OS-R')) data = sheet(quantity)
-    else if (path.endsWith('/payment-groups/OS-R/refundable-targets')) data = targets()
-    else if (path.endsWith('/payment-groups/OS-R/refunds')) data = await refunds(route.request())
-    else return route.fulfill({ status: 404 })
-    if (typeof data === 'number') return route.fulfill({ status: data, json: { success: false, data: null, error: { code: 'UNAVAILABLE', message: '조회 실패' } } })
-    return route.fulfill({ json: { success: true, data } })
+    if (path.includes('/auth/')) return ok(route, { accessToken: 'token', refreshToken: 'refresh' })
+    if (path.endsWith('/members/me')) return ok(route, { memberId: 'seller', displayName: '판매자', email: 's@test.dev', roles: ['SELLER'] })
+    if (path.endsWith('/unread-count')) return ok(route, { unreadCount: 0 })
+    return ok(route, { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
   })
-  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('user@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await page.goto('/login')
+  await page.getByLabel('아이디 또는 이메일').fill('s@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page).not.toHaveURL(/\/login$/)
-}
-
-test('구매자 환불 대상 조회가 실패하면 오류를 보이고 새로고침으로 복구한다', async ({ page }) => {
-  let available = false
-  await buyerSheet(page, 1, () => available ? [target(1)] : 503, () => [])
-  await page.goto('/order-sheets/OS-R')
-  const failed = page.getByText('환불 가능 여부를 확인하지 못했어요', { exact: true })
-  await expect(failed).toBeVisible()
-  await expect(page.getByRole('button', { name: '환불 요청', exact: true })).toHaveCount(0)
-  available = true
-  await page.getByRole('region', { name: '환불 내역' }).getByRole('button', { name: '새로고침', exact: true }).click()
-  await expect(page.getByRole('button', { name: '환불 요청', exact: true })).toBeVisible()
-  await expect(failed).toHaveCount(0)
-})
-
-test('구매자 처리 중 환불은 느린 조회를 중복하지 않고 MAX_POLLS(20회)에서 자동 갱신을 멈춘다', async ({ page }) => {
-  let requests = 0; let slow = false; let release!: () => void
-  const delayed = new Promise<void>(resolve => { release = resolve })
-  await buyerSheet(page, 1, () => [{ ...target(1), refundable: false, unavailableReason: 'ALREADY_REQUESTED' }], async () => {
-    requests++
-    if (slow) await delayed
-    // 서버가 내부 재시도 정보를 내려도 구매자 화면은 숨긴다(hideRecovery).
-    return [{ ...buyerRefund('PROCESSING'), recovery: { retryCount: 2, retryExhausted: false, nextActionAt: '2026-10-17T01:00:00Z' } }]
-  })
-  await page.clock.install()
-  await page.goto('/order-sheets/OS-R')
-  const history = page.getByRole('region', { name: '환불 내역' })
-  await expect(history.getByRole('heading', { name: '환불 처리 중', exact: true })).toBeVisible()
-  await expect(history.getByText(/추가 재시도|다음 처리 대상 시각/)).toHaveCount(0)
-  const initialRequests = requests; slow = true
-  await page.clock.fastForward(3100)
-  await expect.poll(() => requests).toBe(initialRequests + 1)
-  // 응답이 늦어도 다음 갱신을 예약하지 않는다.
-  await page.clock.fastForward(15000)
-  expect(requests).toBe(initialRequests + 1)
-  slow = false; release()
-  for (let poll = 2; poll <= 20; poll++) {
-    await page.clock.fastForward(3100)
-    await expect.poll(() => requests).toBe(initialRequests + poll)
-  }
-  await expect(history.getByText('환불 결과를 자동으로 확인하는 것을 멈췄어요', { exact: true })).toBeVisible()
-  await page.clock.fastForward(30000)
-  expect(requests).toBe(initialRequests + 20)
-})
-
-test('구매자 수량을 줄여 환불하면 주문 항목과 수량만 POST 본문으로 보낸다', async ({ page }) => {
-  const posts: { body: unknown; key: string | undefined }[] = []
-  await buyerSheet(page, 3, () => [posts.length ? { ...target(3), refundableQuantity: 1 } : target(3)], request => {
-    if (request.method() !== 'POST') return posts.length ? [buyerRefund('SUCCESS', 2)] : []
-    posts.push({ body: request.postDataJSON(), key: request.headers()['idempotency-key'] })
-    return buyerRefund('SUCCESS', 2)
-  })
-  await page.goto('/order-sheets/OS-R')
-  await page.getByRole('button', { name: '환불 요청', exact: true }).click()
-  const panel = page.getByRole('region', { name: '환불 요청', exact: true })
-  await expect(panel.getByRole('checkbox', { name: '환불 상품' })).toBeChecked()
-  await expect(panel.getByText('3,000원').first()).toBeVisible()
-  await panel.getByRole('button', { name: '수량 줄이기' }).click()
-  await expect(panel.getByText('2,000원').first()).toBeVisible()
-  await panel.getByRole('button', { name: '환불 요청', exact: true }).click()
-  await page.getByRole('button', { name: '환불 요청하기', exact: true }).click()
-  await expect(page.getByText('환불이 완료됐어요.', { exact: true })).toBeVisible()
-  expect(posts).toHaveLength(1)
-  expect(posts[0].body).toEqual({ items: [{ orderId: 301, quantity: 2 }] })
-  expect(posts[0].key).toBeTruthy()
+  await page.goto('/seller/coupons')
+  const menu = page.getByRole('navigation', { name: '관리 메뉴' })
+  await expect(menu.getByRole('link', { name: '쿠폰 관리' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: /환불/ })).toHaveCount(0)
 })

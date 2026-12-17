@@ -1,5 +1,5 @@
 export interface AvailableCoupon { id: string; name: string; fixedDiscount: number; remaining: number; endsAt: string; expiresAt: string }
-export interface MemberCoupon { id: string; couponId: string; name: string; fixedDiscount: number; status: 'AVAILABLE' | 'RESERVED' | 'USED' | 'EXPIRED'; claimedAt: string; expiresAt: string }
+export interface MemberCoupon { id: string; couponId: string; name: string; fixedDiscount: number; status: 'AVAILABLE' | 'RESERVED' | 'USED' | 'EXPIRED'; claimedAt: string; expiresAt: string; /** 이 쿠폰을 쓸 수 있는 SKU */ skuIds: string[] }
 export interface ProductCoupon { couponId: string; name: string; fixedDiscount: number; startsAt: string; endsAt: string; expiresAt: string; soldOut: boolean }
 export interface CouponSettings { name: string; fixedDiscount: number; issuanceLimit: number; startsAt: string; endsAt: string; expiresAt: string; productIds: number[] }
 export interface SellerCoupon extends CouponSettings { id: string; sellerId: string; issuedCount: number; version: number }

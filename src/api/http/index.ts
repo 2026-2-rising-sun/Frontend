@@ -1,4 +1,4 @@
-import { createOrderSheets } from './orderSheets'
+import { createOrders } from './orders'
 import { createNotifications } from './notifications'
 import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
@@ -12,7 +12,7 @@ import type { Api, ChatMessage } from '../../domain/ports'
 import type { SellerLive, LiveInput } from '../../domain/types'
 import { createHttpAuth } from './auth'
 import { startTracking } from '../../analytics'
-import { product, live, page, order, cartItem, type CartItemDto, type ProductDto, type LiveDto, type PageDto, type OrderDto } from './mappers'
+import { product, live, page, cartItem, type CartItemDto, type ProductDto, type LiveDto } from './mappers'
 const id = encodeURIComponent
 export function createHttpApi(baseUrl: string, testAccounts = false, options: { tracking?: boolean } = {}): Api {
   const { auth, request, accessToken } = createHttpAuth(baseUrl, testAccounts)
@@ -39,7 +39,6 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
   }
   return {
     auth,
-    orderSheets: createOrderSheets(request),
     notifications: createNotifications(request),
     coupons: createCoupons(request),
     refunds: createRefunds(request),
@@ -72,10 +71,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
       heartbeatViewer: (n, viewerId) => publicRequest(`/live/v1/broadcasts/${id(n)}/viewers/heartbeat`, { method: 'POST', body: { viewerId } }),
       eventsUrl: n => `${baseUrl.replace(/\/$/, '')}/live/v1/broadcasts/${id(n)}/events`,
     },
-    orders: {
-      checkout: (n, quantity, couponId) => request('/commercecore/v1/orders/checkout', { query: { productId: n, quantity, couponId } }),
-      list: async params => page(await request<PageDto<OrderDto>>('/commercecore/v1/orders', { query: { page: params?.page, size: params?.size } }), order),
-    },
+    orders: createOrders(request),
     cart: {
       list: async () => (await request<{ items: CartItemDto[] }>('/commercecore/v1/cart/items')).items.map(cartItem),
       add: async (skuId, quantity) => { await request('/commercecore/v1/cart/items', { method: 'POST', body: { skuId: Number(skuId), quantity } }) },

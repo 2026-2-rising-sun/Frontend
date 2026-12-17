@@ -15,7 +15,6 @@
 .back { align-self: flex-start; color: var(--text-brand); font: 500 14px/20px var(--font-sans); }
 .back:hover { text-decoration: underline; }
 
-.countdown { font: 500 14px/20px var(--font-sans); color: var(--text-secondary); }
 
 .receipt {
   display: flex;
@@ -38,12 +37,7 @@
 .breakdown dd { margin: 0; }
 
 .items { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-4) 0 0; list-style: none; border-top: 1px solid var(--border-default); }
-.item { display: flex; align-items: center; gap: var(--space-3); }
-.thumb { flex: none; width: 56px; border-radius: var(--radius-md); }
-.itemText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.itemName { font: 500 14px/20px var(--font-sans); overflow-wrap: anywhere; }
 .itemMeta { font: 400 12px/18px var(--font-sans); color: var(--text-secondary); }
-.itemPrice { flex: none; font: 700 14px/20px var(--font-sans); }
 
 .actions { display: flex; flex-direction: column; gap: var(--space-3); }
 
@@ -53,7 +47,6 @@
 
 /* 주문 상세(결제 완료 후): 박스 대신 구분선으로 나눈 섹션 */
 .orderDate { font: 500 14px/20px var(--font-sans); color: var(--text-secondary); }
-.sheetStatus { font: 700 16px/24px var(--font-sans); color: var(--text-brand); }
 .block { display: flex; flex-direction: column; gap: var(--space-5); padding-top: var(--space-6); border-top: 1px solid var(--border-default); }
 .payment { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font: 400 14px/22px var(--font-sans); }
 .payment > div { display: flex; justify-content: space-between; gap: var(--space-3); }
@@ -63,5 +56,4 @@
 .paymentTotal dt { color: var(--text-primary); }
 .blockHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .refund { display: flex; flex-direction: column; gap: var(--space-2); }
-.couponName { font-size: 12px; }
 .orderNumber { padding-top: var(--space-6); border-top: 1px solid var(--border-default); }

@@ -21,7 +21,7 @@ async function fixture(page: Page, options: { claimFailure?: boolean; noDrops?: 
       state.claims++
       if (options.claimFailure) return route.fulfill({ status: 409, json: { code: 'CONFLICT', message: '발급 수량이 모두 소진됐어요.' } })
       state.remaining--
-      return route.fulfill({ status: 201, json: { id: 'mine-1', couponId: '9002', name: '식품 쿠폰', fixedDiscount: 3000, status: 'AVAILABLE', claimedAt: NOW, expiresAt: '2026-11-30T00:00:00Z' } })
+      return route.fulfill({ status: 201, json: { id: 'mine-1', couponId: '9002', name: '식품 쿠폰', fixedDiscount: 3000, status: 'AVAILABLE', claimedAt: NOW, skuIds: [101], expiresAt: '2026-11-30T00:00:00Z' } })
     }
     if (path.endsWith('/coupon-drop-alerts')) {
       if (request.method() === 'POST') { state.alert = true; return route.fulfill({ status: 204 }) }

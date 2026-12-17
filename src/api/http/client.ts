@@ -29,7 +29,11 @@ const KNOWN_CODES: ApiErrorCode[] = [
   'VALIDATION',
   'ALREADY_IN_CART',
   'SERVICE_UNAVAILABLE',
-  'PG_UNAVAILABLE',
+  'AMOUNT_CHANGED',
+  'PRODUCT_NOT_ORDERABLE',
+  'COUPON_UNAVAILABLE',
+  'ORDER_NOT_EDITABLE',
+  'REFUND_NOT_ALLOWED',
 ]
 
 const toErrorCode = (status: number, code?: string): ApiErrorCode => {
