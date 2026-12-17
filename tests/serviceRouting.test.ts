@@ -21,10 +21,10 @@ test('공개 프록시의 고정 포트와 경로를 유지하고 Payment는 내
   }
 })
 
-test('공개 상품과 판매자 상품의 Core 이미지 URL을 변경 없이 표시한다', () => {
+test('공개 상품과 판매자 상품의 이미지 URL을 변경 없이 표시한다', () => {
   const dto = { productId: 1, name: '상품', mainImageUrl: '/api/commercecore/v1/product-images/9', salesStatus: 'ON_SALE', price: 1000 }
   assert.equal(product(dto).imageUrl, dto.mainImageUrl)
-  assert.equal(sellerProduct(dto).imageUrl, dto.mainImageUrl)
+  assert.equal(sellerProduct({ ...dto, version: 1, description: '', status: 'ON_SALE', skus: [] }).imageUrl, dto.mainImageUrl)
 })
 
 test('옛 결제 방식 API(결제 묶음·단건 주문)는 클라이언트에 없다', () => {

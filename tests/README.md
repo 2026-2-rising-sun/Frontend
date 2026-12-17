@@ -23,7 +23,7 @@ E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 npm run e2e:kind
 E2E_EXTERNAL_SERVER=true E2E_BASE_URL=http://127.0.0.1:5174 npm run e2e:features
 ```
 
-`npm run e2e:checkout-ui`(주문서·결제), `npm run e2e:refunds-ui`(주문 내역·환불), `npm run e2e:coupons-ui`(쿠폰)는 `tests/e2e/support/fakeOrders.ts`의 API 응답 fixture로 화면 동작을 검사합니다. 실제 Backend 검증이 아닙니다. `/order-sheets` 등 이전 API를 쓰는 실제 Backend E2E(`e2e:payment`, `e2e:kind`, `e2e:features`, `e2e:cart-backend`, `e2e:order-sheet-backend`)는 새 API에 맞게 고치기 전이라 지금은 통과하지 않습니다.
+`npm run e2e:checkout-ui`(주문서·결제), `npm run e2e:refunds-ui`(주문 내역·환불), `npm run e2e:coupons-ui`(쿠폰)는 `tests/e2e/support/fakeOrders.ts`의 API 응답 fixture로 화면 동작을 검사합니다. 실제 Backend 검증이 아닙니다. `/order-sheets` 등 이전 API를 쓰는 실제 Backend E2E(`e2e:payment`, `e2e:kind`, `e2e:features`, `e2e:cart-backend`, `e2e:order-sheet-backend`, `e2e:product-registration-backend`)는 새 API에 맞게 고치기 전이라 지금은 통과하지 않습니다.
 
 
 장바구니 API 요청과 응답은 `cartCheckout.test.ts`, SKU 선택은 `productOptions.test.ts`, 화면 동작은 `features/cart-ui.spec.ts`(API 응답 fixture)로 검사합니다. 이 검사를 실제 Backend E2E로 보고하지 않습니다.

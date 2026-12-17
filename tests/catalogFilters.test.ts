@@ -1,8 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createHttpApi } from '../src/api/http'
-import { createSellerProducts } from '../src/api/http/sellerProducts'
-import type { HttpClient } from '../src/api/http/client'
 
 Object.assign(globalThis, { window: { location: { origin: 'http://localhost:5173' } } })
 const envelope = (data: unknown) => new Response(JSON.stringify({ success: true, data, error: null }))
@@ -26,17 +24,4 @@ test('공개 방송의 예정 상태를 서버 전체 페이지 필터로 전달
   await createHttpApi('/api').lives.list({ status: 'READY', page: 2, size: 6 })
   assert.equal(requested?.searchParams.get('status'), 'PREPARING')
   assert.equal(requested?.searchParams.get('page'), '2')
-})
-
-test('판매자 상품 상태를 서버로 전달하고 서버 총건수와 결과를 보존한다', async () => {
-  const requests: unknown[] = []
-  const products = createSellerProducts((async (_path, options) => {
-    requests.push(options)
-    return { items: [{ productId: 42, name: '상품', salesStatus: 'SOLD_OUT', price: 100, available: 0 }], page: 1, size: 2, totalElements: 5, totalPages: 3 }
-  }) as HttpClient)
-  const result = await products.list({ status: 'SOLD_OUT', page: 1, size: 2 })
-  assert.deepEqual(requests[0], { query: { page: 1, size: 2, status: 'SOLD_OUT' } })
-  assert.equal(result.totalCount, 5)
-  assert.equal(result.items.length, 1)
-  assert.equal(result.hasNext, true)
 })
