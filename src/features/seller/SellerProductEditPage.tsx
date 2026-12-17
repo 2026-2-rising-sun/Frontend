@@ -2,18 +2,18 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
-import { Alert, Button, ButtonLink, ImageUpload, Input, Skeleton, StatusBadge, Textarea, Thumbnail, productBadge } from '../../components/ui'
+import { Alert, Button, ButtonLink, ImageUpload, Input, Skeleton, StatusBadge, Textarea, productBadge } from '../../components/ui'
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from '../../domain/constraints'
 import { ApiError } from '../../domain/errors'
 import { optionText } from '../../domain/orders'
 import { INITIAL_STOCK_MAX } from '../../domain/productRegistration'
 import type { SellerProduct } from '../../domain/types'
 import { useAsync } from '../../hooks/useAsync'
-import { formatPrice } from '../../lib/format'
 import { ActionAlert } from './components/ActionAlert'
 import { SellerSection } from './components/SellerSection'
 import { useAction } from './useAction'
 import styles from './seller.module.css'
+import table from './table.module.css'
 
 /** 기존 상품의 기본정보, 옵션별 가격·재고를 바꾸고 상품을 삭제한다. 신규 등록은 별도 화면에서 처리한다. */
 export function SellerProductEditPage() {
@@ -27,9 +27,13 @@ export function SellerProductEditPage() {
     <>
       <div className={styles.pageHead}>
         <Link to="/seller/products" className={styles.back}>
-          ← 상품 목록
+          <span aria-hidden="true">← </span>상품 목록
         </Link>
-        <h1 className="t-h1">상품 수정</h1>
+        <div className={styles.pageTitle}>
+          <h1 className="t-h1">상품 수정</h1>
+          {product.data && <StatusBadge status={productBadge(product.data.status)} />}
+          {(product.data?.status === 'SELLING' || product.data?.status === 'SOLD_OUT') && <ButtonLink to={`/products/${product.data.id}`} size="S" variant="secondary" className={styles.primaryAction}>상품 페이지 보기</ButtonLink>}
+        </div>
       </div>
       {flash && <Alert type="success" title={flash} />}
       {product.error && product.data && <Alert type="warning" title="최신 상품을 확인하지 못했어요"><Button variant="secondary" size="S" onClick={product.reload} disabled={product.loading}>다시 조회</Button></Alert>}
@@ -51,18 +55,13 @@ function ProductEditor({ product, reload, onDone }: EditorProps) {
   const registering = product.status === 'READY'
   return (
     <>
-      <section className={styles.card} aria-label="상품">
-        <div className={styles.rowMain}>
-          <Thumbnail src={product.imageUrl} alt="" className={styles.productThumb} />
-          <div className={styles.rowText}><h2 className="t-h4">{product.name}</h2><span className={styles.rowMeta}>상품 ID {product.id}</span></div>
-          <StatusBadge status={productBadge(product.status)} className={styles.productBadge} />
-        </div>
-        {(product.status === 'SELLING' || product.status === 'SOLD_OUT') && <div className={styles.actions}><ButtonLink to={`/products/${product.id}`} size="S" variant="secondary">상품 페이지 보기</ButtonLink></div>}
-      </section>
       <BasicInfoSection key={product.version} product={product} reload={reload} onDone={onDone} />
       <SellerSection title="가격·재고" description="변경한 가격은 새 주문부터 적용돼요.">
         {registering && <Alert type="info" title="판매 준비 중이에요">준비가 끝나면 가격과 재고를 바꿀 수 있어요. <Button variant="secondary" size="S" onClick={reload}>새로고침</Button></Alert>}
-        {product.skus.map(sku => <SkuFields key={`${sku.skuId}:${sku.price}`} product={product} sku={sku} disabled={registering} reload={reload} onDone={onDone} />)}
+        <table className={table.table}>
+          <thead><tr><th>옵션</th><th>판매 가격(원)</th><th className={table.number}>현재 재고</th><th>재고 추가·차감(개)</th></tr></thead>
+          <tbody>{product.skus.map(sku => <SkuRow key={`${sku.skuId}:${sku.price}`} product={product} sku={sku} disabled={registering} reload={reload} onDone={onDone} />)}</tbody>
+        </table>
       </SellerSection>
       <DeleteSection product={product} reload={reload} onDone={onDone} />
     </>
@@ -87,14 +86,14 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
     if (nameError || descError) return
     if (await run('save', () => api.seller.products.updateBasicInfo(product.id, { name, description, image, version: product.version }))) {
       setImage(null)
-      onDone('기본정보를 저장했어요.')
+      onDone('기본 정보를 저장했어요.')
       reload()
     }
   }
 
   return (
-    <SellerSection title="기본정보">
-      <form className={styles.form} onSubmit={submit} noValidate>
+    <SellerSection title="기본 정보" aside={<Button type="submit" size="S" form="basic-info" disabled={busy !== null}>{busy === 'save' ? '저장 중…' : '기본 정보 저장'}</Button>}>
+      <form id="basic-info" className={styles.form} onSubmit={submit} noValidate>
         <ActionAlert error={error} onReload={reload} />
         <Input label="상품명" value={name} onChange={(e) => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX + 20} placeholder="예: 무선 노이즈캔슬링 이어폰" error={attempted ? nameError || undefined : undefined} />
         <Textarea label="상품 설명" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} error={attempted ? descError || undefined : undefined} />
@@ -106,11 +105,6 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
           currentUrl={product.imageUrl}
           disabled={busy !== null}
         />
-        <div className={styles.actions}>
-          <Button type="submit" disabled={busy !== null}>
-            {busy === 'save' ? '저장 중…' : '기본정보 저장'}
-          </Button>
-        </div>
       </form>
     </SellerSection>
   )
@@ -120,7 +114,7 @@ const toInt = (value: string) => (value.trim() === '' ? NaN : Number(value))
 /** 서버가 재고 변경을 거절했다고 확실히 답한 경우. 그 밖에는 이미 적용됐을 수 있다. */
 const REJECTED = ['VALIDATION', 'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT']
 
-function SkuFields({ product, sku, disabled, reload, onDone }: EditorProps & { sku: SellerProduct['skus'][number]; disabled: boolean }) {
+function SkuRow({ product, sku, disabled, reload, onDone }: EditorProps & { sku: SellerProduct['skus'][number]; disabled: boolean }) {
   const api = useApi()
   const { busy, error, run } = useAction()
   const [price, setPrice] = useState(String(sku.price))
@@ -155,27 +149,22 @@ function SkuFields({ product, sku, disabled, reload, onDone }: EditorProps & { s
     }
   }
 
-  return (
-    <fieldset className={styles.skuFields} disabled={disabled || busy !== null}>
-      <legend>{name}</legend>
-      <p className={styles.rowMeta}>옵션 ID {sku.skuId} · {formatPrice(sku.price)} · 재고 {sku.available.toLocaleString()}개</p>
-      <ActionAlert error={error} onReload={reload} />
-      <div className={`${styles.formRow} ${styles.formRow2}`}>
-        <div className={styles.inline}>
-          <Input label="판매 가격(원)" aria-label={`${name} 판매 가격(원)`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={priceError} />
-          <Button variant="secondary" aria-label={`${name} 가격 변경`} disabled={!!priceError || price === '' || toInt(price) === sku.price} onClick={changePrice}>
-            {busy === 'price' ? '변경 중…' : '변경'}
-          </Button>
-        </div>
-        <div className={styles.inline}>
-          <Input label="재고 추가·차감(개)" aria-label={`${name} 재고 추가·차감(개)`} inputMode="numeric" placeholder="예: 10, -5" value={delta} onChange={(e) => setDelta(e.target.value)} error={deltaError} />
-          <Button variant="secondary" aria-label={`${name} 재고 변경`} disabled={!!deltaError || delta === '' || toInt(delta) === 0} onClick={adjustStock}>
-            {busy === 'stock' ? '변경 중…' : '변경'}
-          </Button>
-        </div>
-      </div>
-    </fieldset>
-  )
+  const locked = disabled || busy !== null
+  return <>
+    <tr aria-label={name}>
+      <th scope="row">{name}</th>
+      <td data-label="판매 가격(원)"><div className={table.edit}>
+        <Input compact label={`${name} 판매 가격(원)`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={priceError} disabled={locked} />
+        <Button variant="secondary" size="S" aria-label={`${name} 가격 변경`} disabled={locked || !!priceError || price === '' || toInt(price) === sku.price} onClick={changePrice}>{busy === 'price' ? '변경 중…' : '변경'}</Button>
+      </div></td>
+      <td data-label="현재 재고" className={table.number}>{sku.available.toLocaleString()}개</td>
+      <td data-label="재고 추가·차감(개)"><div className={table.edit}>
+        <Input compact label={`${name} 재고 추가·차감(개)`} inputMode="numeric" placeholder="예: 10, -5" value={delta} onChange={(e) => setDelta(e.target.value)} error={deltaError} disabled={locked} />
+        <Button variant="secondary" size="S" aria-label={`${name} 재고 변경`} disabled={locked || !!deltaError || delta === '' || toInt(delta) === 0} onClick={adjustStock}>{busy === 'stock' ? '변경 중…' : '변경'}</Button>
+      </div></td>
+    </tr>
+    {error && <tr><td colSpan={4}><ActionAlert error={error} onReload={reload} /></td></tr>}
+  </>
 }
 
 function DeleteSection({ product, reload }: EditorProps) {

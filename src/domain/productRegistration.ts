@@ -81,7 +81,7 @@ export function validateProductRegistration(input: ProductRegistrationPayload, i
 
 /** 생성 응답과 저장된 결과를 검증한다. 잘못된 응답도 새 키 생성 근거가 아니다. */
 export function parseProductCreateResult(value: unknown): ProductCreateResult {
-  const fail = () => { throw new ApiError('UNKNOWN', '등록 응답을 확인하지 못했어요. 같은 내용과 키로 재시도해 주세요.') }
+  const fail = () => { throw new ApiError('UNKNOWN', '등록 결과를 확인하지 못했어요. 다시 시도해 주세요.') }
   const record = (v: unknown): Record<string, unknown> => typeof v === 'object' && v !== null ? v as Record<string, unknown> : fail()
   const id = (v: unknown): string => {
     if (typeof v === 'string' && /^[1-9]\d*$/.test(v)) return v

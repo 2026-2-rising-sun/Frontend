@@ -39,7 +39,7 @@ export function SellerLayout() {
           ))}
         </nav>
         <Link to="/" className={styles.shop}>
-          ← 쇼핑몰로
+          <span aria-hidden="true">← </span>쇼핑몰로
         </Link>
       </aside>
       <main className={styles.content}>

@@ -13,6 +13,8 @@
   border-radius: var(--radius-md);
 }
 
+.compact { height: 40px; padding: 0 var(--space-3); }
+
 .field:focus-within {
   border-color: var(--border-focus);
   box-shadow: var(--focus-ring);
