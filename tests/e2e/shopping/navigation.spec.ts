@@ -12,6 +12,7 @@ test('홈과 판매자 메뉴, 보관한 알림에서 방송 연결이 시작되
     if (path.endsWith('/notifications')) return items([{ id: 7, eventType: 'BroadcastStarted', title: '보관한 방송 소식', body: '방송이 시작됐어요.', linkType: 'BROADCAST', linkValue: '42', occurredAt: date, readAt: null }])
     if (path.endsWith('/broadcast-alerts')) return items([{ targetId: 42, createdAt: date }])
     if (path.endsWith('/broadcast-alerts/42') && route.request().method() === 'DELETE') return route.fulfill({ status: 204 })
+    if (path.endsWith('/seller/products')) return ok({ items: [], page: 0, size: 20, totalElements: 0 })
     if (path.endsWith('/restock-alerts') || path.endsWith('/products')) return items([])
     return route.fulfill({ status: 404 })
   })

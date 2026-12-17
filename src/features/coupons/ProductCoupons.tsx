@@ -26,7 +26,7 @@ function ProductCouponScope({ productId, price, memberId }: { productId: string;
     {data.error ? <Alert type="warning" title="쿠폰 혜택을 확인하지 못했어요"><Button variant="secondary" size="S" onClick={data.reload} disabled={data.loading}>다시 조회</Button></Alert>
       : data.data === undefined ? <p className={styles.muted} role="status">상품 쿠폰을 확인하고 있어요.</p>
       : data.data.length ? <CouponBenefits key={data.data.map(c => c.couponId).join(':')} coupons={data.data} productId={productId} price={price} memberId={memberId} refreshing={data.loading} onError={setError} onStale={data.reload} />
-      : <p className={styles.muted}>지금 받을 수 있는 상품 쿠폰이 없어요. 보유 쿠폰의 적용 여부는 주문서에서 확인해 주세요.</p>}
+      : <p className={styles.muted}>지금 받을 수 있는 상품 쿠폰이 없어요.</p>}
   </section>
 }
 
@@ -92,6 +92,6 @@ function CouponBenefits({ coupons, productId, price, memberId, refreshing, onErr
         <p className={styles.muted}>{!memberCoupon && <>받기 {formatFullDateTime(coupon.endsAt)}까지 · </>}사용 {formatFullDateTime(memberCoupon?.expiresAt ?? coupon.expiresAt)}까지</p>
       </article>
     })}
-    <p className={styles.muted}>일부 옵션에만 적용될 수 있어요. 사용 가능한 쿠폰은 주문서에서 선택해 주세요. 이 상품의 최종 적용 여부와 할인액은 주문서에서 확인해요.</p>
+    <p className={styles.muted}>일부 옵션에만 적용될 수 있어요.</p>
   </>
 }

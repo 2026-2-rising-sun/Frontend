@@ -41,7 +41,6 @@ export function SellerLayout() {
         <Link to="/" className={styles.shop}>
           ← 쇼핑몰로
         </Link>
-        <p className={styles.notice}>판매자 계정으로 로그인되어 있어요.</p>
       </aside>
       <main className={styles.content}>
         <Outlet />

@@ -71,7 +71,7 @@ export function OrderForm({ order, busy, ready, canRetryApproval, onChange, onPa
       {/* 매초 바뀌는 값이라 role="status" 밖에 둔다. 화면 낭독기가 매초 읽지 않게. */}
       {remaining !== null && (expired
         ? <p className="t-caption">결제 가능 시간이 지나 주문을 확인하고 있어요.</p>
-        : <p className="t-caption">결제 가능 시간 {formatRemaining(remaining)} · 수량이나 쿠폰을 바꾸면 주문서를 새로 만들어요.</p>)}
+        : <p className="t-caption">결제 가능 시간 {formatRemaining(remaining)}</p>)}
       {amount < 1 && <Alert type="warning" title="0원은 결제할 수 없어요">쿠폰이나 수량을 바꿔 주세요.</Alert>}
       {!ready && <Alert type="warning" title="결제 인증 연결 준비 중">지금은 결제창을 열 수 없어요.</Alert>}
       {canRetryApproval ? (

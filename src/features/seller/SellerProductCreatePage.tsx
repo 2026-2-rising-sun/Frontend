@@ -92,7 +92,7 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
       // 생성 성공은 상세 GET과 독립적이다. 저장소 장애도 성공을 실패로 되돌리지 않는다.
       setResult(created)
       try { initial.attempt!.complete(key, created) }
-      catch { setStorageWarning('등록은 완료됐지만 결과를 브라우저에 보관하지 못했어요. 상품 ID를 기록해 주세요. 다시 등록하지 마세요.') }
+      catch { setStorageWarning('같은 상품을 다시 등록하지 마세요.') }
     })
   }
 
@@ -102,27 +102,25 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
       if (snapshot) initial.attempt!.finish(snapshot.key)
       setName(''); setDescription(''); setSkus([blankSku()]); setTypes([]); setImage(null)
       setResult(null); setLocked(false); setPendingFilename(undefined); setValidation(null); setStorageWarning(null); clearError()
-    } catch { setStorageWarning('복구 기록을 정리하지 못했어요. 브라우저 저장소를 확인해 주세요.') }
+    } catch { setStorageWarning('새로 등록하지 못했어요. 페이지를 새로고침해 주세요.') }
   }
 
   return <>
     <div className={styles.pageHead}>
       <Link to="/seller/products" className={styles.back}>← 상품 목록</Link>
       <h1 className="t-h1">{result ? '상품 등록 완료' : '상품 등록'}</h1>
-      <p className={styles.pageDescription}>대표 이미지와 상품정보, 옵션별 가격·초기 재고를 함께 등록해요.</p>
     </div>
-    {initial.error ? <Alert type="danger" title="등록 복구 기록을 확인해 주세요">{initial.error} 브라우저 저장소를 사용할 수 있는지 확인해 주세요. 이전 요청이 있다면 상품 목록에서 결과를 먼저 확인해 주세요.</Alert>
+    {initial.error ? <Alert type="danger" title="이전 등록 내용을 불러오지 못했어요">상품 목록에서 등록됐는지 먼저 확인해 주세요.</Alert>
       : result ? <SellerSection title="등록 결과">
-        <Alert type="success" title="상품을 등록했어요">상품 ID {result.productId}{result.status === 'READY' && ' · 판매를 준비하고 있어요. 잠시 뒤 자동으로 판매가 시작돼요.'}</Alert>
-        {storageWarning && <Alert type="warning" title="등록 결과 보관 안내">{storageWarning}</Alert>}
+        <Alert type="success" title="상품을 등록했어요">상품 ID {result.productId}{result.status === 'READY' && ' · 곧 판매가 시작돼요.'}</Alert>
+        {storageWarning && <Alert type="warning" title="확인해 주세요">{storageWarning}</Alert>}
         <h2 className="t-h4">{name}</h2>
-        <p className={styles.hint}>등록 시점의 결과예요. 이후 가격·재고 변경은 이 기록에 반영되지 않아요.</p>
         <ul className={styles.skuResults} aria-label="등록된 판매 옵션">
           {result.skus.map(sku => <li key={sku.skuId} className={styles.skuResult}>
             <strong>{optionText(sku.options) || '기본 옵션'}</strong>
-            <span>SKU ID {sku.skuId}</span>
-            <span>{formatPrice(sku.price)} · 재고 {sku.available}개</span>
-            <span>{sku.available === 0 ? '품절' : '재고 있음'}</span>
+            <span>옵션 ID {sku.skuId}</span>
+            <span>{formatPrice(sku.price)}</span>
+            <span>{sku.available === 0 ? '품절' : `재고 ${sku.available.toLocaleString()}개`}</span>
           </li>)}
         </ul>
         <div className={styles.actions}>
@@ -131,38 +129,37 @@ function ProductRegistrationForm({ sellerId }: { sellerId: string }) {
           <Button onClick={startNew}>다른 상품 등록</Button>
         </div>
       </SellerSection> : <form onSubmit={submit} noValidate className={styles.registrationForm} aria-busy={busy !== null}>
-        {locked && <Alert type="warning" title="이전 등록 결과를 확인해 주세요">입력은 보관되어 있어요. {pendingFilename ? `이전 이미지(${pendingFilename})를` : '같은 이미지를'} 다시 선택하면 같은 요청으로 재시도해요. 이 탭에서 새로고침·화면 재진입을 지원하며, 탭을 닫거나 저장소를 지우면 복구할 수 없어요.</Alert>}
-        {(error || validation) && <Alert type="danger" title={error?.code === 'CONFLICT' ? '등록 요청 내용이 달라요' : '등록 내용을 확인해 주세요'}>
-          {validation || (error?.code === 'CONFLICT' ? '같은 요청 키에 다른 내용이 전달됐어요. 이전 이미지와 입력을 확인해 주세요. 새 키로 자동 등록하지 않아요.' : error?.message)}
-          {locked && <p>등록 처리 중이거나 응답을 받지 못한 경우에도 같은 내용으로 재시도해 주세요.</p>}
+        {locked && !busy && !error && <Alert type="warning" title="등록 결과를 확인하지 못했어요">{image ? '' : `이미지${pendingFilename ? `(${pendingFilename})` : ''}를 다시 선택하고 `}다시 시도를 눌러 주세요.</Alert>}
+        {(error || validation) && <Alert type="danger" title={error?.code === 'CONFLICT' ? '이전 등록 내용과 달라요' : locked && !validation ? '등록 결과를 확인하지 못했어요' : '등록 내용을 확인해 주세요'}>
+          {validation || (error?.code === 'CONFLICT' ? '처음에 고른 이미지로 다시 시도해 주세요.' : error?.message)}
         </Alert>}
-        <SellerSection title="상품정보" description="등록하면 잠시 뒤 자동으로 판매가 시작돼요.">
+        <SellerSection title="상품정보">
           <div className={styles.form}>
             <Input label="상품명" value={name} onChange={e => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX} disabled={disabled} required />
             <Textarea label="상품 설명" value={description} onChange={e => setDescription(e.target.value)} maxLength={PRODUCT_DESCRIPTION_MAX} disabled={disabled} required />
-            <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} note="상품정보·가격·재고와 함께 등록해요. 재고가 0인 옵션은 품절로 표시해요." />
+            <ImageUpload label="대표 이미지" file={image} onChange={setImage} disabled={busy !== null} />
           </div>
         </SellerSection>
-        <SellerSection title="판매 옵션" description={`최대 ${INITIAL_SKU_MAX}개까지 등록해요. 옵션이 여러 개면 옵션 종류를 고르고 조합을 서로 다르게 입력해 주세요.`}>
+        <SellerSection title="판매 옵션" description="옵션이 여러 개면 종류를 먼저 골라 주세요.">
           <div className={styles.form}>
             <fieldset className={styles.optionTypes} disabled={disabled}>
               <legend>옵션 종류</legend>
               {OPTION_TYPES.map(type => <Checkbox key={type} label={typeLabel(type)} checked={types.includes(type)} onChange={e => setTypes(OPTION_TYPES.filter(t => t === type ? e.target.checked : types.includes(t)))} />)}
             </fieldset>
             {skus.map((sku, index) => <fieldset key={sku.id} className={styles.skuFields} disabled={disabled}>
-              <legend>판매 옵션 {index + 1}</legend>
-              {types.map(type => <Input key={type} label={`${typeLabel(type)} ${index + 1}`} value={sku.values[type] ?? ''} onChange={e => updateOption(sku.id, type, e.target.value)} maxLength={OPTION_VALUE_MAX} required />)}
-              <div className={`${styles.formRow} ${styles.formRow2}`}>
-                <Input label={`판매 가격 ${index + 1}(원)`} inputMode="numeric" value={sku.price} onChange={e => updateSku(sku.id, 'price', e.target.value)} required />
-                <Input label={`초기 재고 ${index + 1}(개)`} inputMode="numeric" value={sku.stock} onChange={e => updateSku(sku.id, 'stock', e.target.value)} required />
+              <legend>옵션 {index + 1}</legend>
+              <div className={styles.skuGrid}>
+              {types.map(type => <Input key={type} label={typeLabel(type)} aria-label={`${typeLabel(type)} ${index + 1}`} value={sku.values[type] ?? ''} onChange={e => updateOption(sku.id, type, e.target.value)} maxLength={OPTION_VALUE_MAX} required />)}
+                <Input label="판매 가격(원)" aria-label={`판매 가격 ${index + 1}(원)`} inputMode="numeric" value={sku.price} onChange={e => updateSku(sku.id, 'price', e.target.value)} required />
+                <Input label="재고(개)" aria-label={`초기 재고 ${index + 1}(개)`} inputMode="numeric" value={sku.stock} onChange={e => updateSku(sku.id, 'stock', e.target.value)} required />
               </div>
-              <Button variant="tonal" onClick={() => setSkus(rows => rows.filter(row => row.id !== sku.id))} disabled={disabled || skus.length === 1} aria-label={`판매 옵션 ${index + 1} 삭제`}>옵션 삭제</Button>
+              {skus.length > 1 && <Button variant="secondary" size="S" onClick={() => setSkus(rows => rows.filter(row => row.id !== sku.id))} disabled={disabled} aria-label={`판매 옵션 ${index + 1} 삭제`}>삭제</Button>}
             </fieldset>)}
-            <Button variant="secondary" onClick={() => setSkus(rows => [...rows, blankSku()])} disabled={disabled || skus.length >= INITIAL_SKU_MAX}>판매 옵션 추가</Button>
+            <Button variant="secondary" onClick={() => setSkus(rows => [...rows, blankSku()])} disabled={disabled || skus.length >= INITIAL_SKU_MAX}>옵션 추가</Button>
           </div>
         </SellerSection>
         <div className={styles.actions}>
-          <Button type="submit" disabled={busy !== null}>{busy ? '등록 중…' : locked ? '같은 요청으로 재시도' : '상품 등록'}</Button>
+          <Button type="submit" disabled={busy !== null}>{busy ? '등록 중…' : locked ? '다시 시도' : '상품 등록'}</Button>
         </div>
       </form>}
   </>

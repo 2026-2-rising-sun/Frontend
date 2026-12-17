@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { AsyncView } from '../../components/AsyncView'
-import { Alert, Button, ButtonLink, ImageUpload, Input, Skeleton, StatusBadge, Textarea, productBadge } from '../../components/ui'
+import { Alert, Button, ButtonLink, ImageUpload, Input, Skeleton, StatusBadge, Textarea, Thumbnail, productBadge } from '../../components/ui'
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from '../../domain/constraints'
 import { ApiError } from '../../domain/errors'
 import { optionText } from '../../domain/orders'
@@ -51,22 +51,20 @@ function ProductEditor({ product, reload, onDone }: EditorProps) {
   const registering = product.status === 'READY'
   return (
     <>
-      <section className={styles.productOverview} aria-label="상품 설정 현황">
-        <div className={styles.cardHead}><h2 className="t-h4">{product.name}</h2><StatusBadge status={productBadge(product.status)} /></div>
-        <p>{registering ? '판매를 준비하고 있어요. 잠시 뒤 자동으로 판매가 시작돼요.' : product.status === 'SOLD_OUT' ? '현재 품절이에요. 재고를 추가하면 다시 판매할 수 있어요.' : '변경할 항목으로 바로 이동하세요. 각 항목에서 따로 저장할 수 있어요.'}</p>
-        <nav className={styles.sectionLinks} aria-label="상품 설정 바로가기"><a href="#basic-info">1. 기본정보</a><a href="#sale-info">2. 가격·재고</a><a href="#delete">3. 상품 삭제</a></nav>
-        {(product.status === 'SELLING' || product.status === 'SOLD_OUT') && <div className={styles.actions}><ButtonLink to={`/products/${product.id}`} variant="tonal">공개 상세 보기</ButtonLink></div>}
+      <section className={styles.card} aria-label="상품">
+        <div className={styles.rowMain}>
+          <Thumbnail src={product.imageUrl} alt="" className={styles.productThumb} />
+          <div className={styles.rowText}><h2 className="t-h4">{product.name}</h2><span className={styles.rowMeta}>상품 ID {product.id}</span></div>
+          <StatusBadge status={productBadge(product.status)} className={styles.productBadge} />
+        </div>
+        {(product.status === 'SELLING' || product.status === 'SOLD_OUT') && <div className={styles.actions}><ButtonLink to={`/products/${product.id}`} size="S" variant="secondary">상품 페이지 보기</ButtonLink></div>}
       </section>
-      <div id="basic-info" className={styles.editorSection}><BasicInfoSection key={product.version} product={product} reload={reload} onDone={onDone} /></div>
-      <div id="sale-info" className={styles.editorSection}>
-        <SellerSection title="가격·재고" description="가격은 새로 생기는 주문부터 적용되고, 이미 만든 주문 금액은 바뀌지 않아요. 화면의 재고는 주문과 변경 내용이 1분 남짓 늦게 보일 수 있어요.">
-          <div className={styles.form}>
-            {registering && <Alert type="info" title="아직 가격과 재고를 바꿀 수 없어요">상품의 판매 준비가 끝나면 바꿀 수 있어요. 잠시 뒤 다시 조회해 주세요.<Button variant="secondary" size="S" onClick={reload}>다시 조회</Button></Alert>}
-            {product.skus.map(sku => <SkuFields key={`${sku.skuId}:${sku.price}`} product={product} sku={sku} disabled={registering} reload={reload} onDone={onDone} />)}
-          </div>
-        </SellerSection>
-      </div>
-      <div id="delete" className={styles.editorSection}><DeleteSection product={product} reload={reload} onDone={onDone} /></div>
+      <BasicInfoSection key={product.version} product={product} reload={reload} onDone={onDone} />
+      <SellerSection title="가격·재고" description="변경한 가격은 새 주문부터 적용돼요.">
+        {registering && <Alert type="info" title="판매 준비 중이에요">준비가 끝나면 가격과 재고를 바꿀 수 있어요. <Button variant="secondary" size="S" onClick={reload}>새로고침</Button></Alert>}
+        {product.skus.map(sku => <SkuFields key={`${sku.skuId}:${sku.price}`} product={product} sku={sku} disabled={registering} reload={reload} onDone={onDone} />)}
+      </SellerSection>
+      <DeleteSection product={product} reload={reload} onDone={onDone} />
     </>
   )
 }
@@ -95,7 +93,7 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
   }
 
   return (
-    <SellerSection title="기본정보" description="상품명·설명·대표 이미지. 가격·재고는 아래에서 관리해요.">
+    <SellerSection title="기본정보">
       <form className={styles.form} onSubmit={submit} noValidate>
         <ActionAlert error={error} onReload={reload} />
         <Input label="상품명" value={name} onChange={(e) => setName(e.target.value)} maxLength={PRODUCT_NAME_MAX + 20} placeholder="예: 무선 노이즈캔슬링 이어폰" error={attempted ? nameError || undefined : undefined} />
@@ -105,8 +103,8 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
           file={image}
           onChange={setImage}
           registered={!!product.imageUrl}
+          currentUrl={product.imageUrl}
           disabled={busy !== null}
-          note="저장할 때 대표 이미지를 업로드합니다."
         />
         <div className={styles.actions}>
           <Button type="submit" disabled={busy !== null}>
@@ -134,7 +132,7 @@ function SkuFields({ product, sku, disabled, reload, onDone }: EditorProps & { s
   const changePrice = async () => {
     onDone(null)
     if (await run('price', () => api.seller.products.changePrice(product.id, sku.skuId, toInt(price)))) {
-      onDone('가격을 변경했어요. 새 주문부터 적용돼요.')
+      onDone('가격을 변경했어요.')
       reload()
     }
   }
@@ -147,12 +145,12 @@ function SkuFields({ product, sku, disabled, reload, onDone }: EditorProps & { s
         // 이미 적용됐을 수 있다. 같은 수량을 그대로 다시 보내지 않도록 입력을 비운다.
         setDelta('')
         if (e instanceof ApiError && e.code === 'SERVICE_UNAVAILABLE') throw e
-        throw new ApiError('UNKNOWN', '재고가 변경됐는지 확인하지 못했어요. 다시 요청하면 두 번 적용될 수 있으니 현재 재고를 먼저 확인해 주세요.')
+        throw new ApiError('UNKNOWN', '재고가 변경됐는지 확인하지 못했어요. 현재 재고를 먼저 확인해 주세요.')
       }
     })
     if (changed) {
       setDelta('')
-      onDone('재고를 변경했어요. 화면의 재고에는 1분 남짓 뒤에 반영돼요.')
+      onDone('재고를 변경했어요. 잠시 뒤 화면에 반영돼요.')
       reload()
     }
   }
@@ -160,21 +158,19 @@ function SkuFields({ product, sku, disabled, reload, onDone }: EditorProps & { s
   return (
     <fieldset className={styles.skuFields} disabled={disabled || busy !== null}>
       <legend>{name}</legend>
-      <p className={styles.hint}>SKU ID {sku.skuId} · 현재 가격 {formatPrice(sku.price)} · 재고 {sku.available.toLocaleString()}개</p>
+      <p className={styles.rowMeta}>옵션 ID {sku.skuId} · {formatPrice(sku.price)} · 재고 {sku.available.toLocaleString()}개</p>
       <ActionAlert error={error} onReload={reload} />
-      <div className={styles.formRow}>
-        <Input label="판매 가격(원)" aria-label={`${name} 판매 가격(원)`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={priceError} />
-        <div className={styles.actions}>
+      <div className={`${styles.formRow} ${styles.formRow2}`}>
+        <div className={styles.inline}>
+          <Input label="판매 가격(원)" aria-label={`${name} 판매 가격(원)`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={priceError} />
           <Button variant="secondary" aria-label={`${name} 가격 변경`} disabled={!!priceError || price === '' || toInt(price) === sku.price} onClick={changePrice}>
-            {busy === 'price' ? '변경 중…' : '가격 변경'}
+            {busy === 'price' ? '변경 중…' : '변경'}
           </Button>
         </div>
-      </div>
-      <div className={styles.formRow}>
-        <Input label="재고 증감량(개)" aria-label={`${name} 재고 증감량(개)`} inputMode="numeric" value={delta} onChange={(e) => setDelta(e.target.value)} error={deltaError} helper="추가는 양수, 감소는 음수로 입력하세요." />
-        <div className={styles.actions}>
+        <div className={styles.inline}>
+          <Input label="재고 추가·차감(개)" aria-label={`${name} 재고 추가·차감(개)`} inputMode="numeric" placeholder="예: 10, -5" value={delta} onChange={(e) => setDelta(e.target.value)} error={deltaError} />
           <Button variant="secondary" aria-label={`${name} 재고 변경`} disabled={!!deltaError || delta === '' || toInt(delta) === 0} onClick={adjustStock}>
-            {busy === 'stock' ? '변경 중…' : '재고 변경'}
+            {busy === 'stock' ? '변경 중…' : '변경'}
           </Button>
         </div>
       </div>
@@ -191,7 +187,7 @@ function DeleteSection({ product, reload }: EditorProps) {
     if (await run('delete', () => api.seller.products.remove(product.id, product.version))) navigate('/seller/products', { replace: true })
   }
   return (
-    <SellerSection title="상품 삭제" description="삭제하면 판매가 끝나고 되돌릴 수 없어요. 이전 주문 내역은 그대로 남아요.">
+    <SellerSection title="상품 삭제" description="삭제한 상품은 되돌릴 수 없어요.">
       <div className={styles.form}>
         <ActionAlert error={error} onReload={reload} />
         {asking
