@@ -53,25 +53,11 @@ test('만족 비율은 매우 만족해요와 만족해요를 합친 비율이�
   assert.equal(satisfiedPercent(null), null)
 })
 
-test('모의 상품 목록은 무료배송, 가격 범위, 가격순 정렬을 지킨다', () => {
-  type Item = { price: number; freeShipping: boolean; }
+test('모의 상품 목록은 가격 범위, 가격순 정렬을 지킨다', () => {
+  type Item = { price: number }
   const items = (path: string) => (ask(path)!.body as { items: Item[] }).items
-  const free = items('/v1/products?freeShipping=true&size=50')
-  assert.ok(free.length > 0 && free.every(item => item.freeShipping))
   const ranged = items('/v1/products?minPrice=10000&maxPrice=20000&size=50')
   assert.ok(ranged.length > 0 && ranged.every(item => item.price >= 10000 && item.price <= 20000))
   const prices = items('/v1/products?sort=PRICE_ASC&size=50').map(item => item.price)
   assert.deepEqual(prices, prices.toSorted((a, b) => a - b))
-})
-
-test('모의 상품은 모두 이름 있는 세부 분류에 속하고, 세부 분류마다 상품이 하나 이상 있다', async () => {
-  const { SUBCATEGORIES } = await import('../src/domain/subcategories')
-  const products = mockProducts()
-  for (const [category, subs] of Object.entries(SUBCATEGORIES)) {
-    assert.ok(!subs!.some(sub => sub.label.includes('기타')), category)
-    for (const sub of subs!) assert.ok(products.some(product => product.category === category && product.subcategory === sub.value), `${category} ${sub.label}`)
-  }
-  for (const product of products) assert.ok(SUBCATEGORIES[product.category]!.some(sub => sub.value === product.subcategory), product.name)
-  const page = ask('/v1/products?category=FOOD&subcategory=processed&size=50')?.body as { items: { subcategory: string }[] }
-  assert.ok(page.items.length > 0 && page.items.every(item => item.subcategory === 'processed'))
 })

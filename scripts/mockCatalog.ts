@@ -182,17 +182,15 @@ export function catalogMock(products = mockProducts(), decorate: (items: MockPro
       return product && { body: { ...decorate(fluctuate([product]))[0], maxQuantity: Math.min(product.available, 10) } }
     }
     if (url.pathname !== '/v1/products') return
-    const q = url.searchParams.get('q')?.trim(), status = url.searchParams.get('status'), category = url.searchParams.get('category'), subcategory = url.searchParams.get('subcategory')
+    const q = url.searchParams.get('q')?.trim(), status = url.searchParams.get('status'), category = url.searchParams.get('category')
     // 계약상 sort 를 생략하면 최신순이지만, 화면의 기본 정렬인 랭킹순을 확인할 수 있게 모의 서버는 랭킹순으로 답한다.
     const sort = SORTS[url.searchParams.get('sort') as keyof typeof SORTS] ?? SORTS.RANKING
-    const free = url.searchParams.get('freeShipping') === 'true'
     const min = Number(url.searchParams.get('minPrice') ?? '') || 0, max = Number(url.searchParams.get('maxPrice') ?? '') || Infinity
     const found = products
       .filter(item => !q || item.name.includes(q) || item.brandName.includes(q))
       .filter(item => !status || item.salesStatus === status)
       .filter(item => !category || item.category === category)
-      .filter(item => !subcategory || item.subcategory === subcategory)
-      .filter(item => (!free || item.freeShipping) && item.price >= min && item.price <= max)
+      .filter(item => item.price >= min && item.price <= max)
       .toSorted(sort)
     const from = Number(url.searchParams.get('cursor') ?? 0) || 0
     const size = Math.min(Number(url.searchParams.get('size') ?? 20) || 20, 50)
