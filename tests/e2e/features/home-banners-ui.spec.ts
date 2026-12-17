@@ -20,7 +20,7 @@ async function fixture(page: Page, options: { bannerFailure?: boolean } = {}) {
       return route.fulfill({ json: { content, number: 0, size: 3, totalElements: content.length, totalPages: content.length ? 1 : 0 } })
     }
     if (url.pathname.endsWith('/broadcasts/11/products')) return route.fulfill({ json: [] })
-    if (url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [], hasNext: false, nextCursor: null } })
+    if (url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [{ productId: 1, name: '인기 상품', mainImageUrl: null, price: 1000, salesStatus: 'ON_SALE', available: 5, viewingCount: 3 }], hasNext: false, nextCursor: null } })
     return route.fulfill({ status: 404 })
   })
 }

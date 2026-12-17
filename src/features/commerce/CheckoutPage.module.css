@@ -1,40 +1,27 @@
-.layout { display: flex; flex-direction: column; gap: var(--space-5); }
-.main, .side { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+/* 주문서·주문 상세: 왼쪽 상품, 오른쪽 결제 금액 */
+.layout { display: flex; flex-direction: column; gap: var(--space-8); }
+.main, .side { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-}
+.card { display: flex; flex-direction: column; gap: var(--space-4); }
+.side .card { padding: var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
 
 .rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
-.rows > div { display: flex; justify-content: space-between; font: 400 14px/22px var(--font-sans); }
-.rows dt { color: var(--text-secondary); }
-.rows dd { margin: 0; font-weight: 500; }
+.rows > div { display: flex; justify-content: space-between; gap: var(--space-3); font: 400 14px/22px var(--font-sans); }
+.rows dt { flex: none; color: var(--text-secondary); }
+.rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 
-.total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-default);
-  font: 500 16px/24px var(--font-sans);
-  color: var(--text-secondary);
-}
+.total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-default); font: 500 15px/24px var(--font-sans); }
+.total strong { font: 700 22px/30px var(--font-sans); }
+.remaining { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
+.remaining strong { color: var(--brand-default); font-variant-numeric: tabular-nums; }
 
-.total strong { color: var(--text-brand); }
 /* 품목마다 상품 정보 아래에 수량과 쿠폰을 둔다. */
 .item { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-default); }
 .itemControls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .itemControls > :last-child { flex: 1; min-width: 180px; }
 
-/* 데스크톱: 폼(좌) + 결제 금액(우, 스크롤 시 고정) */
 @media (min-width: 1024px) {
-  .layout { flex-direction: row; align-items: flex-start; gap: var(--space-8); }
-  .main { flex: 1; }
-  .side { width: 380px; flex: none; position: sticky; top: calc(var(--header-height) + var(--space-6)); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .side { position: sticky; top: calc(var(--header-height) + var(--space-5)); }
+  .itemControls { padding-left: 100px; }
 }

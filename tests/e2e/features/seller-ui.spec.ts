@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function sellerSession(page: Page) {
   await page.route('**/api/notification/**', route => route.fulfill({ json: { unreadCount: 0 } }))
+  await page.route('**/api/commercecore/v1/cart/items', route => route.fulfill({ json: { items: [] } }))
   await page.route('**/broadcasts/*/viewers', route => route.fulfill({ json: { broadcastId: 1, total: 2, measuredAt: new Date().toISOString(), expiresAfterSeconds: 60 } }))
   await page.route('**/api/member/**', route => route.fulfill({ json: {
     success: true,
@@ -30,21 +31,21 @@ test('상품 목록은 옵션을 합친 가격·재고를 보여 주고, 더 불
   })
   await sellerSession(page)
   const list = page.getByRole('region', { name: '상품 목록', exact: true })
-  const selling = list.getByRole('article').filter({ hasText: '판매 중 상품' })
+  const selling = list.getByRole('row').filter({ hasText: '판매 중 상품' })
   await expect(selling).toContainText('24,000원부터')
   await expect(selling).toContainText('12개')
-  await expect(list.getByRole('article').filter({ hasText: '준비 상품' })).toContainText('잠시 뒤 자동으로 판매가 시작돼요.')
+  await expect(list.getByRole('row').filter({ hasText: '준비 상품' })).toContainText('판매 준비')
   await expect(page.getByRole('group', { name: '판매 상태' })).toHaveCount(0)
   await page.getByLabel('상품 검색').fill('추가')
-  await expect(page.getByText('아직 불러오지 않은 상품이 있어요.', { exact: false })).toBeVisible()
+  await expect(page.getByText('더 보기를 눌러 이어서 찾아보세요.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: '더 보기 (2/3)' }).click()
-  await expect(list.getByRole('link', { name: '추가 품절 상품 상품 관리' })).toHaveAttribute('href', '/seller/products/3')
-  await expect(list.getByRole('article')).toHaveCount(1)
+  await expect(list.getByRole('link', { name: '추가 품절 상품 관리' })).toHaveAttribute('href', '/seller/products/3')
+  await expect(list.getByRole('row')).toHaveCount(2) // 머리글 포함
   expect(requests.at(-1)).toBe('?page=1&size=20')
   await page.reload()
   await expect(page.getByLabel('상품 검색')).toHaveValue('추가')
   await page.getByRole('button', { name: '검색 초기화' }).click()
-  await expect(list.getByRole('article')).toHaveCount(2)
+  await expect(list.getByRole('row')).toHaveCount(3)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

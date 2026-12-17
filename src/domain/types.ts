@@ -28,8 +28,6 @@ export interface Product {
   featuredLive?: { id: string; title: string } | null
   /** 1단계 상품 분류. null 은 미분류. */
   category?: ProductCategory | null
-  /** 세부 분류 값(SUBCATEGORIES). 아직 계약에 없어 모의 서버만 보낸다. */
-  subcategory?: string | null
   /** 아래는 아직 Backend 계약에 없는 표시용 정보다. 지금은 로컬 모의 서버만 보내고, 없으면 화면에서 숨긴다. */
   brand?: string | null
   /** 할인 전 가격. price(베리특가)보다 클 때만 값이 있다. */
@@ -83,8 +81,8 @@ export const categoryLabel = (value: ProductCategory | null | undefined) => PROD
 const CONTRACT_CATEGORIES: readonly string[] = ['FASHION', 'BEAUTY', 'FOOD', 'LIVING', 'DIGITAL', 'KIDS', 'ETC']
 export const isProductCategory = (value: string | null | undefined): value is ProductCategory => CONTRACT_CATEGORIES.includes(value ?? '')
 
-/** 상품 정렬. LATEST, PRICE_ASC, PRICE_DESC 만 계약에 있고 RANKING(기본), SALES, REVIEWS 는 아직 화면 확인용이다. */
-export type ProductSort = 'RANKING' | 'SALES' | 'REVIEWS' | 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC'
+/** 상품 정렬. RANKING 은 최근 7일 상세 조회수가 많은 순서다. */
+export type ProductSort = 'RANKING' | 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC'
 export type ProductStatusFilter = 'ALL' | 'SELLING' | 'SOLD_OUT'
 
 /** 목록 조회는 일정 개수씩(페이지 단위) 가져온다. page 는 0부터 시작. */
@@ -110,10 +108,6 @@ export interface ProductListParams extends PageParams {
   query?: string
   /** 생략하면 미분류를 포함한 전체 */
   category?: ProductCategory
-  /** 아래는 아직 계약에 없는 필터다. 지금은 로컬 모의 서버만 적용한다. */
-  /** 세부 분류 값. category 와 함께 쓴다. */
-  subcategory?: string
-  freeShipping?: boolean
   /** 베리특가(price) 기준 원 단위 범위. 양 끝 포함. */
   minPrice?: number
   maxPrice?: number
@@ -153,6 +147,7 @@ export interface SellerProduct {
   version: number
   name: string
   description: string
+  category: ProductCategory | null
   imageUrl: string | null
   status: ProductStatus
   /** available 은 표시용 재고다. 주문과 재고 변경이 1분 남짓 늦게 보일 수 있다. */
@@ -162,6 +157,8 @@ export interface SellerProduct {
 export interface ProductBasicInput {
   name: string
   description: string
+  /** 보내지 않으면 지금 분류를 그대로 둔다. */
+  category?: ProductCategory
   /** 대표 이미지 파일(선택). 화면에서 형식·용량을 확인한 뒤 전달한다. */
   image?: File | null
 }

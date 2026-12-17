@@ -23,14 +23,14 @@ function ReturnScope({ number }: { number: string }) {
         if (disposed) return
         // PENDING 은 거절이다. 주문서에서 사유를 보여 주고 새 결제창으로 다시 결제한다.
         if (status === 'PENDING') navigate(orderPath(number), { replace: true, state: { declined: true, declineMessage } })
-        else navigate(`${orderPath(number)}?completed=1`, { replace: true })
+        else { window.dispatchEvent(new Event('cart-changed')); navigate(`${orderPath(number)}?completed=1`, { replace: true }) }
       })
-      .catch(cause => { if (!disposed) setError(cause instanceof Error ? cause.message : '같은 주문의 결과를 다시 확인해 주세요.') })
+      .catch(cause => { if (!disposed) setError(cause instanceof Error ? cause.message : '잠시 뒤 다시 확인해 주세요.') })
     return () => { disposed = true }
   }, [api, session, number, result, navigate, attempt])
   return <PageContainer narrow><h1 className="t-h1">결제 확인</h1>
     {error ? (
-      <Alert type="warning" title="승인 결과를 확인하지 못했어요">
+      <Alert type="warning" title="결제 결과를 확인하지 못했어요">
         {error}
         <Button
           onClick={() => {
@@ -38,16 +38,16 @@ function ReturnScope({ number }: { number: string }) {
             setAttempt(n => n + 1)
           }}
         >
-          결제 다시 확인
+          다시 확인
         </Button>
       </Alert>
     ) : result?.outcome === 'success' ? (
-      <p>결제가 완료되었는지 확인하고 있어요. 잠시만 기다려 주세요.</p>
+      <p>결제를 확인하고 있어요. 잠시만 기다려 주세요.</p>
     ) : (
-      <Alert type="warning" title="결제를 확인해 주세요">
-        {result?.message ?? '저장된 인증 결과가 없어요. 주문 상태를 확인해 주세요.'}
+      <Alert type="warning" title="결제가 완료되지 않았어요">
+        {result?.message ?? '주문 내역에서 결제 상태를 확인해 주세요.'}
       </Alert>
     )}
-    <ButtonLink to={orderPath(number)}>주문 상태 확인</ButtonLink>
+    <ButtonLink to={orderPath(number)}>주문 확인</ButtonLink>
   </PageContainer>
 }

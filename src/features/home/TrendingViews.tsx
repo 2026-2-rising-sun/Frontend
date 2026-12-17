@@ -45,6 +45,7 @@ export function TrendingViews() {
     return () => clearTimeout(timer)
   }, [at, hovered, stopped, total])
 
+  if (trending.data && !total) return null
   return <section className={styles.section} aria-labelledby="trending-views-heading">
     <div className={styles.head}>
       <h2 id="trending-views-heading" className={styles.title}>조회 급상승, 인기템</h2>
@@ -61,7 +62,7 @@ export function TrendingViews() {
     </div>
     {!trending.data && !trending.error ? <div className={styles.body}><Skeleton height={240} radius={8} /><Skeleton height={240} radius={8} /></div>
       : trending.error && !trending.data ? <div className={styles.empty}><p>인기템을 불러오지 못했어요.</p><Button variant="secondary" size="S" onClick={trending.reload}>다시 조회</Button></div>
-        : !featured ? <p className={styles.empty}>지금 보고 있는 상품이 아직 없어요.</p>
+        : !featured ? null
           : <div className={styles.body} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
             onFocus={() => setHovered(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHovered(false) }}>
             <div className={styles.viewport}>

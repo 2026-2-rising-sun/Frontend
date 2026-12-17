@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { liveEnabled } from '../../app/liveEnabled'
 import { useApi } from '../../app/apiContext'
+import { PageContainer } from '../../components/PageContainer'
 import { Alert, Button } from '../../components/ui'
 import type { AlertKind, AlertSubscription } from '../../domain/notifications'
 import { useSession } from '../auth/useSession'
@@ -9,10 +11,9 @@ import styles from './notifications.module.css'
 
 export function AlertSubscriptionsPage() {
   const session = useSession()
-  return <main className={styles.page}><h1 className="t-h1">내 알림 신청</h1><Link to="/notifications">알림함으로 이동</Link>
-    <p className={styles.meta}>대상 번호가 큰 순서로 표시해요. 삭제되거나 비공개인 대상은 상세 화면을 열 수 없지만 신청은 해제할 수 있어요.</p>
+  return <PageContainer><div><Link to="/notifications" className={styles.back}><span aria-hidden="true">← </span>알림함</Link><h1 className="t-h1">내 알림 신청</h1></div>
     {session && <><SubscriptionList key={`${session.memberId}:broadcast`} kind="broadcast" /><SubscriptionList key={`${session.memberId}:restock`} kind="restock" /></>}
-  </main>
+  </PageContainer>
 }
 function SubscriptionList({ kind }: { kind: AlertKind }) {
   const api = useApi()
@@ -51,13 +52,14 @@ function SubscriptionList({ kind }: { kind: AlertKind }) {
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '알림 해제에 실패했어요.') }
     finally { if (run === generation.current) { lock.current = false; setBusy(false) } }
   }
-  return <section aria-label={`${label} 신청 목록`}>
-    <div className={styles.row}><h2 className="t-h3">{label} 알림</h2><Button size="S" variant="secondary" disabled={busy} onClick={() => void load(null)}>새로고침</Button></div>
-    <p className={styles.meta}>{kind === 'broadcast' ? '방송 알림은 발송 후에도 신청 기록이 남아요. 현재 방송 상태나 발송 대기 여부를 뜻하지 않아요.' : '재입고 알림은 한 번 발송하면 신청 목록에서 빠져요. 다음 재입고 소식은 다시 신청해 주세요.'}</p>
+  // 방송을 끈 동안에는 남아 있는 신청이 있을 때만 보여 해제할 수 있게 한다.
+  if (kind === 'broadcast' && !liveEnabled && !items.length && !error) return null
+  return <section className={styles.section} aria-label={`${label} 신청 목록`}>
+    <div className={styles.head}><h2 className="t-h4">{label} 알림</h2><Button size="S" variant="secondary" disabled={busy} onClick={() => void load(null)}>새로고침</Button></div>
+    {kind === 'restock' && items.length > 0 && <p className={styles.meta}>재입고되면 한 번 알려 드려요.</p>}
     {error && <Alert type="danger" title={error}><Button size="S" variant="secondary" disabled={busy} onClick={() => void load(null)}>다시 시도</Button></Alert>}
-    {busy && <p role="status">처리하고 있어요.</p>}
-    {!busy && !error && !items.length && <p>신청한 {label} 알림이 없어요.</p>}
-    <ul className={styles.list}>{items.map(item => <SubscriptionItem key={`${kind}:${item.targetId}`} kind={kind} item={item} busy={busy} onRemove={() => void remove(item.targetId)} />)}</ul>
-    {hasNext && <Button variant="secondary" disabled={busy} onClick={() => void load(cursor)}>신청 더 보기</Button>}
+    {!busy && !error && !items.length && <p className={styles.meta}>신청한 {label} 알림이 없어요.</p>}
+    {items.length > 0 && <ul className={styles.list}>{items.map(item => <SubscriptionItem key={`${kind}:${item.targetId}`} kind={kind} item={item} busy={busy} onRemove={() => void remove(item.targetId)} />)}</ul>}
+    {hasNext && <div className={styles.more}><Button variant="secondary" disabled={busy} onClick={() => void load(cursor)}>신청 더 보기</Button></div>}
   </section>
 }

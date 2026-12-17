@@ -4,7 +4,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 async function login(page: Page, name = 'user', password = name) {
   await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill(name); await page.getByLabel('비밀번호', { exact: true }).fill(password)
   await page.getByRole('button', { name: '로그인', exact: true }).click()
-  await expect(page.getByRole('heading', { name: name === 'seller' ? '상품 관리' : '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: name === 'seller' ? '상품 관리' : '마이페이지', exact: true })).toBeVisible()
 }
 async function bearer(request: APIRequestContext, account = 'seller', password = account) {
   const response = await request.post('/api/member/v1/auth/login', { data: { email: account.includes('@') ? account : account + '@local.test', password } }); expect(response.ok()).toBeTruthy()
@@ -121,7 +121,7 @@ test('kind: 일반 회원의 판매자 접근을 막고 판매자 세션을 폐�
 
 test('kind: 새로고침은 검증된 로그인을 복원하고 로그아웃 후에는 복원하지 않는다', async ({ page }) => {
   await login(page)
-  await page.reload(); await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await page.reload(); await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.goto('/orders/lookup')
   await expect(page.getByRole('heading', { name: '주문 내역', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '로그아웃', exact: true }).click()

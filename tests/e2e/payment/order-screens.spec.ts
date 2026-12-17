@@ -20,7 +20,7 @@ async function pendingSheet(page: Page, request: APIRequestContext, paymentKeyPr
   const headers = { Authorization: `Bearer ${(await login_.json()).data.accessToken}` }
   await installAuthenticationDouble(page, { paymentKeyPrefix })
   await login(page, buyer.email, buyer.password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.goto(`/checkout?productId=${productId()}&quantity=1`)
   await page.getByLabel('주문자 이름').fill('e2e 구매자')
   await page.getByLabel('연락처').fill('01012345678')

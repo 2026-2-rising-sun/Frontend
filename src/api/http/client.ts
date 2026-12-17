@@ -72,7 +72,7 @@ export function createHttpClient(baseUrl: string, auth?: { accessToken: () => st
         body: options.body instanceof FormData ? options.body : options.body ? JSON.stringify(options.body) : undefined,
       })
     } catch {
-      throw new ApiError('NETWORK', options.timeoutMs ? '서버 응답을 확인하지 못했어요. 같은 주문을 다시 조회해 주세요.' : '서버에 연결하지 못했어요.')
+      throw new ApiError('NETWORK', options.timeoutMs ? '서버 응답을 확인하지 못했어요. 잠시 후 다시 확인해 주세요.' : '서버에 연결하지 못했어요.')
     } finally { if (timer) clearTimeout(timer) }
 
     if (!response.ok) {

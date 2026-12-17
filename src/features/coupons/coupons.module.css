@@ -1,7 +1,24 @@
-.stack { display: flex; flex-direction: column; gap: var(--space-4); }
-.card { padding: var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); display: flex; flex-direction: column; gap: var(--space-3); }
 .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .muted { color: var(--text-secondary); font-size: 13px; }
-.grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .target { display: flex; flex-direction: column; gap: var(--space-2); }
 .options { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); padding-left: var(--space-8); }
+
+/* 쿠폰함 */
+.coupon { display: flex; flex-direction: column; gap: 2px; padding: var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.amount { font: 700 22px/32px var(--font-sans); }
+.name { margin-bottom: var(--space-2); font: 500 14px/20px var(--font-sans); overflow-wrap: anywhere; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 36px; margin-top: auto; padding-top: var(--space-3); }
+.closed { background: var(--bg-page); color: var(--text-tertiary); }
+.closed .muted { color: var(--text-tertiary); }
+.pages { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+
+/* 판매자 쿠폰 */
+.form { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
+.targets { display: flex; flex-direction: column; gap: var(--space-4); max-height: 360px; padding: var(--space-4); overflow-y: auto; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.targets > * { flex-shrink: 0; }
+.facts { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font: 400 14px/20px var(--font-sans); }
+.facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-3); }
+.facts dt { color: var(--text-secondary); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }

@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 const required=(key:string)=>{const value=process.env[key];if(!value)throw new Error(`${key} 검증 설정이 필요합니다.`);return value}
 async function login(page:Page){
   await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill(required('ORDER_SHEET_E2E_EMAIL'));await page.getByLabel('비밀번호',{exact:true}).fill(required('ORDER_SHEET_E2E_PASSWORD'))
-  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/login'));await page.getByRole('button',{name:'로그인',exact:true}).click();const data=await(await response).json();await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/login'));await page.getByRole('button',{name:'로그인',exact:true}).click();const data=await(await response).json();await expect(page.getByRole('heading',{name:'마이페이지',exact:true})).toBeVisible()
   return {Authorization:`Bearer ${data.data.accessToken}`}
 }
 async function create(page:Page,coupon=false){

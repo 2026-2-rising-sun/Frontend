@@ -1,5 +1,4 @@
 .surface { background: var(--bg-surface); }
-.page { max-width: calc(var(--container-max) + 2 * var(--space-6)); }
 .mobileSearch { display: flex; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; background: var(--brand-subtle); overflow: hidden; }
 /* 아래쪽 여백은 배너 조작 버튼 자리 */

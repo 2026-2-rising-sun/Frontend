@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// 홈 목록 카드는 상품 번호로 종류가 정해진다. 1, 4, 7번은 기본형이다.
 // 브랜드, 만족도는 아직 Backend 계약에 없는 표시용 필드다. 값이 있을 때와 없을 때를 함께 본다.
 const products = [
   { productId: 1, name: '바른 도가니탕 500g X 4팩', mainImageUrl: null, price: 11900, salesStatus: 'ON_SALE', available: 30, category: 'FOOD', subcategory: 'processed', brandName: '진한식품', originalPrice: 27600,
@@ -81,7 +80,7 @@ test('옵션이 있는 상품은 모든 옵션을 골라야 구매할 수 있고
   await fixture(page)
   await page.goto('/products/1')
   const options = page.getByRole('group', { name: '옵션 선택' })
-  await expect(page.getByText('옵션을 모두 선택해 주세요', { exact: true })).toBeVisible()
+  await expect(page.getByText('옵션을 선택해 주세요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '바로 구매', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '장바구니 담기', exact: true })).toBeDisabled()
   await options.getByRole('combobox', { name: '색상' }).selectOption('화이트')
@@ -89,7 +88,7 @@ test('옵션이 있는 상품은 모든 옵션을 골라야 구매할 수 있고
   await expect(page.getByText('판매하지 않는 옵션 조합이에요. 다른 옵션을 골라 주세요', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '바로 구매', exact: true })).toBeDisabled()
   await options.getByRole('combobox', { name: '색상' }).selectOption('블랙')
-  await expect(page.getByText('선택한 옵션: 블랙, 2개 세트', { exact: true })).toBeVisible()
+  await expect(page.getByText(/옵션을 선택해 주세요|판매하지 않는 옵션/)).toHaveCount(0)
   await expect(page.getByText('21,900원', { exact: true }).last()).toBeVisible()
   await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?skuId=102&productVersion=1&quantity=1')
   await expect(page.getByText(/재고/)).toHaveCount(0)
@@ -103,22 +102,20 @@ test('상단 카테고리를 누르면 전체 분류가 펼쳐지고, 상품 상
   await page.goto('/products/1')
   const crumb = page.getByRole('navigation', { name: '현재 위치' })
   await expect(crumb.getByRole('link', { name: '식품', exact: true })).toHaveAttribute('href', '/categories/food')
-  await expect(crumb.getByRole('link', { name: '가공식품', exact: true })).toHaveAttribute('href', '/categories/food?sub=processed')
+  await expect(crumb.getByRole('link')).toHaveText(['홈', '식품'])
   await expect(crumb.getByText('상품 상세', { exact: true })).toHaveCount(0)
-  const account = page.getByRole('navigation', { name: '계정 메뉴' })
-  const button = account.getByRole('button', { name: '카테고리' })
+  const button = page.getByRole('banner').getByRole('button', { name: '카테고리' })
   await button.click()
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   const panel = page.locator('#category-menu')
-  // 분류 5개 아래에 세부 분류가 펼쳐진다. 키즈, 기타 분류와 "기타" 세부 분류는 없다.
-  await expect(panel.getByRole('list', { name: /세부 카테고리$/ })).toHaveCount(5)
-  await expect(panel.getByRole('list', { name: '식품 세부 카테고리' }).getByRole('link')).toHaveText(['쌀/과일/농축수산물', '가공식품', '음료/생수/커피'])
+  // 키즈, 기타 분류는 없다.
+  await expect(panel.getByRole('link')).toHaveText([/^식품/, /^생활/, /^가전/, /^뷰티/, /^패션/])
   await expect(panel.getByRole('link', { name: /^키즈|기타/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
   await button.click()
-  await panel.getByRole('link', { name: '주방/식기/용기' }).click()
-  await expect(page).toHaveURL(/\/categories\/living\?sub=kitchen$/)
+  await panel.getByRole('link', { name: /^생활/ }).click()
+  await expect(page).toHaveURL(/\/categories\/living$/)
   await expect(panel).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('link', { name: '생활', exact: true })).toHaveClass(/active/)
   await page.goto('/products/4')

@@ -7,20 +7,22 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helper?: string
   /** 오류 메시지. 있으면 Error 상태로 표시된다. */
   error?: string
+  /** 표 안의 입력칸. 이름은 화면 낭독기에만 남기고 높이를 줄인다. */
+  compact?: boolean
 }
 
 /** Figma "Input" (Default · Focus · Filled · Error · Disabled). Focus 는 :focus-within. */
-export function Input({ label, helper, error, id, className, ...rest }: InputProps) {
+export function Input({ label, helper, error, compact, id, className, ...rest }: InputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const describedBy = error || helper ? `${inputId}-desc` : undefined
 
   return (
     <div className={[styles.root, className].filter(Boolean).join(' ')}>
-      <label htmlFor={inputId} className={styles.label}>
+      <label htmlFor={inputId} className={compact ? 'sr-only' : styles.label}>
         {label}
       </label>
-      <div className={[styles.field, error && styles.error].filter(Boolean).join(' ')}>
+      <div className={[styles.field, compact && styles.compact, error && styles.error].filter(Boolean).join(' ')}>
         <input
           id={inputId}
           className={styles.input}

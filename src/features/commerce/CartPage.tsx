@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
 import { AsyncView } from '../../components/AsyncView'
+import { CloseIcon } from '../../components/icons'
 import { Alert, Button, ButtonLink, Checkbox, QuantityStepper, ResultState, Skeleton, Thumbnail } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
 import type { CartItem } from '../../domain/ports'
@@ -13,7 +14,7 @@ const orderable = (item: CartItem) => item.status === 'ORDERABLE'
 export function CartPage() {
   const api = useApi()
   const data = useAsync(() => api.cart.list(), [api])
-  return <PageContainer narrow><h1 className="t-h1">장바구니</h1><p>선택한 상품을 한 번에 결제할 수 있어요.</p>
+  return <PageContainer><h1 className="t-h1">장바구니</h1>
     <AsyncView state={data} skeleton={<Skeleton height={200} />}>
       {items => <CartContents key={data.updatedAt?.getTime()} initial={items} />}
     </AsyncView>
@@ -43,6 +44,7 @@ function CartContents({ initial }: { initial: CartItem[] }) {
       // 실패한 변경도 서버에 반영되었을 수 있으므로, 쓰기를 재시도하지 않고 전체를 조회한다.
       const refreshed = await api.cart.list()
       setItems(refreshed)
+      window.dispatchEvent(new Event('cart-changed'))
       setSelected(current => current.filter(id => refreshed.some(item => item.skuId === id && orderable(item))))
       setError(mutationError)
     } catch (e) {
@@ -55,22 +57,28 @@ function CartContents({ initial }: { initial: CartItem[] }) {
   const total = selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
   const blocked = busy || !!error || !selectedItems.length
   return <>
-    {error && <Alert type="danger" title="장바구니를 다시 확인해 주세요">{error}<Button variant="secondary" onClick={() => { void change() }} disabled={busy}>다시 조회</Button></Alert>}
-    {!items.length ? <ResultState type="empty" title="장바구니가 비어 있어요" /> : <>
-      <Checkbox label="전체 선택" checked={selectable.length > 0 && selected.length === selectable.length} disabled={busy || !selectable.length} onChange={e => setSelected(e.target.checked ? selectable.map(item => item.skuId) : [])} />
-      {items.map(item => <CartRow key={item.skuId} item={item} busy={busy} selected={selected.includes(item.skuId)} onSelect={checked => setSelected(current => checked ? [...current, item.skuId] : current.filter(id => id !== item.skuId))} change={change} />)}
-      <section className={styles.total} aria-label="장바구니 합계" aria-live="polite">
-        <span>선택 상품 {selectedItems.length}개 합계</span><strong>{formatPrice(total)}</strong>
-        <small>최종 결제 금액은 주문서에서 확인해 주세요.</small>
+    {error && <Alert type="danger" title={error}><Button size="S" variant="secondary" onClick={() => { void change() }} disabled={busy}>다시 조회</Button></Alert>}
+    {!items.length ? <ResultState type="empty" title="장바구니가 비어 있어요" action={<ButtonLink to="/">쇼핑하러 가기</ButtonLink>} /> : <div className={styles.layout}>
+      <div className={styles.list}>
+        <div className={styles.listHead}>
+          <Checkbox label="전체 선택" checked={selectable.length > 0 && selected.length === selectable.length} disabled={busy || !selectable.length} onChange={e => setSelected(e.target.checked ? selectable.map(item => item.skuId) : [])} />
+        </div>
+        {items.map(item => <CartRow key={item.skuId} item={item} busy={busy} selected={selected.includes(item.skuId)} onSelect={checked => setSelected(current => checked ? [...current, item.skuId] : current.filter(id => id !== item.skuId))} change={change} />)}
+      </div>
+      <section className={styles.summary} aria-label="장바구니 합계">
+        <dl className={styles.amounts} aria-live="polite">
+          <div className={styles.detail}><dt>상품 금액</dt><dd>{formatPrice(total)}</dd></div>
+          <div className={styles.total}><dt>결제 금액</dt><dd>{formatPrice(total)}</dd></div>
+        </dl>
+        <ButtonLink size="L" fullWidth to={`/checkout/cart?skuIds=${encodeURIComponent(selectedItems.map(item => item.skuId).join(','))}`} aria-disabled={blocked} onClick={e => { if (blocked) e.preventDefault() }}>{selectedItems.length ? `${selectedItems.length}개 주문하기` : '주문하기'}</ButtonLink>
       </section>
-      <ButtonLink to={`/checkout/cart?skuIds=${encodeURIComponent(selectedItems.map(item => item.skuId).join(','))}`} aria-disabled={blocked} onClick={e => { if (blocked) e.preventDefault() }}>선택 상품 주문</ButtonLink>
-    </>}
+    </div>}
   </>
 }
 
 /** 주문할 수 없는 이유. 재고가 모자라면 수량을 줄일 수 있고, 판매가 끝난 상품은 삭제만 할 수 있다. */
 function unavailableReason(item: CartItem): string | null {
-  if (item.status === 'NOT_ORDERABLE') return '지금은 구매할 수 없는 상품이에요. 삭제만 할 수 있어요.'
+  if (item.status === 'NOT_ORDERABLE') return '지금은 구매할 수 없는 상품이에요.'
   if (item.status === 'OUT_OF_STOCK') return item.available > 0 ? `재고가 ${item.available}개 남았어요. 수량을 줄여 주세요.` : '품절된 상품이에요.'
   return null
 }
@@ -78,18 +86,17 @@ function unavailableReason(item: CartItem): string | null {
 function CartRow({ item, busy, selected, onSelect, change }: { item: CartItem; busy: boolean; selected: boolean; onSelect: (checked: boolean) => void; change: (skuId?: string, quantity?: number) => Promise<void> }) {
   const name = item.product?.name ?? '조회할 수 없는 상품'
   const reason = unavailableReason(item)
-  return <section className={styles.card} aria-label={name}>
-    <Checkbox label={`${name} 선택`} checked={selected} disabled={busy || !orderable(item)} onChange={e => onSelect(e.target.checked)} />
-    <div className={styles.summary}><Thumbnail src={item.product?.imageUrl ?? null} alt={name} /><div className={styles.details}>
-      <h2 className="t-h4">{name}</h2>
-      {!!item.product?.options.length && <p>{item.product.options.map(option => option.value).join(' / ')}</p>}
-      <p>개당 {formatPrice(item.unitPrice)}</p>
-      <p aria-label="상품 금액" aria-live="polite"><strong>{formatPrice(item.unitPrice * item.quantity)}</strong></p>
-    </div></div>
-    {reason && <p>{reason}</p>}
-    <div className={styles.actions}>
-      <QuantityStepper value={item.quantity} min={1} max={item.available} onChange={quantity => { void change(item.skuId, quantity) }} disabled={busy || item.status === 'NOT_ORDERABLE' || item.available === 0} />
-      <Button variant="secondary" onClick={() => { void change(item.skuId) }} disabled={busy}>삭제</Button>
+  return <section className={styles.row} aria-label={name}>
+    <Checkbox aria-label={`${name} 선택`} checked={selected} disabled={busy || !orderable(item)} onChange={e => onSelect(e.target.checked)} />
+    <Thumbnail src={item.product?.imageUrl ?? null} alt="" className={styles.thumb} />
+    <div className={styles.text}>
+      <h2 className={styles.name}>{name}</h2>
+      {!!item.product?.options.length && <p className={styles.meta}>{item.product.options.map(option => option.value).join(' / ')}</p>}
+      {item.quantity > 1 && <p className={styles.meta}>개당 {formatPrice(item.unitPrice)}</p>}
+      {reason && <p className={styles.reason}>{reason}</p>}
     </div>
+    <div className={styles.quantity}><QuantityStepper value={item.quantity} min={1} max={item.available} onChange={quantity => { void change(item.skuId, quantity) }} disabled={busy || item.status === 'NOT_ORDERABLE' || item.available === 0} /></div>
+    <p className={styles.amount} aria-label="상품 금액" aria-live="polite">{formatPrice(item.unitPrice * item.quantity)}</p>
+    <button type="button" className={styles.remove} aria-label="삭제" onClick={() => { void change(item.skuId) }} disabled={busy}><CloseIcon size={18} /></button>
   </section>
 }

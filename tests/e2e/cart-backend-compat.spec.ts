@@ -14,7 +14,7 @@ test('실제 Core·Payment와 인증대역에서 쿠폰 주문·승인 결과·�
   })
   await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill(required('CART_E2E_EMAIL'));await page.getByLabel('비밀번호',{exact:true}).fill(required('CART_E2E_PASSWORD'))
   const login=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/auth/login'));await page.getByRole('button',{name:'로그인',exact:true}).click();const data=await(await login).json()
-  await expect(page.getByRole('heading',{name:'내 계정',exact:true})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'마이페이지',exact:true})).toBeVisible()
   const headers={Authorization:`Bearer ${data.data?.accessToken??data.accessToken}`};const api='/api/commercecore/v1';const ids:string[]=[];let number:string|undefined
   try{
     const empty=await page.request.get(`${api}/cart/items`,{headers});expect(empty.status()).toBe(200);expect(await empty.json()).toEqual([])

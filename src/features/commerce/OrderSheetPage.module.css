@@ -1,59 +1,28 @@
-.hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
-.heroIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--emphasis-subtle);
-  color: var(--emphasis-default);
-}
-.heroText { font: 400 14px/22px var(--font-sans); color: var(--text-secondary); }
+/* 주문 완료 */
+.hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-4) 0; text-align: center; }
+.heroIcon { color: var(--brand-default); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.actions:empty { display: none; }
 
-.back { align-self: flex-start; color: var(--text-brand); font: 500 14px/20px var(--font-sans); }
-.back:hover { text-decoration: underline; }
+.back { display: inline-block; margin-bottom: var(--space-2); color: var(--text-secondary); font: 400 14px/20px var(--font-sans); }
+.back:hover { color: var(--text-primary); text-decoration: underline; }
 
-
-.receipt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-}
-.receipt > * { align-self: stretch; }
-.receipt > :first-child { align-self: flex-start; }
-
-.amount { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font: 500 14px/20px var(--font-sans); color: var(--text-secondary); }
-.amount strong { color: var(--text-primary); }
-
-.breakdown { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; font: 400 14px/22px var(--font-sans); color: var(--text-secondary); }
+/* 결제 전·취소된 주문의 요약 */
+.receipt { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.amount { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); color: var(--text-secondary); font: 500 14px/20px var(--font-sans); }
+.amount strong { color: var(--text-primary); font: 700 20px/28px var(--font-sans); }
+.breakdown { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; color: var(--text-secondary); font: 400 14px/22px var(--font-sans); }
 .breakdown > div { display: flex; justify-content: space-between; }
 .breakdown dd { margin: 0; }
+.items { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-default); }
+.itemMeta { color: var(--text-secondary); font: 400 13px/18px var(--font-sans); }
 
-.items { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-4) 0 0; list-style: none; border-top: 1px solid var(--border-default); }
-.itemMeta { font: 400 12px/18px var(--font-sans); color: var(--text-secondary); }
-
-.actions { display: flex; flex-direction: column; gap: var(--space-3); }
-
-@media (min-width: 768px) {
-  .actions { flex-direction: row; }
-}
-
-/* 주문 상세(결제 완료 후): 박스 대신 구분선으로 나눈 섹션 */
-.orderDate { font: 500 14px/20px var(--font-sans); color: var(--text-secondary); }
-.block { display: flex; flex-direction: column; gap: var(--space-5); padding-top: var(--space-6); border-top: 1px solid var(--border-default); }
-.payment { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; font: 400 14px/22px var(--font-sans); }
-.payment > div { display: flex; justify-content: space-between; gap: var(--space-3); }
-.payment dt { color: var(--text-secondary); }
-.payment dd { margin: 0; }
-.paymentTotal { padding-top: var(--space-3); border-top: 1px solid var(--border-default); font: 700 18px/26px var(--font-sans); }
-.paymentTotal dt { color: var(--text-primary); }
+/* 주문 상세: 구분선으로 나눈 표 */
+.block { display: flex; flex-direction: column; }
+.block > h2, .blockHeading { margin: 0; }
+.block > h2, .block > .blockHeading { padding-bottom: var(--space-3); border-bottom: 1px solid var(--text-primary); }
+.line { padding: var(--space-4) 0; border-bottom: 1px solid var(--border-default); }
 .blockHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.refund { display: flex; flex-direction: column; gap: var(--space-2); }
-.orderNumber { padding-top: var(--space-6); border-top: 1px solid var(--border-default); }
+.refund { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--border-default); }
+.refundStatus { margin: 0; font: 700 14px/20px var(--font-sans); }
+.more { color: var(--text-secondary); font: 400 13px/18px var(--font-sans); text-decoration: underline; }

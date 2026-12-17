@@ -52,7 +52,7 @@ async function paidSheet(
   }
   await installAuthenticationDouble(page)
   await login(page, buyer.email, buyer.password)
-  await expect(page.getByRole('heading', { name: '내 계정', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
   await page.goto(`/checkout?productId=${productId()}&quantity=${quantity}`)
   if (couponId) await page.getByRole('combobox', { name: '사용할 보유 쿠폰' }).selectOption(couponId)
   await page.getByLabel('주문자 이름').fill('e2e 구매자')

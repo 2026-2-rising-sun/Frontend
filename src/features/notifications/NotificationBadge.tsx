@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { useSession } from '../auth/useSession'
-import styles from './notifications.module.css'
+import { BellIcon } from '../../components/icons'
+import styles from '../../app/layout/Header.module.css'
 export function NotificationBadge() {
   const api = useApi(); const session = useSession()
   const [count, setCount] = useState<{ session: typeof session; api: typeof api; value?: number; failed?: boolean }>()
@@ -30,5 +31,9 @@ export function NotificationBadge() {
   }, [api, session])
   if (!session) return null
   const current = count?.session === session && count.api === api ? count : undefined
-  return <Link to="/notifications" className={styles.badge} aria-label={current?.failed ? '알림함, 미확인 개수 조회 실패' : `알림함, 안 읽은 알림 ${current?.value ?? 0}개`}>알림{current?.value !== undefined && current.value > 0 && <span className={styles.count}>{current.value > 99 ? '99+' : current.value}</span>}</Link>
+  const value = current?.value ?? 0
+  return <Link to="/notifications" className={styles.iconLink} aria-label={current?.failed ? '알림함, 미확인 개수 조회 실패' : `알림함, 안 읽은 알림 ${value}개`}>
+    <span className={styles.iconBox}><BellIcon size={24} strokeWidth="1.6" />{value > 0 && <span className={styles.iconCount}>{value > 99 ? '99+' : value}</span>}</span>
+    <span className={styles.iconText}>알림</span>
+  </Link>
 }

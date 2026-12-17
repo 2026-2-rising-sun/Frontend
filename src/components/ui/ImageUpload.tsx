@@ -13,6 +13,8 @@ interface ImageUploadProps {
   onChange: (file: File | null) => void
   /** 이미 등록된 이미지가 있는지 (수정 화면) */
   registered?: boolean
+  /** 등록된 이미지 주소. 새 파일을 고르기 전까지 보여 준다. */
+  currentUrl?: string | null
   disabled?: boolean
   /** 화면 보조 문구 */
   note?: string
@@ -23,7 +25,7 @@ interface ImageUploadProps {
  * 허용 기준은 domain/constraints 를 쓰므로 처리(서버) 검증과 항상 같다.
  * 잘못된 파일은 선택을 거절하고 이유를 안내한다. (브라우저 미리보기만 보이는 상태를 "저장 성공"으로 오해하지 않도록 안내 문구를 둔다.)
  */
-export function ImageUpload({ label, file, onChange, registered, disabled, note, validateFile = validateImageFile, accept = IMAGE_ACCEPTED_TYPES.join(',') }: ImageUploadProps) {
+export function ImageUpload({ label, file, onChange, registered, currentUrl, disabled, note, validateFile = validateImageFile, accept = IMAGE_ACCEPTED_TYPES.join(',') }: ImageUploadProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -72,7 +74,7 @@ export function ImageUpload({ label, file, onChange, registered, disabled, note,
       </label>
       <div className={styles.body}>
         <div className={styles.preview} aria-live="polite">
-          {shownUrl ? <img src={shownUrl} alt="선택한 이미지 미리보기" className={styles.image} /> : <ImageIcon size={32} />}
+          {shownUrl ? <img src={shownUrl} alt="선택한 이미지 미리보기" className={styles.image} /> : currentUrl ? <img src={currentUrl} alt="등록된 대표 이미지" className={styles.image} /> : <ImageIcon size={32} />}
         </div>
         <div className={styles.side}>
           <input
@@ -94,9 +96,7 @@ export function ImageUpload({ label, file, onChange, registered, disabled, note,
               </Button>
             )}
           </div>
-          <p className={styles.status}>
-            {file ? `선택됨: ${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB)` : registered ? '대표 이미지가 등록되어 있어요.' : '등록된 대표 이미지가 없어요.'}
-          </p>
+          {file && <p className={styles.status}>{file.name} ({Math.max(1, Math.round(file.size / 1024))}KB)</p>}
           <p className={styles.hint}>
             JPG · PNG, 최대 {IMAGE_MAX_BYTES / 1024 / 1024}MB
           </p>

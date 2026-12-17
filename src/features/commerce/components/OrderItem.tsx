@@ -33,7 +33,7 @@ export function OrderItemRow({ item, quantity = item.quantity, amount = orderIte
   </div>
 }
 
-/** 상품행 아래 같은 너비의 가로 버튼 줄 */
+/** 오른쪽에 모은 작은 버튼 줄 */
 export function ActionRow({ children }: { children: ReactNode }) {
   return <div className={styles.actions}>{children}</div>
 }
@@ -45,6 +45,7 @@ const ITEM_STATUS_LABEL: Record<OrderItem['status'], string> = {
   PARTIALLY_REFUNDED: '부분 환불',
   REFUNDED: '환불 완료',
 }
+const REFUND_STATUS = new Set<OrderItem['status']>(['PARTIALLY_REFUNDED', 'REFUNDED'])
 /** 결제 전·확인 중·만료는 주문 상태로, 결제한 뒤(환불 포함)는 품목 상태로 보여 준다. */
 function statusLabel(order: Order, item: OrderItem) {
   if (order.status === 'PROCESSING') return '결제 확인 중'
@@ -64,15 +65,16 @@ export function OrderItemBlock({ order, item, refund, linked, onRefund }: {
   onRefund?: () => void
 }) {
   const path = orderPath(order.orderNumber)
+  const refundPending = refund?.status === 'PENDING'
   return <div className={styles.block}>
-    <p className={styles.status}>{refund?.status === 'PENDING' ? '환불 처리 중' : statusLabel(order, item)}</p>
+    <p className={[styles.status, (refundPending || REFUND_STATUS.has(item.status)) && styles.refunded].filter(Boolean).join(' ')}>{refundPending ? '환불 처리 중' : statusLabel(order, item)}</p>
     <OrderItemRow item={item} to={linked ? path : undefined} showDiscount />
     {order.status === 'PAID' && <ActionRow>
       {item.refundableQuantity >= 1 && (onRefund
-        ? <Button variant="secondary" onClick={onRefund}>환불 신청</Button>
-        : <ButtonLink variant="secondary" to={`${path}?refund=${item.orderItemId}`}>환불 신청</ButtonLink>)}
-      {refund && <ButtonLink variant="secondary" to={refundPath(order.orderNumber, refund.requestId)}>환불 상세</ButtonLink>}
-      <ButtonLink variant="secondary" to={`/products/${encodeURIComponent(item.productId)}`}>재구매</ButtonLink>
+        ? <Button size="S" variant="secondary" onClick={onRefund}>환불 신청</Button>
+        : <ButtonLink size="S" variant="secondary" to={`${path}?refund=${item.orderItemId}`}>환불 신청</ButtonLink>)}
+      {refund && <ButtonLink size="S" variant="secondary" to={refundPath(order.orderNumber, refund.requestId)}>환불 상세</ButtonLink>}
+      <ButtonLink size="S" variant="secondary" to={`/products/${encodeURIComponent(item.productId)}`}>재구매</ButtonLink>
     </ActionRow>}
   </div>
 }

@@ -11,7 +11,7 @@ function optionLabel({ value, extraPrice }: OptionGroup['values'][number]) {
 /** 상품 상세의 옵션 선택. 종류(색상, 사이즈 등)마다 하나씩 고른다. chosen 은 종류별로 고른 값이다. */
 export function ProductOptions({ groups, chosen, onChange, disabled }: { groups: OptionGroup[]; chosen: Record<string, string>; onChange: (chosen: Record<string, string>) => void; disabled?: boolean }) {
   return <fieldset className={styles.options} disabled={disabled}>
-    <legend className={styles.legend}>옵션 선택</legend>
+    <legend className="sr-only">옵션 선택</legend>
     {groups.map(group => <label key={group.type} className={styles.field}>
       <span className={styles.name}>{group.name}</span>
       <Select aria-label={group.name} className={styles.select} value={chosen[group.type] ?? ''}
