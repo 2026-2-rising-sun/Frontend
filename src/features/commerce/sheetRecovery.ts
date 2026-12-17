@@ -1,4 +1,4 @@
-import type { AuthenticatedPayment } from '../../domain/orderSheets'
+import type { AuthenticatedPayment } from '../../domain/orders'
 const memory = new Map<string, string>()
 function read(key: string) { try { return sessionStorage.getItem(key) ?? memory.get(key) ?? null } catch { return memory.get(key) ?? null } }
 function write(key: string, value: string | null) {

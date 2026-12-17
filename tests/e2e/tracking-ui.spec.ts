@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 const envelope = (data: unknown) => ({ success: true, data, error: null })
-const product = { productId: 7, name: '수분 크림', mainImageUrl: null, price: 12000, salesStatus: 'ON_SALE', available: 5, purchasable: true }
+const product = { productId: 7, name: '수분 크림', mainImageUrl: null, price: 12000, salesStatus: 'ON_SALE', available: 5, purchasable: true, version: 1, skus: [{ skuId: 701, options: [], price: 12000 }] }
 
 /** 화면을 숨긴 것처럼 만들어 남은 기록을 바로 보내게 한다. */
 const hide = (page: Page) => page.evaluate(() => {

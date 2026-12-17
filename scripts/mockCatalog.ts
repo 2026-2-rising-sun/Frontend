@@ -3,7 +3,7 @@ import { seeded, type MockReply } from './mockServer.ts'
 
 // Prism 모의 서버의 상품은 계약 예시 "가을 니트" 하나뿐이라 카테고리, 랭킹, 검색 화면을 확인하기 어렵다.
 // 로컬 Prism 모드에서만 화면에 쓰는 5개 분류(식품, 생활, 가전, 뷰티, 패션)마다 15개 이상 상품을 만들어 목록, 상세, 상품 이미지를 직접 응답한다.
-// 브랜드, 원가, 만족도, 무료배송, 옵션은 아직 Backend 계약에 없는 화면 확인용 필드다. 씨앗이 고정이라 실행할 때마다 같은 상품이 나온다.
+// 브랜드, 만족도는 아직 Backend 계약에 없는 화면 확인용 필드다. 씨앗이 고정이라 실행할 때마다 같은 상품이 나온다.
 
 type Category = 'FOOD' | 'LIVING' | 'DIGITAL' | 'BEAUTY' | 'FASHION'
 interface Catalog { brands: string[]; items: [emoji: string, name: string, option: OptionKind, subcategory: string][]; price: [min: number, max: number]; colors: [string, string] }
@@ -50,15 +50,15 @@ const OPTIONS = {
   tent: [{ name: '인원', values: [['2인용'], ['4인용', 0.6]] }],
 } satisfies Record<string, OptionSpec>
 
-export interface MockOption { name: string; values: { label: string; extraPrice: number; soldOut: boolean }[] }
+export interface MockSku { skuId: number; options: { type: 'COLOR' | 'SIZE' | 'OTHER'; value: string }[]; price: number }
 
-/** 옵션 값에 추가 금액을 붙이고, 일부 값은 품절로 둔다. 옵션은 상품 번호를 씨앗으로 써서 상품 목록이 바뀌어도 그대로다. */
-function productOptions(kind: OptionKind, price: number, productId: number): MockOption[] {
-  const random = seeded(productId * 7919)
-  return (OPTIONS[kind] as OptionSpec).map(group => ({
-    name: group.name,
-    values: group.values.map(([label, extra = 0]) => ({ label, extraPrice: round100(price * extra), soldOut: group.values.length > 2 && random() < 0.12 })),
-  }))
+const optionType = (name: string) => name === '컬러' ? 'COLOR' : name === '사이즈' || name === '크기' ? 'SIZE' : 'OTHER'
+
+/** 옵션 조합마다 SKU 를 하나 만든다. 옵션이 없으면 options 가 빈 SKU 하나다. SKU ID 는 상품 번호 * 100 부터라 1번 상품에 Prism 장바구니 예시의 SKU 101이 있다. */
+function productSkus(kind: OptionKind, price: number, productId: number): MockSku[] {
+  const combinations = (OPTIONS[kind] as OptionSpec).reduce<Omit<MockSku, 'skuId'>[]>((skus, group) => skus.flatMap(sku =>
+    group.values.map(([value, extra = 0]) => ({ options: [...sku.options, { type: optionType(group.name), value }], price: sku.price + round100(price * extra) }))), [{ options: [], price }])
+  return combinations.map((sku, index) => ({ skuId: productId * 100 + index, ...sku }))
 }
 
 /** 누적 판매량. 다른 값의 난수 순서를 바꾸지 않도록 상품 번호를 씨앗으로 따로 뽑는다. */
@@ -71,7 +71,7 @@ export interface Satisfaction { veryGood: number; good: number; bad: number; ver
 export interface MockProduct {
   productId: number; name: string; description: string; mainImageUrl: string; price: number; available: number
   salesStatus: 'ON_SALE' | 'SOLD_OUT'; purchasable: boolean; category: Category; subcategory: string; createdAt: string
-  brandName: string; originalPrice: number | null; satisfaction: Satisfaction; freeShipping: boolean; emoji: string; options: MockOption[]
+  brandName: string; originalPrice: number | null; satisfaction: Satisfaction; freeShipping: boolean; emoji: string; version: number; skus: MockSku[]
   /** 누적 판매량. 화면에는 쓰지 않고 판매량순, 랭킹순 정렬에만 쓴다. */
   salesCount: number
   /** 지금 주문 진행 중인 수, 상품을 보고 있는 사람 수. 화면 확인용 고정값이다. */
@@ -133,7 +133,7 @@ export function mockProducts(random = seeded(20261113)): MockProduct[] {
         price, available, salesStatus: available ? 'ON_SALE' : 'SOLD_OUT', purchasable: available > 0, category, subcategory,
         createdAt: new Date(now - Math.floor(random() * 30 * DAY_MS)).toISOString(),
         brandName, originalPrice: discounted ? list : null, satisfaction: satisfaction(random), freeShipping: random() < 0.6, emoji,
-        options: productOptions(option, price, productId), salesCount: seededSales(productId),
+        version: 1, skus: productSkus(option, price, productId), salesCount: seededSales(productId),
         orderingCount: Math.floor(seeded(productId * 31)() * 3000), viewingCount: Math.floor(seeded(productId * 37)() * 4000),
         deliveryType: delivery(category, productId), freeReturn: seeded(productId * 43)() < 0.4, ...readContent(name),
       })

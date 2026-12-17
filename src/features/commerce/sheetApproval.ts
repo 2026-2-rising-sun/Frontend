@@ -1,40 +1,28 @@
-import { isApiError } from '../../domain/errors'
-import {
-  isDeclinedSheet,
-  type AuthenticatedPayment,
-  type OrderSheetsPort,
-  type SheetPayment,
-} from '../../domain/orderSheets'
-import { requestIdentity } from './checkoutRecovery'
-import { savedApproval, saveApproval } from './sheetRecovery'
+import type { AuthenticatedPayment, OrdersPort, OrderApproval } from '../../domain/orders'
+import { saveApproval } from './sheetRecovery'
 import { clearWidgetReturn } from './widgetReturn'
-/** 저장한 인증 결과·승인 요청키·위젯 콜백을 지운다. 재결제는 새 결제창과 새 요청키로 한다. */
+/** 저장한 인증 결과와 결제창 콜백을 지운다. 재결제는 새 결제창으로 한다. */
 export function forgetApproval(member: string, number: string) {
-  const saved = savedApproval(member, number)
-  if (saved) requestIdentity(member, `sheet-approval:${number}`, saved).clear()
   saveApproval(member, number, null)
   clearWidgetReturn(member, number)
 }
-const running = new Map<string, Promise<SheetPayment>>()
-/** 인증 콜백의 중복 마운트도 같은 원문·키를 사용한다. 서버 상태 확인 전 승인을 재전송하지 않는다. */
-export function approveAuthenticatedPayment(api: OrderSheetsPort, member: string, number: string, payment: AuthenticatedPayment, signal?: AbortSignal) {
+const running = new Map<string, Promise<OrderApproval>>()
+/**
+ * 결제창에서 받은 인증 결과로 승인을 요청한다. 콜백 화면이 두 번 실행돼도 요청은 하나다.
+ * 주문이 결제 대기가 아니거나 금액이 다르면 승인을 보내지 않는다. 결제창의 pgOrderId·금액은 콜백을 읽을 때 저장한 값과 대조한다.
+ */
+export function approveAuthenticatedPayment(api: Pick<OrdersPort, 'get' | 'approve'>, member: string, number: string, payment: AuthenticatedPayment, signal?: AbortSignal) {
   const slot = `${member}:${number}:${JSON.stringify(payment)}`
   const current = running.get(slot)
   if (current) return current
-  const task = (async () => {
+  const task = (async (): Promise<OrderApproval> => {
     saveApproval(member, number, payment)
     const latest = await api.get(number)
-    if (signal?.aborted || latest.payment.orderStatus !== 'PENDING') return latest.payment
-    if (latest.payment.pgOrderId !== payment.pgOrderId || latest.payment.amount !== payment.amount) throw new Error('저장된 인증의 결제창이 변경되었어요. 주문 상태를 확인해 주세요.')
-    const result = await api
-      .approve(number, payment, requestIdentity(member, `sheet-approval:${number}`, payment).key)
-      .catch((cause: unknown) => {
-        // 같은 키의 다른 원문·이미 닫힌 시도. 결과는 주문 재조회로 확인한다.
-        const isConflict = isApiError(cause) && cause.code === 'CONFLICT'
-        if (isConflict) throw new Error('이미 처리된 결제 요청이에요. 주문 상태를 다시 확인할게요.')
-        throw cause
-      })
-    if (isDeclinedSheet(result)) forgetApproval(member, number)
+    if (signal?.aborted || latest.status !== 'PENDING') return { status: latest.status, declineMessage: null }
+    if (latest.paymentAmount !== payment.amount) throw new Error('인증한 금액과 주문 금액이 달라요. 주문 상태를 확인해 주세요.')
+    const result = await api.approve(number, payment)
+    // PENDING 은 승인 거절이다. 거절된 인증 결과는 다시 쓰지 않는다.
+    if (result.status === 'PENDING') forgetApproval(member, number)
     return result
   })().finally(() => { running.delete(slot) })
   running.set(slot, task)

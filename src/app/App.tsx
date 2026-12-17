@@ -2,7 +2,7 @@ import { liveEnabled } from './liveEnabled'
 import { PaymentReturnPage } from '../features/commerce/PaymentReturnPage'
 import { OrderSheetPage } from '../features/commerce/OrderSheetPage'
 import { PaymentAuthenticationContext } from '../features/commerce/PaymentAuthenticationContext'
-import type { PaymentAuthentications } from '../domain/orderSheets'
+import type { PaymentAuthentications } from '../domain/orders'
 import { AlertSubscriptionsPage } from '../features/notifications/AlertSubscriptionsPage'
 import { BuyerRefundDetailPage } from '../features/refunds/BuyerRefundDetailPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
@@ -10,9 +10,6 @@ import { SellerCouponsPage, SellerCouponEditPage } from '../features/coupons/Sel
 import { CouponsPage } from '../features/coupons/CouponsPage'
 import { ExhibitionListPage } from '../features/exhibitions/ExhibitionListPage'
 import { ExhibitionPage } from '../features/exhibitions/ExhibitionPage'
-import { SellerRefundListPage } from '../features/refunds/SellerRefundListPage'
-import { SellerRefundDetailPage } from '../features/refunds/SellerRefundDetailPage'
-import { CartCheckoutPage } from '../features/commerce/CartCheckoutPage'
 import { CartPage } from '../features/commerce/CartPage'
 import { RequireSession } from '../features/auth/RequireSession'
 import { SignupPage } from '../features/auth/SignupPage'
@@ -80,7 +77,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="cart" element={<RequireSession><CartPage /></RequireSession>} />
             <Route path="order-sheets/:orderNumber/payment-return" element={<RequireSession><PaymentReturnPage /></RequireSession>} />
             <Route path="order-sheets/:orderNumber" element={<RequireSession><OrderSheetPage /></RequireSession>} />
-            <Route path="checkout/cart" element={<RequireSession><CartCheckoutPage /></RequireSession>} />
+            <Route path="checkout/cart" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="payment-groups/:groupNumber/refunds/:refundId" element={<RequireSession><BuyerRefundDetailPage /></RequireSession>} />
             <Route path="checkout" element={<RequireSession><CheckoutPage /></RequireSession>} />
             <Route path="orders/lookup" element={<RequireSession><OrderLookupPage /></RequireSession>} />
@@ -96,8 +93,6 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="products" element={<SellerProductListPage />} />
             <Route path="products/new" element={<SellerProductCreatePage />} />
             <Route path="products/:productId" element={<SellerProductEditPage key="edit" />} />
-            <Route path="refunds" element={<SellerRefundListPage />} />
-            <Route path="refunds/:refundId" element={<SellerRefundDetailPage />} />
             <Route path="coupons" element={<SellerCouponsPage />} />
             <Route path="coupons/new" element={<SellerCouponEditPage key="new" />} />
             <Route path="coupons/:id" element={<SellerCouponEditPage key="edit" />} />

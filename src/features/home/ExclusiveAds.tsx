@@ -13,8 +13,6 @@ import tones from '../exhibitions/tones.module.css'
 import { displayPrice } from '../shopping/liveDeal'
 import { DELIVERY_LABEL } from '../shopping/productCardInfo'
 import { useFreeShippingCopy } from '../shopping/useFreeShippingCopy'
-import { CouponDropPanel } from './DailyCouponDrops'
-import { useCouponDrops } from './useCouponDrops'
 import { PageNumbers } from './PageNumbers'
 import { useBannerImpression } from './useBannerImpression'
 import styles from './ExclusiveAds.module.css'
@@ -25,35 +23,30 @@ const ADS_PER_PAGE = 2
 const ADS_MAX = 6
 
 /**
- * "Today's Brand". 왼쪽은 매일 선착순 쿠폰(받기, 알림 받기), 오른쪽은 카탈로그가 관리하는 진행 중 기획전 카드다.
+ * "Today's Brand". 왼쪽은 제목, 오른쪽은 카탈로그가 관리하는 진행 중 기획전 카드다.
  * 기획전 카드는 위쪽 기획전 문구, 대표 상품 하나를 크게, 상품 두 개를 한 줄씩, 맨 아래 더보기 버튼이다.
- * 2개씩 보이고 페이지 번호를 눌러 넘긴다. 쿠폰과 기획전이 모두 없거나 불러오지 못하면 칸을 숨긴다.
+ * 2개씩 보이고 페이지 번호를 눌러 넘긴다. 기획전이 없거나 불러오지 못하면 칸을 숨긴다.
  * 카드는 배너 자리 HOME_EXHIBITION 으로 노출, 클릭을 기록한다. position 은 쪽을 넘어 이어지는 카드 순서(1부터)다.
  */
 export function ExclusiveAds() {
   const api = useApi()
   const exhibitions = useAsync(() => api.exhibitions.list(), [api])
-  const drops = useCouponDrops()
   const [page, setPage] = useState(0)
   const ads = (exhibitions.data ?? []).slice(0, ADS_MAX)
   const loading = !exhibitions.data && !exhibitions.error
-  if (!loading && !ads.length && !drops.items.length) return null
+  if (!loading && !ads.length) return null
   const pages = Math.ceil(ads.length / ADS_PER_PAGE)
   const current = Math.min(page, Math.max(0, pages - 1))
   const shown = ads.slice(current * ADS_PER_PAGE, current * ADS_PER_PAGE + ADS_PER_PAGE)
   return <section className={styles.section} aria-labelledby="ads-heading">
-    <div className={styles.intro}>
-      <h2 id="ads-heading" className={styles.title}>Today’s<br />Brand</h2>
-      {drops.hour !== null && <p className={styles.lead}>매일 {drops.hour}시, 선착순 쿠폰을 놓치지 마세요.</p>}
-      {drops.items.length > 0 && <CouponDropPanel drops={drops} />}
-    </div>
-    {(loading || ads.length > 0) && <div className={styles.brands}>
+    <h2 id="ads-heading" className={styles.title}>Today’s<br />Brand</h2>
+    <div className={styles.brands}>
       {pages > 1 && <div className={styles.pager}><PageNumbers label="기획전 페이지" count={pages} current={current} onChange={setPage} /></div>}
       <ul className={styles.ads}>
         {loading ? Array.from({ length: ADS_PER_PAGE }, (_, i) => <li key={i}><Skeleton height={520} radius={20} /></li>)
           : shown.map((ad, i) => <li key={ad.id}><ExhibitionCard exhibition={ad} position={current * ADS_PER_PAGE + i + 1} /></li>)}
       </ul>
-    </div>}
+    </div>
   </section>
 }
 

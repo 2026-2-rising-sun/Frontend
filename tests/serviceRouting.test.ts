@@ -31,7 +31,8 @@ test('옛 결제 방식 API(결제 묶음·단건 주문)는 클라이언트에 
   const api = createHttpApi('http://localhost/api')
   assert.equal('payments' in api, false)
   assert.equal('paymentGroups' in api, false)
-  assert.deepEqual(Object.keys(api.orders).sort(), ['checkout', 'list'])
+  assert.equal('orderSheets' in api, false)
+  assert.deepEqual(Object.keys(api.orders).sort(), ['approve', 'changeItems', 'checkout', 'create', 'get', 'list'])
   assert.equal('order' in api.cart, false)
 })
 

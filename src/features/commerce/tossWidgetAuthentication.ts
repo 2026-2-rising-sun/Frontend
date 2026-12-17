@@ -1,5 +1,5 @@
 import { loadTossPayments, type TossPaymentsSDK } from '@tosspayments/tosspayments-sdk'
-import type { PaymentAuthentication } from '../../domain/orderSheets'
+import type { PaymentAuthentication } from '../../domain/orders'
 import { beginWidgetReturn, discardWidgetIntent } from './widgetReturn'
 import { isValidWidgetConfiguration } from './tossWidgetConfiguration'
 import styles from './TossWidgetDialog.module.css'
