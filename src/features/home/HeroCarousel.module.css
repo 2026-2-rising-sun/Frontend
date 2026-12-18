@@ -10,7 +10,7 @@
 .controls { position: absolute; right: var(--bleed-pad); bottom: var(--space-5); z-index: 2; display: flex; align-items: center; gap: var(--space-2); }
 .control { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-full); background: rgb(255 255 255 / 0.85); color: var(--text-primary); box-shadow: var(--shadow-sm); cursor: pointer; }
 .control:hover { background: var(--color-neutral-0); }
-.counter { min-width: 44px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: rgb(0 0 0 / 0.45); color: rgb(255 255 255 / 0.85); font: 400 14px/24px var(--font-sans); text-align: center; }
+.counter { min-width: 44px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: rgb(0 0 0 / 0.6); color: #fff; font: 400 14px/24px var(--font-sans); text-align: center; }
 .counter strong { color: #fff; font-weight: 600; }
 
 @media (min-width: 768px) {
