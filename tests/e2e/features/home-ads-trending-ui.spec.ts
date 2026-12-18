@@ -26,7 +26,8 @@ async function fixture(page: Page) {
   return state
 }
 
-test('Today’s Brand 는 기획전 카드를 2개씩 보여 주고, 카드마다 대표 상품, 상품 두 줄, 더보기로 이어진다', { tag: '@live' }, async ({ page }) => {
+// 홈에서 연결을 해제했다(#136). 컴포넌트를 다시 연결할 때 되살린다.
+test.skip('Today’s Brand 는 기획전 카드를 2개씩 보여 주고, 카드마다 대표 상품, 상품 두 줄, 더보기로 이어진다', { tag: '@live' }, async ({ page }) => {
   await fixture(page)
   await page.goto('/')
   const ads = page.getByRole('region', { name: /Today/ })
@@ -45,7 +46,8 @@ test('Today’s Brand 는 기획전 카드를 2개씩 보여 주고, 카드마�
   await expect(page).toHaveURL(/\/exhibitions\/ex-5$/)
 })
 
-test('조회 급상승은 보는 사람이 많은 순서로 5개씩 보이고, 고른 순위의 상품을 크게 보여 주며, 업데이트로 다시 불러온다', async ({ page }) => {
+// 홈에서 연결을 해제했다(#136). 컴포넌트를 다시 연결할 때 되살린다.
+test.skip('조회 급상승은 보는 사람이 많은 순서로 5개씩 보이고, 고른 순위의 상품을 크게 보여 주며, 업데이트로 다시 불러온다', async ({ page }) => {
   const state = await fixture(page)
   await page.clock.install({ time: new Date('2026-11-13T03:00:00Z') })
   await page.clock.pauseAt(new Date('2026-11-13T03:00:01Z')) // 자동 넘김이 끼어들지 않게 시계를 멈춘다
@@ -76,7 +78,8 @@ test('조회 급상승은 보는 사람이 많은 순서로 5개씩 보이고, �
   await expect(list.getByRole('button').first()).toHaveText('1인기 상품 12') // 업데이트 뒤 보는 사람이 늘어난 상품이 1위
 })
 
-test('조회 급상승의 큰 상품은 5초마다 다음 순위로 넘어가고, 6위가 되면 순위 목록도 2페이지로 넘어가며, 멈춤 버튼으로 멈춘다', async ({ page }) => {
+// 홈에서 연결을 해제했다(#136). 컴포넌트를 다시 연결할 때 되살린다.
+test.skip('조회 급상승의 큰 상품은 5초마다 다음 순위로 넘어가고, 6위가 되면 순위 목록도 2페이지로 넘어가며, 멈춤 버튼으로 멈춘다', async ({ page }) => {
   await fixture(page)
   await page.clock.install({ time: new Date('2026-11-13T03:00:00Z') })
   await page.clock.pauseAt(new Date('2026-11-13T03:00:01Z'))
@@ -102,7 +105,8 @@ test('조회 급상승의 큰 상품은 5초마다 다음 순위로 넘어가고
   await expect(featured()).toHaveAccessibleName(/^7위 /)
 })
 
-test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 하나씩 있고, 누르면 그 브랜드 상품 검색으로 간다', async ({ page }) => {
+// 홈에서 연결을 해제했다(#136). 컴포넌트를 다시 연결할 때 되살린다.
+test.skip('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 하나씩 있고, 누르면 그 브랜드 상품 검색으로 간다', async ({ page }) => {
   await fixture(page)
   await page.goto('/')
   const banners = page.getByRole('complementary', { name: '브랜드 광고' })
@@ -118,7 +122,8 @@ test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 �
   await expect(page).toHaveURL(/\/categories\/beauty\?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0$/)
 })
 
-test('기획전을 불러오지 못하면 Today’s Brand 칸을 숨긴다', { tag: '@live' }, async ({ page }) => {
+// 홈에서 연결을 해제했다(#136). 컴포넌트를 다시 연결할 때 되살린다.
+test.skip('기획전을 불러오지 못하면 Today’s Brand 칸을 숨긴다', { tag: '@live' }, async ({ page }) => {
   await fixture(page)
   await page.route(/\/catalog\/v1\/exhibitions$/, route => route.fulfill({ status: 404 }))
   await page.goto('/')

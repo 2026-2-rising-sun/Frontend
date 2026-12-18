@@ -21,9 +21,9 @@
 .art > span:nth-child(n + 2) { display: none; } /* 좁은 화면에서는 설명 글과 겹친다 */
 
 @media (min-width: 768px) {
-  .promo { min-height: 320px; }
+  .promo { min-height: 400px; }
   .text { justify-content: center; padding: var(--space-10) var(--space-10) calc(var(--space-8) + 64px); }
-  .title { font-size: 38px; line-height: 50px; }
+  .title { font-size: 44px; line-height: 58px; }
   .art > span:nth-child(1) { width: 380px; height: 380px; right: 4%; top: -60px; }
   .art > span:nth-child(n + 2) { display: block; }
   .art > span:nth-child(2) { opacity: 0.35; width: 200px; height: 200px; right: 30%; bottom: -60px; }

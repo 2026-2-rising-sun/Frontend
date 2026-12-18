@@ -10,7 +10,7 @@
 .counter strong { color: var(--text-primary); font-weight: 600; }
 
 @media (min-width: 768px) {
-  .controls { left: var(--space-10); bottom: var(--space-8); }
+  .controls { left: auto; right: var(--space-10); bottom: var(--space-8); }
 }
 @media (prefers-reduced-motion: reduce) {
   .slide { transition: none; }
