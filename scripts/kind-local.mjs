@@ -57,7 +57,7 @@ else {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }); const kid = 'frontend-local-' + randomUUID()
   config = { kid, password: randomBytes(24).toString('base64url'), private: privateKey.export({ type: 'pkcs8', format: 'pem' }), public: JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid, alg: 'RS256', use: 'sig' }] }), env: {} }
 }
-const callers = ['CATALOG_MEMBER', 'COMMERCECORE_MEMBER', 'PAYMENT_MEMBER', 'CATALOG_COMMERCECORE', 'COMMERCECORE_PAYMENT', 'PAYMENT_COMMERCECORE', 'NOTIFICATION_MEMBER']
+const callers = ['CATALOG_MEMBER', 'COMMERCECORE_MEMBER', 'PAYMENT_MEMBER', 'CATALOG_COMMERCECORE', 'COMMERCECORE_PAYMENT', 'PAYMENT_COMMERCECORE', 'NOTIFICATION_MEMBER', 'ANALYTICS_MEMBER', 'ANALYTICS_CATALOG']
 if (liveEnabled) callers.push('LIVE_MEMBER', 'LIVE_COMMERCECORE')
 const tokens = {}
 for (const caller of callers) {

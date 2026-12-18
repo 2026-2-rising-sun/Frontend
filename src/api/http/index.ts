@@ -4,6 +4,7 @@ import { createRefunds } from './refunds'
 import { createPromotions } from './promotions'
 import { createCoupons, createSellerCoupons } from './coupons'
 import { createSellerProducts } from './sellerProducts'
+import { createSellerMetrics } from './sellerMetrics'
 import { createExhibitions } from './exhibitions'
 import { createBanners } from './banners'
 import { createExperiments } from './experiments'
@@ -79,6 +80,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     seller: {
       coupons: createSellerCoupons(request),
       products: createSellerProducts(request),
+      metrics: createSellerMetrics(request),
       lives: {
         list: async params => livePage(await request('/live/v1/seller/broadcasts', { query: { page: params?.page, size: params?.size, status: params?.status === 'READY' ? 'PREPARING' : params?.status } })),
         get: sellerLive,

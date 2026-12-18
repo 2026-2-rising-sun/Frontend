@@ -11,9 +11,9 @@ const hide = (page: Page) => page.evaluate(() => {
 
 test('화면 진입, 상품 상세, 바로 구매가 기록 요청으로 나간다', async ({ page }) => {
   const events: Record<string, unknown>[] = []
-  await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
+  await page.route(/\/api\/(member|commercecore|catalog|live|notification|analytics)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }
@@ -50,9 +50,9 @@ const bannerEvents = (events: Record<string, unknown>[], type: string) =>
 /** 홈 응답. lives 면 방송 슬라이드 하나를 주고, bannersAfter 동안 배너 응답을 늦춘다. 받은 기록을 모은다. */
 async function homeFixture(page: Page, { lives = false, bannersAfter = 0 } = {}) {
   const events: Record<string, unknown>[] = []
-  await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
+  await page.route(/\/api\/(member|commercecore|catalog|live|notification|analytics)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }
@@ -135,9 +135,9 @@ const copyEvents = (events: Record<string, unknown>[], type: string) =>
 /** 카테고리 목록 응답. group 이 없으면 배정 API 가 실패한다. 받은 기록을 모은다. */
 async function copyFixture(page: Page, group?: 'A' | 'B') {
   const events: Record<string, unknown>[] = []
-  await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
+  await page.route(/\/api\/(member|commercecore|catalog|live|notification|analytics)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }

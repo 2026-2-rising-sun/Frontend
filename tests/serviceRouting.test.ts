@@ -8,10 +8,10 @@ import { product, sellerProduct } from '../src/api/http/mappers'
 Object.assign(globalThis, { window: { location: { origin: 'http://localhost:5173' } } })
 
 test('공개 프록시의 고정 포트와 경로를 유지하고 Payment는 내부 서비스로 둔다', async () => {
-  assert.deepEqual(servicePorts, { member: 8081, catalog: 8082, commercecore: 8083, live: 8084, notification: 8085, payment: 8086 })
+  assert.deepEqual(servicePorts, { member: 8081, catalog: 8082, commercecore: 8083, live: 8084, notification: 8085, payment: 8086, analytics: 8087 })
   const config = await viteConfig({ command: 'serve', mode: 'development' })
   const proxies = config.server!.proxy!
-  assert.deepEqual(Object.keys(proxies), ['/api/member', '/api/catalog', '/api/commercecore', '/api/live', '/api/notification'])
+  assert.deepEqual(Object.keys(proxies), ['/api/member', '/api/catalog', '/api/commercecore', '/api/live', '/api/notification', '/api/analytics'])
   for (const [name, port] of Object.entries(servicePorts)) {
     if (name === 'payment') continue
     const proxy = proxies[`/api/${name}`]
@@ -36,7 +36,7 @@ test('옛 결제 방식 API(결제 묶음·단건 주문)는 클라이언트에 
   assert.equal('order' in api.cart, false)
 })
 
-test('로컬은 다섯 앱으로 실행하고 명시적으로 선택할 때만 Live를 포함한다', () => {
-  assert.deepEqual(localServices(false), ['member', 'catalog', 'commercecore', 'notification', 'payment'])
+test('로컬은 여섯 앱으로 실행하고 명시적으로 선택할 때만 Live를 포함한다', () => {
+  assert.deepEqual(localServices(false), ['member', 'catalog', 'commercecore', 'notification', 'payment', 'analytics'])
   assert.deepEqual(localServices(true), Object.keys(servicePorts))
 })

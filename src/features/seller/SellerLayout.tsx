@@ -9,6 +9,7 @@ import styles from './SellerLayout.module.css'
 const NAV = [
   { to: '/seller/products', label: '상품 관리' },
   { to: '/seller/coupons', label: '쿠폰 관리' },
+  { to: '/seller/analytics', label: '매출 분석' },
   ...(liveEnabled ? [{ to: '/seller/lives', label: '방송 관리' }] : []),
 ] as const
 

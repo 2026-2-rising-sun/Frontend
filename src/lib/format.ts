@@ -82,3 +82,9 @@ export const formatOrderDate = (iso: string) => {
   )
   return `${p.year}.${p.month}.${p.day}(${p.weekday})`
 }
+
+/** 오늘의 한국 날짜. 예: 2026-12-18 */
+export const kstToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: KST }).format(new Date())
+
+/** YYYY-MM-DD 날짜에 일수를 더한다. */
+export const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10)

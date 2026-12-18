@@ -1,0 +1,18 @@
+.period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.dates { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
+.dates > div { width: 160px; }
+
+/* 칸 사이 선은 바탕색으로 그린다. */
+.summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: hidden; background: var(--border-default); border: 1px solid var(--border-default); border-radius: var(--radius-lg); }
+.summary > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-5); background: var(--bg-surface); }
+.summary dt { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
+.summary dd { margin: 0; font: 700 20px/30px var(--font-sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rank { width: 64px; }
+
+@media (max-width: 767px) {
+  .dates { width: 100%; }
+  .dates > div { flex: 1; width: auto; }
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary > div:first-child { grid-column: 1 / -1; }
+  .summary > div { padding: var(--space-4); }
+}
