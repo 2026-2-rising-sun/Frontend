@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/(live|catalog)\/v1\/(broadcasts|products)\/\d+$/, route => route.fulfill({ status: 404 }))
   await page.route('**/api/commercecore/v1/cart/items', route => route.fulfill({ json: { items: [] } }))
+  // 마이페이지가 함께 읽는 쿠폰·최근 주문
+  await page.route(/\/api\/commercecore\/v1\/(me\/coupons|orders)/, route => route.fulfill({ json: { success: true, data: route.request().url().includes('coupons') ? [] : { items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 } } }))
 })
 
 for (const succeeds of [true, false]) {
@@ -83,7 +85,7 @@ test('내 신청 목록을 다시 접속해도 유지하고 해제 실패는 목
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '내 알림 신청', exact: true }).click()
+  await page.getByRole('link', { name: '알림 신청 목록', exact: true }).click()
   const broadcasts = page.getByRole('region', { name: '방송 시작 신청 목록' })
   await expect(broadcasts.getByText('방송 #42', { exact: true })).toBeVisible()
   await page.reload()
