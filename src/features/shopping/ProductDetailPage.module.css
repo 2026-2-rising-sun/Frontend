@@ -13,8 +13,11 @@
 .reviewLine { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font: 400 14px/20px var(--font-sans); --star-size: 18px; }
 .shipping { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
 .prices { display: flex; flex-direction: column; }
-.original { color: var(--text-tertiary); font: 400 15px/22px var(--font-sans); }
-.deal { margin-right: var(--space-1); color: var(--text-brand); }
+.original { color: var(--text-tertiary); font: 400 14px/20px var(--font-sans); }
+.rate { margin-right: var(--space-2); color: var(--danger-default); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tags > span { padding: 0 6px; border-radius: 2px; background: var(--bg-muted); color: var(--text-secondary); font: 500 12px/20px var(--font-sans); }
+.tags > .accent { background: var(--brand-subtle); color: var(--text-brand); }
 .activity { display: flex; align-items: center; color: var(--text-primary); font: 600 14px/20px var(--font-sans); }
 .activity > span + span::before { content: ''; display: inline-block; width: 1px; height: 12px; margin: 0 var(--space-3); vertical-align: -1px; background: var(--border-strong); }
 /* "베리특가 안내 | 11/3 17:00 ~ 11/16 23:59 까지 한정할인" */
@@ -36,7 +39,7 @@
 .buttons { display: flex; gap: var(--space-3); }
 .buttons > * { flex: 1; min-width: 0; padding-left: var(--space-3); padding-right: var(--space-3); }
 .description { display: flex; flex-direction: column; gap: var(--space-4); border-top: 1px solid var(--border-default); padding-top: var(--space-6); margin-top: var(--space-6); scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
-.description > p { color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; font: 400 15px/26px var(--font-sans); }
+.description > p { color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; font: 400 15px/26px var(--font-sans); }
 @media (min-width: 768px) {
   .page { padding-top: var(--space-6); padding-bottom: var(--space-12); gap: var(--space-6); }
   .product { padding-bottom: 0; }
