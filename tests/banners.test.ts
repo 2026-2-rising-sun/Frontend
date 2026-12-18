@@ -31,7 +31,7 @@ test('홈 배너는 로그인 없이 카탈로그에서 받는다', async () => 
   assert.equal(new Headers(calls[0].options?.headers).has('Authorization'), false)
   assert.deepEqual(items.map(item => `${item.slot}:${item.bannerId}`), ['HOME_HERO:promo-today', 'HOME_HERO:promo-sale', 'HOME_HERO:promo-ranking', 'HOME_BRAND_TOP:sugyeol', 'HOME_BRAND_BOTTOM:cozyhome'])
   const sugyeol = items[3]
-  assert.equal(sugyeol.eyebrow, '단계별 피부 보습,'); assert.deepEqual(sugyeol.headline, ['수분결']); assert.equal(sugyeol.linkUrl, `/?q=${encodeURIComponent('수분결')}`)
+  assert.equal(sugyeol.eyebrow, '단계별 피부 보습,'); assert.deepEqual(sugyeol.headline, ['소담결']); assert.equal(sugyeol.linkUrl, `/categories/beauty?brand=${encodeURIComponent('소담결')}`)
 })
 
 test('로컬 모의 배너의 브랜드 광고는 매주 월요일 0시(한국 시간)에 상단, 하단을 맞바꾼다', () => {

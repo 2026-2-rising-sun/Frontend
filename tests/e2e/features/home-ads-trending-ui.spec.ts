@@ -19,7 +19,7 @@ async function fixture(page: Page) {
     }
     if (url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [], hasNext: false, nextCursor: null } })
     if (url.pathname.endsWith('/catalog/v1/exhibitions')) return route.fulfill({ json: exhibitions })
-    // 수분결이 상단인 주(2026-12-07 월요일부터 한 주)
+    // 소담결이 상단인 주(2026-12-07 월요일부터 한 주)
     if (url.pathname.endsWith('/catalog/v1/banners')) return route.fulfill({ json: homeBanners(Date.parse('2026-12-07T00:00:00+09:00')) })
     return route.fulfill({ status: 401 })
   })
@@ -107,7 +107,7 @@ test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 �
   await page.goto('/')
   const banners = page.getByRole('complementary', { name: '브랜드 광고' })
   await expect(banners).toHaveCount(2)
-  await expect(banners.nth(0)).toContainText('단계별 피부 보습, 수분결')
+  await expect(banners.nth(0)).toContainText('단계별 피부 보습, 소담결')
   await expect(banners.nth(0)).toContainText('#수분케어')
   await expect(banners.nth(1)).toContainText('코지홈')
   // 두 번째 배너는 조회 급상승 바로 위에 있다
@@ -115,7 +115,7 @@ test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 �
   const living = await banners.nth(1).boundingBox()
   expect(living!.y).toBeLessThan(below!.y)
   await banners.nth(0).getByRole('link').click()
-  await expect(page).toHaveURL(/\/\?q=%EC%88%98%EB%B6%84%EA%B2%B0$/)
+  await expect(page).toHaveURL(/\/categories\/beauty\?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0$/)
 })
 
 test('기획전을 불러오지 못하면 Today’s Brand 칸을 숨긴다', { tag: '@live' }, async ({ page }) => {
