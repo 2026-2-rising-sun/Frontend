@@ -49,18 +49,18 @@ test('앱 밖으로 가는 링크(javascript:, 외부 주소)의 배너는 뺀�
   assert.deepEqual(items.map(item => item.linkUrl), ['/sale'])
 })
 
-test('배너 대표 상품은 링크 주제에 맞는 기존 상품 조회 첫 번째다', async () => {
-  const { loadBannerProduct } = await import('../src/features/home/bannerProduct')
-  const calls: unknown[] = []
-  const api = { products: { list: async (params: unknown) => { calls.push(params); return { items: [{ id: 'p1' }] } } } } as never
-  await loadBannerProduct(api, { linkUrl: '/sale' })
-  await loadBannerProduct(api, { linkUrl: '/ranking' })
-  await loadBannerProduct(api, { linkUrl: '/categories/beauty?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0' })
-  await loadBannerProduct(api, { linkUrl: '/today' })
-  assert.deepEqual(calls, [
-    { status: 'SELLING', size: 1, onSale: true },
-    { status: 'SELLING', sort: 'RANKING', size: 1, category: undefined },
-    { status: 'SELLING', size: 1, sort: 'LATEST', category: 'BEAUTY', brand: '소담결' },
-    { status: 'SELLING', size: 1, sort: 'LATEST', category: undefined, brand: undefined },
-  ])
+test('배너 대표 상품은 링크 주제의 기존 조회에서 고르고, 앞 배너가 쓴 상품은 건너뛴다', async () => {
+  const { loadBannerProducts } = await import('../src/features/home/bannerProduct')
+  const calls: any[] = []
+  const item = (id: string) => ({ id, price: 1000 })
+  const api = {
+    products: { list: async (params: any) => { calls.push(params); return { items: params.sort === 'RANKING' ? [item('a'), item('b')] : [item('a'), item('c')], nextCursor: null, hasNext: false } } },
+    coupons: { product: async (id: string) => id === 'a' ? [{ soldOut: false, startsAt: '2000-01-01T00:00:00Z', endsAt: '2999-01-01T00:00:00Z', expiresAt: '2999-01-01T00:00:00Z', fixedDiscount: 500 }] : [] },
+  } as never
+  const links = ['/today', '/sale', '/ranking', '/categories/beauty?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0']
+  const result = await loadBannerProducts(api, links.map(linkUrl => ({ linkUrl })))
+  // today=a(신상품), sale=쿠폰 상품은 a 뿐이라 겹쳐 null, ranking=a 건너뛰고 b, 브랜드=c
+  assert.deepEqual(result.map(p => p?.id ?? null), ['a', null, 'b', 'c'])
+  assert.equal(calls.filter(c => c.status === 'SELLING' && c.size === 20).length, 1) // /sale 은 첫 페이지 한 번
+  assert.deepEqual(calls.find(c => c.brand), { status: 'SELLING', size: 5, sort: 'LATEST', category: 'BEAUTY', brand: '소담결' })
 })
