@@ -21,3 +21,13 @@ export const levelPercent = (s: Satisfaction, key: keyof Satisfaction) => {
   const total = reviewCount(s)
   return total ? Math.round(s[key] / total * 100) : 0
 }
+
+/**
+ * 실제 값이 없는 상품에 보이는 표시용 통계. 상품 ID 로만 만들어 늘 같은 값이다.
+ * shortcut: 실제 리뷰·조회 집계가 아니라 ID 해시 값이다. Backend 가 집계를 내려 주면 이 함수를 걷어낸다.
+ */
+export function staticStats(id: string) {
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return { reviews: 20 + h % 980, stars: 3 + (h >>> 3) % 3, viewing: 50 + (h >>> 5) % 2950, best: h % 5 === 0 }
+}

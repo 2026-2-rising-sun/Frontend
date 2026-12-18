@@ -1,5 +1,7 @@
-import type { DeliveryType, LiveDeal, NetContent } from '../../domain/types'
-import { formatDealTime } from '../../lib/format'
+import type { DeliveryType, LiveDeal, NetContent, Product } from '../../domain/types'
+import { displayPrice } from './liveDeal'
+import { staticStats } from './satisfaction'
+import { formatDealTime, formatPrice } from '../../lib/format'
 
 /** 할인율(%). 할인 전 가격이 없거나 같으면 null. */
 export function discountRate(before: number | null, price: number) {
@@ -23,3 +25,28 @@ export function unitPriceLabel(content: NetContent | null | undefined, price: nu
 }
 
 export const DELIVERY_LABEL: Record<DeliveryType, string> = { DAWN: '새벽도착', TODAY: '오늘출발' }
+
+export interface ProductTag { key: string; accent: boolean; text: string | null }
+
+/**
+ * 카드와 상세가 함께 쓰는 태그 목록(순서 고정). text 가 null 이면 쿠폰 칩이다(쿠폰 유무는 칩이 스스로 조회한다).
+ * 상세는 구경중 숫자를 따로 크게 보여 주므로 hideViewing 으로 그 칩만 뺀다.
+ */
+export function productTags(product: Product, { couponDiscount, hideViewing = false, now = Date.now() }: { couponDiscount?: number; hideViewing?: boolean; now?: number } = {}): ProductTag[] {
+  const shown = displayPrice(product, now)
+  const rate = discountRate(shown.before, shown.price)
+  const left = shown.deal && dealRemaining(shown.deal, now)
+  const count = (n: number) => n.toLocaleString('ko-KR')
+  const tags: (ProductTag | false | null | undefined | 0 | '')[] = [
+    staticStats(product.id).best && { key: 'best', accent: true, text: 'BEST' },
+    rate != null && rate > 0 && { key: 'sale', accent: true, text: '세일' },
+    shown.deal && { key: 'deal', accent: true, text: '베리특가' },
+    left && { key: 'left', accent: true, text: left },
+    { key: 'coupon', accent: true, text: couponDiscount ? `쿠폰 ${formatPrice(couponDiscount)} 할인` : null },
+    product.delivery && { key: 'delivery', accent: false, text: DELIVERY_LABEL[product.delivery] },
+    product.freeReturn && { key: 'return', accent: false, text: '무료반품' },
+    product.orderingCount != null && { key: 'ordering', accent: false, text: `주문중 ${count(product.orderingCount)}` },
+    !hideViewing && shown.deal && product.viewingCount != null && { key: 'viewing', accent: false, text: `구경중 ${count(product.viewingCount)}` },
+  ]
+  return tags.filter((t): t is ProductTag => !!t)
+}

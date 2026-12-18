@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { mockProducts, readContent } from '../scripts/mockCatalog'
-import { dealRemaining, discountRate, unitPriceLabel } from '../src/features/shopping/productCardInfo'
+import { staticStats } from '../src/features/shopping/satisfaction'
+import type { Product } from '../src/domain/types'
+import { dealRemaining, discountRate, productTags, unitPriceLabel } from '../src/features/shopping/productCardInfo'
 
 const at = (iso: string) => Date.parse(iso)
 
@@ -41,4 +43,25 @@ test('모의 상품마다 카드 종류별 표시값이 있고, 빠른 배송은
   assert.ok(products.some(p => p.deliveryType === 'DAWN') && products.some(p => p.deliveryType === 'TODAY'))
   assert.ok(products.some(p => p.freeReturn) && products.some(p => !p.freeReturn))
   assert.ok(products.filter(p => p.category === 'FOOD' && p.netContent).length >= 5)
+})
+
+test('표시용 통계는 같은 상품 ID 에 늘 같은 값이고 범위 안에 있다', () => {
+  assert.deepEqual(staticStats('1'), staticStats('1'))
+  for (const id of ['1', '2', '35', 'abc', '1700000', '9999999999']) {
+    const s = staticStats(id)
+    assert.ok(s.reviews >= 20 && s.stars >= 3 && s.stars <= 5 && s.viewing >= 50)
+  }
+  assert.ok(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].some(id => staticStats(id).best))
+})
+
+test('같은 상품이면 카드와 상세의 태그가 같고, 상세는 구경중만 뺀다', () => {
+  const product = { id: '1', price: 99000, originalPrice: 150000, delivery: 'TODAY', freeReturn: true, orderingCount: 12, viewingCount: 30, liveDeal: null } as unknown as Product
+  const now = at('2026-11-10T00:00:00Z')
+  const card = productTags(product, { couponDiscount: 3000, now })
+  assert.deepEqual(card.map(t => t.text), [...(staticStats('1').best ? ['BEST'] : []), '세일', '쿠폰 3,000원 할인', '오늘출발', '무료반품', '주문중 12'])
+  assert.deepEqual(productTags(product, { couponDiscount: 3000, hideViewing: true, now }), card)
+  const live = { ...product, liveDeal: { broadcastId: 'b', broadcastTitle: 't', discount: 1000, startsAt: '2026-11-01T00:00:00Z', endsAt: '2026-11-30T00:00:00Z' } }
+  const texts = productTags(live, { now }).map(t => t.text)
+  assert.ok(texts.includes('구경중 30') && texts.includes('베리특가'))
+  assert.deepEqual(productTags(live, { hideViewing: true, now }).map(t => t.text), texts.filter(t => t !== '구경중 30'))
 })
