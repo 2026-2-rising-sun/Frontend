@@ -119,7 +119,7 @@ function ProductDetail({ product }: { product: Product }) {
         </div>
         <div className={styles.prices}>
           {shown.before !== null && <del className={styles.original} aria-label={`할인 전 ${formatPrice(shown.before)}`}>{formatPrice(shown.before)}</del>}
-          <p className={styles.price}>{rate != null && rate > 0 && <span className={styles.rate}>{rate}%</span>}{formatPrice(shown.price)}</p>
+          <p className={styles.price}>{rate != null && rate > 0 && <span className={styles.rate}>{rate}%<span className="sr-only"> 할인</span></span>}{formatPrice(shown.price)}</p>
         </div>
         {(rate != null && rate > 0 || shown.deal || product.delivery || product.freeReturn) && <p className={styles.tags}>
           {rate != null && rate > 0 && <span className={styles.accent}>세일</span>}
