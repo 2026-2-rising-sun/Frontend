@@ -29,3 +29,19 @@
   .art > span:nth-child(2) { opacity: 0.35; width: 200px; height: 200px; right: 30%; bottom: -60px; }
   .art > span:nth-child(3) { opacity: 0.8; width: 90px; height: 90px; right: 22%; top: 30%; }
 }
+
+/* 배너에 싣는 대표 상품. 좁은 화면에서는 글 아래로 내려가 작은 카드가 된다. */
+.product { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--space-3); margin: calc(-1 * (var(--space-6) + 40px)) var(--space-6) calc(var(--space-6) + 56px); padding: var(--space-3); background: var(--bg-surface); border-radius: var(--radius-xl); color: var(--text-primary); text-decoration: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.photo { width: 88px; flex: none; border-radius: var(--radius-lg); overflow: hidden; }
+.productInfo { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.productName { font: 600 14px/20px var(--font-sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.productPrice { font: 700 16px/24px var(--font-sans); }
+.rate { color: var(--color-secondary-500); margin-right: var(--space-1); }
+
+@media (min-width: 768px) {
+  .promo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .product { flex-direction: column; align-items: stretch; align-self: center; justify-self: center; width: min(300px, 80%); margin: var(--space-6) var(--space-6) calc(var(--space-6) + 64px); padding: var(--space-4); }
+  .photo { width: 100%; }
+  .productName { font-size: 16px; line-height: 24px; }
+  .productPrice { font-size: 20px; line-height: 28px; }
+}

@@ -48,3 +48,19 @@ test('앱 밖으로 가는 링크(javascript:, 외부 주소)의 배너는 뺀�
   const items = banners(['javascript:alert(1)', 'https://evil.example', '//evil.example', '/\\evil.example', 'sale', '/sale'].map((linkUrl, i) => dto(`b${i}`, 'HOME_HERO', i, { linkUrl })))
   assert.deepEqual(items.map(item => item.linkUrl), ['/sale'])
 })
+
+test('배너 대표 상품은 링크 주제에 맞는 기존 상품 조회 첫 번째다', async () => {
+  const { loadBannerProduct } = await import('../src/features/home/bannerProduct')
+  const calls: unknown[] = []
+  const api = { products: { list: async (params: unknown) => { calls.push(params); return { items: [{ id: 'p1' }] } } } } as never
+  await loadBannerProduct(api, { linkUrl: '/sale' })
+  await loadBannerProduct(api, { linkUrl: '/ranking' })
+  await loadBannerProduct(api, { linkUrl: '/categories/beauty?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0' })
+  await loadBannerProduct(api, { linkUrl: '/today' })
+  assert.deepEqual(calls, [
+    { status: 'SELLING', size: 1, onSale: true },
+    { status: 'SELLING', sort: 'RANKING', size: 1, category: undefined },
+    { status: 'SELLING', size: 1, sort: 'LATEST', category: 'BEAUTY', brand: '소담결' },
+    { status: 'SELLING', size: 1, sort: 'LATEST', category: undefined, brand: undefined },
+  ])
+})
