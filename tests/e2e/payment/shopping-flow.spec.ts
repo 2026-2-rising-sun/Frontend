@@ -81,6 +81,28 @@ test('홈: 배너·요즘 주목 상품·이 상품 어때요·브랜드 TOP10·
   await shot(page, info, 'home-brand')
 })
 
+test('홈 배너: 기획전 배너에 실제 상품 카드가 보이고 누르면 상세로 간다', async ({ page, request }) => {
+  await page.goto('/')
+  const banner = page.getByRole('region', { name: '메인 배너' })
+  await page.getByRole('button', { name: '자동 넘김 멈춤' }).click()
+  // 상품을 못 찾은 배너(예: 쿠폰 할인 상품이 없는 세일 배너)는 도형 그래픽이라, 상품 카드가 있는 배너가 나올 때까지 넘긴다.
+  const card = banner.locator('a[href^="/products/"]:visible').first()
+  for (let i = 0; i < 2 && !(await card.isVisible()); i++) {
+    await page.waitForTimeout(1500)
+    if (!(await card.isVisible())) await banner.getByRole('button', { name: '다음 배너' }).click()
+  }
+  await expect(card).toBeVisible()
+  const href = (await card.getAttribute('href'))!
+  const id = href.split('/').pop()!
+  const product = (await (await request.get(`${catalog}/products/${id}`)).json()).data
+  // 카드는 서버의 실제 상품(이름·판매가)을 보여 준다
+  await expect(card).toContainText(product.name)
+  await expect(card).toContainText(formatPrice(product.price))
+  await card.click()
+  await expect(page).toHaveURL(new RegExp(`/products/${id}$`))
+  await expect(page.getByRole('heading', { name: product.name, level: 1 })).toBeVisible()
+})
+
 test('검색: 최근·급상승 검색어 펼침, 검색 실행, 최근 검색어 삭제', async ({ page, request }, info) => {
   await page.goto('/')
   const box = page.getByRole('search').first().getByRole('searchbox', { name: '상품 검색' })
@@ -191,9 +213,12 @@ test.describe.serial('구매자 시나리오', () => {
     await expect(page.getByRole('heading', { name: A.name, level: 1 })).toBeVisible()
     await expect(page.getByRole('link', { name: A.brand, exact: true })).toHaveAttribute('href', `/categories/beauty?brand=${encodeURIComponent(A.brand)}`)
     await expect(page.getByRole('navigation', { name: '현재 위치' })).toContainText('뷰티')
-    await expect(page.getByText(/^리뷰 [\d,]+$/)).toBeVisible()
+    await expect(page.getByText(/^리뷰 [\d,]+건$/)).toBeVisible()
     await expect(page.getByText('배송비 3,000원 · 같은 브랜드 상품끼리 묶음배송')).toBeVisible()
     await expect(page.getByLabel(`할인 전 ${formatPrice(A.original)}`)).toBeVisible()
+    // 정가 아래에 할인율과 판매가, 혜택 태그 칩
+    await expect(page.getByText(new RegExp(`^${Math.round((1 - A.unit / A.original) * 100)}%\\s?할인\\s?${formatPrice(A.unit)}$`))).toBeVisible()
+    await expect(page.getByText('세일', { exact: true })).toBeVisible()
     // 옵션을 고르기 전에는 담을 수 없고, 고르면 그 SKU 금액으로 바뀐다
     await expect(page.getByRole('button', { name: '장바구니 담기' })).toBeDisabled()
     await expect(page.getByText('옵션을 선택해 주세요')).toBeVisible()
