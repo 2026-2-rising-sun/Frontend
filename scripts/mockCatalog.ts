@@ -183,11 +183,11 @@ export function catalogMock(products = mockProducts(), decorate: (items: MockPro
       const product = products.find(item => item.productId === Number(image[1]))
       return product && { body: productImage(product), type: 'image/svg+xml' }
     }
-    // 정가보다 싸게 파는 상품에는 차액만큼의 쿠폰이 있다고 답해, 세일 화면과 홈 배너에 모의 상품이 나오게 한다.
+    // 정가보다 싸게 파는 상품에는 판매가의 10% 쿠폰이 있다고 답해, 세일 화면과 홈 배너에 모의 상품이 나오게 한다.
     const coupons = url.pathname.match(/^\/v1\/products\/(\d+)\/coupons$/)
     if (coupons) {
       const product = products.find(item => item.productId === Number(coupons[1]))
-      const gap = product?.originalPrice ? product.originalPrice - product.price : 0
+      const gap = product?.originalPrice ? Math.max(1000, Math.floor(product.price * 0.1 / 100) * 100) : 0 // 판매가의 10%(100원 단위 내림, 최소 1,000원)
       const now = Date.now(), day = 24 * 60 * 60 * 1000, iso = (ms: number) => new Date(ms).toISOString()
       return { body: gap > 0 ? [{ couponId: `mock-${coupons[1]}`, name: '모의 쿠폰', fixedDiscount: gap, startsAt: iso(now - day), endsAt: iso(now + 30 * day), expiresAt: iso(now + 60 * day), soldOut: false }] : [] }
     }

@@ -15,7 +15,7 @@ async function candidates(api: Api, banner: Pick<Banner, 'linkUrl'>): Promise<Pr
   const url = new URL(banner.linkUrl, 'http://local')
   const path = url.pathname.replace(/\/+$/, '')
   if (path === '/ranking') return loadRanking(api, undefined, CANDIDATES)
-  if (path === '/sale') return (await fetchSalePage(api, 'LATEST', 0, null, Date.now(), 1)).items.map(item => item.product)
+  if (path === '/sale') return (await fetchSalePage(api, 'LATEST', 0, null, Date.now(), 1, CANDIDATES)).items.map(item => item.product)
   const slug = path.match(/^\/categories\/([^/]+)$/)?.[1]?.toUpperCase()
   const category = isProductCategory(slug) ? slug : undefined
   const brand = category ? url.searchParams.get('brand') ?? undefined : undefined

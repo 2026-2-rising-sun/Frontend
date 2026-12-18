@@ -20,12 +20,12 @@ export function bestActiveDiscount(coupons: ProductCoupon[], now = Date.now()) {
  * 판매 중 상품을 정렬 순서대로 훑으며 쿠폰 할인이 있는 상품만 모은다.
  * 쿠폰 조회에 실패한 상품은 세일로 단정하지 않고 건너뛴다. 전체 개수는 알 수 없어 totalCount 는 -1 이다.
  */
-export async function fetchSalePage(api: Api, sort: ProductSort, page: number, cursor: string | null = null, now = Date.now(), maxPages = MAX_PAGES_PER_BATCH): Promise<Paged<SaleProduct>> {
+export async function fetchSalePage(api: Api, sort: ProductSort, page: number, cursor: string | null = null, now = Date.now(), maxPages = MAX_PAGES_PER_BATCH, pageSize = PRODUCT_PAGE_SIZE): Promise<Paged<SaleProduct>> {
   const items: SaleProduct[] = []
   let next = cursor
   let hasNext = true
   for (let i = 0; i < maxPages && hasNext && items.length < BATCH_TARGET; i++) {
-    const products = await api.products.list({ status: 'SELLING', sort, size: PRODUCT_PAGE_SIZE, cursor: next })
+    const products = await api.products.list({ status: 'SELLING', sort, size: pageSize, cursor: next })
     const coupons = await Promise.allSettled(products.items.map(product => api.coupons.product(product.id)))
     products.items.forEach((product, index) => {
       const result = coupons[index]
