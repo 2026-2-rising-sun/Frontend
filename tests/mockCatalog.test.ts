@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import type { IncomingMessage } from 'node:http'
 import { test } from 'node:test'
 import { catalogMock, mockProducts } from '../scripts/mockCatalog'
+import { BRANDS } from '../src/features/shopping/brands'
 import { levelPercent, reviewCount, satisfiedPercent } from '../src/features/shopping/satisfaction'
 
 const GET = { method: 'GET' } as IncomingMessage
@@ -10,6 +11,9 @@ const ask = (path: string) => catalogMock()(new URL(path, 'http://127.0.0.1'), G
 test('모의 목록은 브랜드·세일·배송 필터를 적용하고 상품마다 sellerId 가 있다', () => {
   const all = mockProducts()
   assert.ok(all.every(product => product.sellerId))
+  // 상품의 브랜드는 BRANDS 에 있고 그 카테고리와 같다. 10곳 모두 상품이 있다.
+  for (const product of all) assert.equal(BRANDS.find(item => item.name === product.brandName)?.category, product.category, product.name)
+  assert.deepEqual([...new Set(all.map(product => product.brandName))].toSorted(), BRANDS.map(item => item.name).toSorted())
   const brand = all[0].brandName
   assert.equal(new Set(all.filter(product => product.brandName === brand).map(product => product.sellerId)).size, 1)
   const items = (query: string) => (ask(`/v1/products?size=50&${query}`)!.body as { items: typeof all }).items
@@ -22,7 +26,7 @@ test('모의 목록은 브랜드·세일·배송 필터를 적용하고 상품�
 
 test('모의 상품은 카테고리마다 15개 이상이고, 할인 상품은 원가가 베리특가보다 비싸다', () => {
   const products = mockProducts()
-  for (const category of ['FOOD', 'LIVING', 'DIGITAL', 'BEAUTY', 'FASHION']) {
+  for (const category of ['FOOD', 'LIVING', 'DIGITAL', 'BEAUTY', 'FASHION', 'KIDS', 'ETC']) {
     assert.ok(products.filter(product => product.category === category).length >= 15, category)
   }
   for (const product of products) {
