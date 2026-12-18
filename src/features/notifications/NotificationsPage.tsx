@@ -81,8 +81,8 @@ export function NotificationsPage() {
     {items.length > 0 && <ul className={styles.list}>{items.map(item => {
       const target = item.linkType === 'BROADCAST' && !liveEnabled ? null : notificationTarget(item)
       const content = <>
-        <p className={styles.title}>{!item.readAt && <span className={styles.dot}><span className="sr-only">새 알림</span></span>}<span>{item.title}</span></p>
-        <p>{item.body}</p>
+        <span className={styles.title}>{!item.readAt && <span className={styles.dot}><span className="sr-only">새 알림</span></span>}<span>{item.title}</span></span>
+        <span className={styles.body}>{item.body}</span>
         <time className={styles.meta} dateTime={item.occurredAt}>{formatFullDateTime(item.occurredAt)}</time>
       </>
       return <li key={item.id}>{target ? <Link to={target} className={styles.item} onClick={() => { if (!item.readAt) markRead(item.id) }}>{content}</Link> : <button type="button" className={styles.item} onClick={() => { if (!item.readAt) markRead(item.id) }}>{content}</button>}</li>
