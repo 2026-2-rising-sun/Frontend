@@ -3,7 +3,7 @@ import { homeBanners } from '../../../scripts/mockBanners'
 
 const products = [
   { productId: 1, name: '무선 헤드폰', description: '헤드폰 상품 설명\n두 번째 줄', price: 129000, available: 24, version: 4, skus: [{ skuId: 11, options: [], price: 129000 }], salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-1.svg' },
-  { productId: 2, name: '데일리 텀블러', description: '텀블러 상품 설명', price: 24000, available: 0, salesStatus: 'SOLD_OUT', mainImageUrl: null },
+  { productId: 2, name: '데일리 텀블러', description: '텀블러 상품 설명', price: 24000, available: 0, version: 1, skus: [{ skuId: 21, options: [], price: 24000, available: 0 }], salesStatus: 'SOLD_OUT', mainImageUrl: null },
   { productId: 3, name: '포터블 스피커', description: '스피커 상품 설명', price: 49000, available: 5, version: 1, skus: [{ skuId: 31, options: [], price: 49000 }], salesStatus: 'ON_SALE', mainImageUrl: '/fixtures/product-3.svg' },
 ]
 async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure?: boolean; upcomingOnly?: boolean; emptyLives?: boolean; readyFailure?: boolean; delayedMissingProduct?: Promise<void> } = {}) {
@@ -143,13 +143,15 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   expect(await description.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(actionTop)
 })
 
-test('품절 상품은 구매할 수 없고 재입고 알림 신청을 표시하지 않는다', async ({ page }) => {
-  await setup(page)
+test('품절 상품의 구매는 막고 재입고 알림은 SKU로 신청한다', async ({ page }) => {
+  const api = await setup(page)
   await login(page)
   await page.goto('/products/2')
   await expect(page.getByRole('button', { name: '품절', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '장바구니 담기', exact: true })).not.toBeVisible()
-  await expect(page.getByRole('button', { name: '재입고 알림 신청', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: '재입고 알림 신청', exact: true }).click()
+  await expect(page.getByText('재입고 알림 신청 완료', { exact: true })).toBeVisible()
+  expect(api.restocks).toEqual([{ skuId: 21, productId: 2 }])
 })
 
 test('비회원 장바구니 진입은 로그인 후 같은 상품으로 돌아온다', async ({ page }) => {

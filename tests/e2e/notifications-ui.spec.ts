@@ -149,7 +149,7 @@ async function namesFixture(page: import('@playwright/test').Page) {
     else if (path.endsWith('/broadcast-alerts') || path.endsWith('/restock-alerts')) {
       const broadcast = path.endsWith('/broadcast-alerts')
       const targetId = broadcast ? url.searchParams.has('cursor') ? 43 : 42 : 7
-      const items = state.removed.has(String(targetId)) ? [] : [{ targetId, createdAt: '2026-10-17T00:00:00Z' }]
+      const items = state.removed.has(String(targetId)) ? [] : [{ targetId, productId: broadcast ? null : 7, createdAt: '2026-10-17T00:00:00Z' }]
       data = { items, nextCursor: broadcast && targetId === 42 ? 'next' : null, hasNext: broadcast && targetId === 42 }
     } else if (route.request().method() === 'DELETE') {
       state.removed.add(path.split('/').at(-1)!); return route.fulfill({ status: 204 })
