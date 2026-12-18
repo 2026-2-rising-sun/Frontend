@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom'
 import { Thumbnail } from '../../../components/ui'
 import type { Product } from '../../../domain/types'
 import { formatPrice } from '../../../lib/format'
-import { ProductCouponHint } from '../../coupons/ProductCouponHint'
 import { displayPrice } from '../liveDeal'
-import { DELIVERY_LABEL, dealRemaining, discountRate, unitPriceLabel } from '../productCardInfo'
-import { reviewCount, satisfiedPercent, staticStats } from '../satisfaction'
+import { discountRate, unitPriceLabel } from '../productCardInfo'
+import { reviewCount, satisfiedPercent } from '../satisfaction'
+import { ProductTags } from './ProductTags'
 import styles from './ProductCard.module.css'
 
 interface ProductCardProps {
@@ -22,7 +22,6 @@ export function ProductCard({ product, couponDiscount }: ProductCardProps) {
   const shown = displayPrice(product)
   const rate = discountRate(shown.before, shown.price)
   const unit = product.category === 'FOOD' ? unitPriceLabel(product.netContent, shown.price) : null
-  const left = shown.deal && dealRemaining(shown.deal)
   return (
     <Link to={`/products/${product.id}`} className={[styles.card, soldOut && styles.soldOut].filter(Boolean).join(' ')}>
       <Thumbnail src={product.imageUrl} alt={product.name} ratio="1 / 1" className={styles.thumb}>
@@ -39,17 +38,7 @@ export function ProductCard({ product, couponDiscount }: ProductCardProps) {
         </div>
         <Rating product={product} />
         {/* 쿠폰이 있는지는 배지가 스스로 조회한다. 배지가 하나도 없으면 줄이 접힌다. */}
-        <p className={styles.tags}>
-          {staticStats(product.id).best && <span className={styles.accent}>BEST</span>}
-          {rate != null && rate > 0 && <span className={styles.accent}>세일</span>}
-          {shown.deal && <span className={styles.accent}>베리특가</span>}
-          {left && <span className={styles.accent}>{left}</span>}
-          {couponDiscount ? <span className={styles.accent}>쿠폰 {formatPrice(couponDiscount)} 할인</span> : <ProductCouponHint productId={product.id} className={styles.accent} />}
-          {product.delivery && <span>{DELIVERY_LABEL[product.delivery]}</span>}
-          {product.freeReturn && <span>무료반품</span>}
-          {product.orderingCount != null && <span>주문중 {count(product.orderingCount)}</span>}
-          {shown.deal && product.viewingCount != null && <span>구경중 {count(product.viewingCount)}</span>}
-        </p>
+        <ProductTags product={product} couponDiscount={couponDiscount} className={styles.tags} accentClassName={styles.accent} />
       </div>
     </Link>
   )

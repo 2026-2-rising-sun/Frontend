@@ -17,7 +17,8 @@ import { findSku, optionGroups } from './productOptions'
 import { SatisfactionSummary } from './components/SatisfactionSummary'
 import { Stars } from './components/Stars'
 import { dealPeriod, displayPrice } from './liveDeal'
-import { DELIVERY_LABEL, discountRate } from './productCardInfo'
+import { discountRate } from './productCardInfo'
+import { ProductTags } from './components/ProductTags'
 import { reviewCount, satisfiedPercent, staticStats } from './satisfaction'
 import styles from './ProductDetailPage.module.css'
 import { trackProductView, trackPurchaseClick } from '../../analytics'
@@ -121,12 +122,7 @@ function ProductDetail({ product }: { product: Product }) {
           {shown.before !== null && <del className={styles.original} aria-label={`할인 전 ${formatPrice(shown.before)}`}>{formatPrice(shown.before)}</del>}
           <p className={styles.price}>{rate != null && rate > 0 && <span className={styles.rate}>{rate}%<span className="sr-only"> 할인</span></span>}{formatPrice(shown.price)}</p>
         </div>
-        {(rate != null && rate > 0 || shown.deal || product.delivery || product.freeReturn) && <p className={styles.tags}>
-          {rate != null && rate > 0 && <span className={styles.accent}>세일</span>}
-          {shown.deal && <span className={styles.accent}>베리특가</span>}
-          {product.delivery && <span>{DELIVERY_LABEL[product.delivery]}</span>}
-          {product.freeReturn && <span>무료반품</span>}
-        </p>}
+        <ProductTags product={product} hideViewing className={styles.tags} accentClassName={styles.accent} />
         {shown.deal && <p className={styles.dealInfo}><strong>베리특가 안내</strong><span>{dealPeriod(shown.deal)}</span></p>}
         {liveEnabled && product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
         <ProductCoupons productId={product.id} price={product.price} skuIds={skus.map(item => item.skuId)} />
