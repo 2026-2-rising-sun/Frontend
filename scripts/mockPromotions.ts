@@ -20,6 +20,8 @@ interface ExhibitionSpec {
 
 const of = (category: MockProduct['category'], ...subcategories: string[]) => (product: MockProduct) => product.category === category && (!subcategories.length || subcategories.includes(product.subcategory))
 const brand = (name: string) => (product: MockProduct) => product.brandName === name
+/** 조건 가운데 하나라도 맞으면 고른다 */
+const anyOf = (...picks: ((product: MockProduct) => boolean)[]) => (product: MockProduct) => picks.some(pick => pick(product))
 /** 상품 이름에 낱말 하나라도 들어 있으면 고른다 */
 const named = (...words: string[]) => (product: MockProduct) => words.some(word => product.name.includes(word))
 
@@ -32,7 +34,7 @@ const EXHIBITIONS: ExhibitionSpec[] = [
   { id: 'strawberry', title: '딸기 간식 선물전', headline: ['11월 간식선물', '센스있게!'], description: '그린팜키친 딸기 프로젝트', art: ['🍓', '🍫'], tone: 'blush', category: 'fresh',
     sections: [['그린팜키친', brand('그린팜키친')], ['신선식품', of('FOOD', 'fresh')], ['가공식품', of('FOOD', 'processed')]] },
   { id: 'camping', title: '캠핑 준비 기획전', headline: ['캠핑 가기 좋은 날', '최대 40% 할인'], description: '원터치 텐트 모아보기', art: ['⛺', '🏕️'], tone: 'mint', category: 'hobby',
-    sections: [['캠핑, 취미', of('LIVING', 'camping', 'hobby', 'bike', 'toy')], ['주방, 수납', of('LIVING', 'kitchen', 'interior', 'storage')], ['침구, 가구', of('LIVING', 'bedding', 'furniture', 'pet')]] },
+    sections: [['캠핑, 취미', anyOf(of('LIVING', 'camping'), of('KIDS', 'hobby', 'bike', 'toy'), of('ETC', 'hobby'))], ['주방, 수납', of('LIVING', 'kitchen', 'interior', 'storage')], ['침구, 가구', anyOf(of('LIVING', 'bedding', 'furniture'), of('ETC', 'pet'))]] },
   { id: 'wireless-audio', title: '무선 음향 기획전', headline: ['무선으로', '더 자유롭게'], description: '볼트원 헤드폰 기획전', art: ['🎧', '🔊'], tone: 'slate', category: 'digital',
     sections: [['볼트원 단독', brand('볼트원')], ['음향, 카메라', of('DIGITAL', 'audio', 'camera')], ['휴대폰 액세서리', of('DIGITAL', 'mobile')]] },
   { id: 'winter-appliance', title: '겨울 가전 특가전', headline: ['라이브로 만나는', '겨울 가전 특가'], description: '방송 알림 받고 쿠폰까지', art: ['📺', '🎟️'], tone: 'peach', category: 'appliance',
@@ -56,13 +58,13 @@ const EXHIBITIONS: ExhibitionSpec[] = [
   { id: 'clean-house', title: '연말 대청소 살림템', headline: ['깨끗하게 맞는', '새해 준비'], description: '청소, 정리 살림템', art: ['🧹', '🧺'], tone: 'sky', category: 'cleaning',
     sections: [['수납, 정리', of('LIVING', 'storage', 'bath')], ['청소, 생활가전', of('DIGITAL', 'home')], ['공간 정돈', of('LIVING', 'interior')]] },
   { id: 'kids-play', title: '아이와 함께 놀이전', headline: ['방학 맞이', '키즈 놀이템'], description: '완구, 도서, 유아동 의류', art: ['🧸', '🧩', '📚'], tone: 'peach', category: 'kids',
-    sections: [['완구, 교구', of('LIVING', 'toy', 'hobby', 'bike')], ['도서', of('LIVING', 'book')], ['유아동 의류', of('FASHION', 'kids')]] },
+    sections: [['완구, 교구', of('KIDS', 'toy', 'hobby', 'bike')], ['도서', of('KIDS', 'book')], ['유아동 의류', of('KIDS', 'kids')]] },
   { id: 'pet-winter', title: '반려동물 겨울나기', headline: ['우리 아이도', '따뜻한 겨울'], description: '반려동물 용품 모음', art: ['🐶', '🐱'], tone: 'mint', category: 'pet',
     sections: [['반려동물', product => product.subcategory === 'pet']] },
   { id: 'mobile-charge', title: '충전, 모바일 액세서리', headline: ['배터리 걱정 없이', '하루 종일'], description: '보조배터리, 스마트워치 특가', art: ['🔋', '⌚'], tone: 'slate', category: 'digital',
     sections: [['모바일', of('DIGITAL', 'mobile')]] },
   { id: 'desk-setup', title: '데스크 셋업 기획전', headline: ['나만의 책상', '데스크 셋업'], description: 'PC 주변기기, 문구 모음', art: ['⌨️', '🖱️', '✏️'], tone: 'sky', category: 'office',
-    sections: [['PC 주변기기', of('DIGITAL', 'pc')], ['문구, 가구', of('LIVING', 'stationery', 'furniture')]] },
+    sections: [['PC 주변기기', of('DIGITAL', 'pc')], ['문구, 가구', anyOf(of('ETC', 'stationery'), of('LIVING', 'furniture'))]] },
   { id: 'men-daily', title: '남성 데일리룩', headline: ['편하게 입는', '남성 데일리룩'], description: '맨투맨, 데님 기획', art: ['👕', '👖'], tone: 'slate', category: 'men',
     sections: [['남성의류', of('FASHION', 'men')], ['신발', of('FASHION', 'shoes')]] },
   { id: 'bag-shoes', title: '출근길 가방, 신발', headline: ['출근길을', '가볍게'], description: '가방, 신발, 잡화 모음', art: ['👜', '👟', '🧳'], tone: 'blush', category: 'fashion-goods',

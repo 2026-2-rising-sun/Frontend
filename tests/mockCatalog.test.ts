@@ -2,11 +2,22 @@ import { strict as assert } from 'node:assert'
 import type { IncomingMessage } from 'node:http'
 import { test } from 'node:test'
 import { catalogMock, mockProducts } from '../scripts/mockCatalog'
+import { exhibitionMock } from '../scripts/mockPromotions'
 import { BRANDS } from '../src/features/shopping/brands'
 import { levelPercent, reviewCount, satisfiedPercent } from '../src/features/shopping/satisfaction'
 
 const GET = { method: 'GET' } as IncomingMessage
 const ask = (path: string) => catalogMock()(new URL(path, 'http://127.0.0.1'), GET)
+
+test('모든 모의 기획전 구역에 상품이 1개 이상 있다', () => {
+  const ask = exhibitionMock(mockProducts())
+  const list = ask(new URL('/v1/exhibitions', 'http://127.0.0.1'), GET)!.body as { id: string }[]
+  assert.ok(list.length > 0)
+  for (const { id } of list) {
+    const { sections } = ask(new URL(`/v1/exhibitions/${id}`, 'http://127.0.0.1'), GET)!.body as { sections: { title: string; products: unknown[] }[] }
+    for (const section of sections) assert.ok(section.products.length > 0, `${id} / ${section.title}`)
+  }
+})
 
 test('모의 목록은 브랜드·세일·배송 필터를 적용하고 상품마다 sellerId 가 있다', () => {
   const all = mockProducts()

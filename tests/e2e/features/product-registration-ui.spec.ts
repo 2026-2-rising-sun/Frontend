@@ -242,8 +242,8 @@ test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재
   ])
 })
 
-test('카테고리를 고르지 않으면 보내지 않아 화면에 없는 분류가 바뀌지 않는다', async ({ page }) => {
-  const changes = await seller(page, { category: 'KIDS' })
+test('미분류 상품은 카테고리를 고르지 않으면 보내지 않아 분류가 바뀌지 않는다', async ({ page }) => {
+  const changes = await seller(page)
   await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('')
   await page.getByRole('button', { name: '기본 정보 저장', exact: true }).click()
   await expect(page.getByText('기본 정보를 저장했어요.', { exact: true })).toBeVisible()

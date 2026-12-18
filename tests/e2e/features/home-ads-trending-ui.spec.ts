@@ -109,7 +109,7 @@ test('브랜드 띠 배너는 주목 상품 아래와 조회 급상승 위에 �
   await expect(banners).toHaveCount(2)
   await expect(banners.nth(0)).toContainText('단계별 피부 보습, 소담결')
   await expect(banners.nth(0)).toContainText('#수분케어')
-  await expect(banners.nth(1)).toContainText('코지홈')
+  await expect(banners.nth(1)).toContainText('모노하우스')
   // 두 번째 배너는 조회 급상승 바로 위에 있다
   const below = await page.getByRole('region', { name: '조회 급상승, 인기템' }).boundingBox()
   const living = await banners.nth(1).boundingBox()

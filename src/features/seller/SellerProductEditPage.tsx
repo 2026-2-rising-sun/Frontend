@@ -73,7 +73,7 @@ function BasicInfoSection({ product, reload, onDone }: EditorProps) {
   const { busy, error, run } = useAction()
   const [name, setName] = useState(product.name)
   const [description, setDescription] = useState(product.description)
-  // 화면에 없는 분류(KIDS, ETC)는 고르지 않은 것으로 두고, 새로 고를 때만 보낸다.
+  // 미분류 상품은 고르지 않은 것으로 두고, 새로 고를 때만 보낸다.
   const [category, setCategory] = useState<ProductCategory | ''>(categoryLabel(product.category) ? product.category! : '')
   const [image, setImage] = useState<File | null>(null)
   const [attempted, setAttempted] = useState(false)

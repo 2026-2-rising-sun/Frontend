@@ -68,15 +68,17 @@ export interface Satisfaction { veryGood: number; good: number; bad: number; ver
 
 /** Catalog 공개 목록의 1단계 상품 분류 (catalog-service.yaml ProductCategory) */
 export type ProductCategory = 'FASHION' | 'BEAUTY' | 'FOOD' | 'LIVING' | 'DIGITAL' | 'KIDS' | 'ETC'
-/** 화면에 보여 주는 분류와 순서. 계약의 KIDS, ETC 는 고객 화면에서 쓰지 않는다. */
+/** 화면에 보여 주는 분류와 순서 */
 export const PRODUCT_CATEGORIES: { value: ProductCategory; label: string }[] = [
   { value: 'FOOD', label: '식품' },
   { value: 'LIVING', label: '생활' },
   { value: 'DIGITAL', label: '가전' },
   { value: 'BEAUTY', label: '뷰티' },
   { value: 'FASHION', label: '패션' },
+  { value: 'KIDS', label: '유아동' },
+  { value: 'ETC', label: '기타' },
 ]
-/** 분류 이름. 미분류(null)나 화면에서 쓰지 않는 분류면 null. */
+/** 분류 이름. 미분류(null)면 null. */
 export const categoryLabel = (value: ProductCategory | null | undefined) => PRODUCT_CATEGORIES.find(category => category.value === value)?.label ?? null
 const CONTRACT_CATEGORIES: readonly string[] = ['FASHION', 'BEAUTY', 'FOOD', 'LIVING', 'DIGITAL', 'KIDS', 'ETC']
 export const isProductCategory = (value: string | null | undefined): value is ProductCategory => CONTRACT_CATEGORIES.includes(value ?? '')
