@@ -81,26 +81,19 @@ test('홈: 배너·요즘 주목 상품·이 상품 어때요·브랜드 TOP10·
   await shot(page, info, 'home-brand')
 })
 
-test('홈 배너: 기획전 배너에 실제 상품 카드가 보이고 누르면 상세로 간다', async ({ page, request }) => {
+test('홈 배너: 배너 문구가 보이고 배너를 누르면 linkUrl 페이지로 간다', async ({ page, request }) => {
   await page.goto('/')
   const banner = page.getByRole('region', { name: '메인 배너' })
   await page.getByRole('button', { name: '자동 넘김 멈춤' }).click()
-  // 상품을 못 찾은 배너(예: 쿠폰 할인 상품이 없는 세일 배너)는 도형 그래픽이라, 상품 카드가 있는 배너가 나올 때까지 넘긴다.
-  const card = banner.locator('a[href^="/products/"]:visible').first()
-  for (let i = 0; i < 2 && !(await card.isVisible()); i++) {
-    await page.waitForTimeout(1500)
-    if (!(await card.isVisible())) await banner.getByRole('button', { name: '다음 배너' }).click()
-  }
-  await expect(card).toBeVisible()
-  const href = (await card.getAttribute('href'))!
-  const id = href.split('/').pop()!
-  const product = (await (await request.get(`${catalog}/products/${id}`)).json()).data
-  // 카드는 서버의 실제 상품(이름·판매가)을 보여 준다
-  await expect(card).toContainText(product.name)
-  await expect(card).toContainText(formatPrice(product.price))
-  await card.click()
-  await expect(page).toHaveURL(new RegExp(`/products/${id}$`))
-  await expect(page.getByRole('heading', { name: product.name, level: 1 })).toBeVisible()
+  // 서버의 HOME_HERO 배너(방송 /today 는 꺼져 있어 빠진다) 순서와 같은 첫 배너의 문구와 링크
+  const heroes = ((await (await request.get(`${catalog}/banners`)).json()).data as { slot: string; linkUrl: string; headline: string[]; ctaLabel: string | null }[])
+    .filter(b => b.slot === 'HOME_HERO' && b.linkUrl !== '/today')
+  const first = heroes[0]
+  const slide = banner.getByRole('region', { name: `기획전: ${first.headline.join(' ')}` })
+  await expect(slide).toBeVisible()
+  for (const line of first.headline) await expect(slide).toContainText(line)
+  await slide.getByRole('link').click()
+  await expect(page).toHaveURL(new RegExp(`${first.linkUrl}$`))
 })
 
 test('검색: 최근·급상승 검색어 펼침, 검색 실행, 최근 검색어 삭제', async ({ page, request }, info) => {
