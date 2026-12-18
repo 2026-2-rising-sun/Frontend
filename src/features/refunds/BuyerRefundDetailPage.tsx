@@ -67,6 +67,7 @@ function BuyerRefundDetail({ number, refundId }: { number: string; refundId: str
             <div><dt>주문번호</dt><dd>{number}</dd></div>
             <div><dt>신청 일시</dt><dd>{formatFullDateTime(refund.requestedAt)}</dd></div>
             <div><dt>{refund.status === 'FAILED' ? '처리 일시' : '완료 일시'}</dt><dd>{refund.completedAt ? formatFullDateTime(refund.completedAt) : '처리 중'}</dd></div>
+            {!!refund.shippingAmount && <div><dt>배송비 환불</dt><dd>{formatPrice(refund.shippingAmount)}</dd></div>}
             <div className={styles.factTotal}><dt>환불 금액</dt><dd>{formatPrice(refund.amount)}</dd></div>
           </dl>
         </section>
