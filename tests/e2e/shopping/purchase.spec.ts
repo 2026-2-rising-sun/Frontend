@@ -59,7 +59,7 @@ test('일반 회원이 홈에서 상품을 골라 장바구니 결제를 마치�
   expect(approvalCount).toBe(1)
   const history = response('GET', core + '/orders')
   await page.getByRole('link', { name: '마이페이지', exact: true }).filter({ visible: true }).first().click()
-  await page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: /주문 내역/ }).click()
+  await page.getByRole('navigation', { name: '마이페이지 메뉴' }).getByRole('link', { name: /주문 내역/ }).click()
   const historyResult = await history
   expect(historyResult.status()).toBe(200)
   const { items } = await historyResult.json()
