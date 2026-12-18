@@ -11,7 +11,7 @@ function setup(statuses: (number | 'network')[] = [], token: string | undefined 
   let clock = Date.parse('2026-12-10T00:00:00Z')
   let seq = 0
   const tracker = createTracker({
-    endpoint: '/api/catalog/v1/behavior-events',
+    endpoint: '/api/analytics/v1/behavior-events',
     accessToken: () => token,
     storage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => { store.set(k, v) } },
     now: () => clock,

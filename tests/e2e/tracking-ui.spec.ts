@@ -13,7 +13,7 @@ test('화면 진입, 상품 상세, 바로 구매가 기록 요청으로 나간�
   const events: Record<string, unknown>[] = []
   await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }
@@ -52,7 +52,7 @@ async function homeFixture(page: Page, { lives = false, bannersAfter = 0 } = {})
   const events: Record<string, unknown>[] = []
   await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }
@@ -137,7 +137,7 @@ async function copyFixture(page: Page, group?: 'A' | 'B') {
   const events: Record<string, unknown>[] = []
   await page.route(/\/api\/(member|commercecore|catalog|live|notification)\//, async route => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/catalog/v1/behavior-events')) {
+    if (url.pathname.endsWith('/analytics/v1/behavior-events')) {
       events.push(...route.request().postDataJSON().events)
       return route.fulfill({ status: 202, json: { accepted: 0, rejected: 0 } })
     }

@@ -12,7 +12,7 @@ npm run test
 npm run build
 ```
 
-로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085와 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 기획전(메뉴·홈 배너·화면)은 Catalog에 API가 없어 기본으로 꺼져 있으며, API가 생기면 `VITE_EXHIBITIONS_ENABLED=true`로 켭니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문·환불 API를 사용합니다.
+로컬 기본 실행은 Member 8081, Catalog 8082, CommerceCore 8083, Notification 8085, Analytics 8087과 내부 Payment 8086을 사용합니다. 방송까지 필요한 경우 로컬 실행 전에 `export VITE_LIVE_ENABLED=true`를 설정합니다. 이때 Live 포트는 8084입니다. 기획전(메뉴·홈 배너·화면)은 Catalog에 API가 없어 기본으로 꺼져 있으며, API가 생기면 `VITE_EXHIBITIONS_ENABLED=true`로 켭니다. 설정이 없는 배포 빌드는 기존처럼 방송 화면을 제공합니다. `MEMBER_URL`, `CATALOG_URL`, `COMMERCECORE_URL`, `LIVE_URL`, `NOTIFICATION_URL` 환경변수로 대상 주소를 바꿀 수 있습니다. 서비스 포트는 `scripts/services.ts`에서 명시적으로 관리하며 Payment의 내부 포트는 8086입니다. 브라우저는 Payment 내부 API를 직접 호출하지 않고 CommerceCore의 주문·환불 API를 사용합니다.
 
 Vite, `local:kind`, `local:frontend`, 기본 Playwright 설정은 같은 방송 값을 읽습니다. 개발 모드 우선순위는 쉘 환경변수 → `.env.development.local` → `.env.development` → `.env.local` → `.env`입니다. 값이 정확히 `true`일 때 켜지며, 미설정 개발 모드는 꺼집니다. 값을 바꾼 뒤에는 실행 중인 Vite를 종료하고 다시 실행합니다. 배포 빌드는 Vite의 production 환경 파일을 읽고, 미설정일 때 켜집니다.
 

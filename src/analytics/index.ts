@@ -13,7 +13,7 @@ export function startTracking(baseUrl: string, accessToken: () => string | undef
   if (tracker) return
   let storage: Storage | null = null
   try { storage = window.localStorage } catch { /* 저장소가 막히면 메모리만 쓴다 */ }
-  const endpoint = `${baseUrl.replace(/\/$/, '')}/catalog/v1/behavior-events`
+  const endpoint = `${baseUrl.replace(/\/$/, '')}/analytics/v1/behavior-events`
   const started = createTracker({ endpoint, accessToken, fetch: (...args) => window.fetch(...args), storage })
   tracker = started
   window.setInterval(() => { void started.flush() }, FLUSH_INTERVAL_MS)
