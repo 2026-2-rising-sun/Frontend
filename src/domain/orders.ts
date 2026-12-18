@@ -26,6 +26,8 @@ export interface Order {
   totalAmount: number
   discountAmount: number
   paymentAmount: number
+  /** 판매자별 배송비 합계. paymentAmount 에 이미 포함됐다. 이전 응답에는 없다. */
+  shippingFee?: number
   createdAt: string
   /** 결제 대기 기한. 결제하기 전에는 null */
   expiresAt: string | null

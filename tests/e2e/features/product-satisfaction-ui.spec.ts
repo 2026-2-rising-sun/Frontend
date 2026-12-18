@@ -108,9 +108,7 @@ test('상단 카테고리를 누르면 전체 분류가 펼쳐지고, 상품 상
   await button.click()
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   const panel = page.locator('#category-menu')
-  // 키즈, 기타 분류는 없다.
-  await expect(panel.getByRole('link')).toHaveText([/^식품/, /^생활/, /^가전/, /^뷰티/, /^패션/])
-  await expect(panel.getByRole('link', { name: /^키즈|기타/ })).toHaveCount(0)
+  await expect(panel.getByRole('link')).toHaveText([/^식품/, /^생활/, /^가전/, /^뷰티/, /^패션/, /^유아동/, /^기타/])
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
   await button.click()

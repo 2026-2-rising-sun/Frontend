@@ -17,6 +17,10 @@ test('환불 신청은 주문 품목과 수량을 멱등키와 함께 보내고 
   assert.deepEqual(calls[0], { path, method: 'POST', key: 'refund-key', body: { items: [{ orderItemId: 71, quantity: 1 }] } })
   assert.equal(calls[1].path, path)
 })
+test('환불 목록의 배송비 환불액을 그대로 읽는다', async () => {
+  globalThis.fetch = async () => Response.json({ success: true, data: [{ requestId: 1, status: 'SUCCEEDED', amount: 13000, shippingAmount: 3000, requestedAt: '', completedAt: null, items: [] }], error: null })
+  assert.equal((await createHttpApi('/api').refunds.list('PG-1'))[0].shippingAmount, 3000)
+})
 test('품목의 환불은 처리 중인 것을 먼저, 없으면 가장 최근 것을 고른다', () => {
   const refund = (requestId: number, status: Refund['status'], orderItemId = 71): Refund =>
     ({ requestId, status, amount: 1, requestedAt: '', completedAt: null, items: [{ orderItemId, quantity: 1, amount: 1 }] })
