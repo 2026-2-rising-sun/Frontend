@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApi } from '../../app/apiContext'
 import { PageContainer } from '../../components/PageContainer'
 import { AsyncView } from '../../components/AsyncView'
@@ -7,6 +8,7 @@ import { Alert, Button, ButtonLink, Checkbox, QuantityStepper, ResultState, Skel
 import { useAsync } from '../../hooks/useAsync'
 import type { CartItem } from '../../domain/ports'
 import { formatPrice } from '../../lib/format'
+import { cartTotals, groupBySeller, SHIPPING_FEE_PER_SELLER, type CartBundle } from './cartTotals'
 import styles from './CartPage.module.css'
 
 const orderable = (item: CartItem) => item.status === 'ORDERABLE'
@@ -54,7 +56,8 @@ function CartContents({ initial }: { initial: CartItem[] }) {
 
   const selectable = items.filter(orderable)
   const selectedItems = items.filter(item => selected.includes(item.skuId))
-  const total = selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  const { productAmount, shippingFee, paymentAmount } = cartTotals(items, selected)
+  const select = (skuIds: string[], checked: boolean) => setSelected(current => checked ? [...new Set([...current, ...skuIds])] : current.filter(id => !skuIds.includes(id)))
   const blocked = busy || !!error || !selectedItems.length
   return <>
     {error && <Alert type="danger" title={error}><Button size="S" variant="secondary" onClick={() => { void change() }} disabled={busy}>다시 조회</Button></Alert>}
@@ -63,17 +66,31 @@ function CartContents({ initial }: { initial: CartItem[] }) {
         <div className={styles.listHead}>
           <Checkbox label="전체 선택" checked={selectable.length > 0 && selected.length === selectable.length} disabled={busy || !selectable.length} onChange={e => setSelected(e.target.checked ? selectable.map(item => item.skuId) : [])} />
         </div>
-        {items.map(item => <CartRow key={item.skuId} item={item} busy={busy} selected={selected.includes(item.skuId)} onSelect={checked => setSelected(current => checked ? [...current, item.skuId] : current.filter(id => id !== item.skuId))} change={change} />)}
+        {groupBySeller(items).map(bundle => <Bundle key={bundle.sellerId} bundle={bundle} busy={busy} selected={selected} select={select} change={change} />)}
       </div>
       <section className={styles.summary} aria-label="장바구니 합계">
         <dl className={styles.amounts} aria-live="polite">
-          <div className={styles.detail}><dt>상품 금액</dt><dd>{formatPrice(total)}</dd></div>
-          <div className={styles.total}><dt>결제 금액</dt><dd>{formatPrice(total)}</dd></div>
+          <div className={styles.detail}><dt>상품 금액</dt><dd>{formatPrice(productAmount)}</dd></div>
+          <div className={styles.detail}><dt>배송비</dt><dd>{formatPrice(shippingFee)}</dd></div>
+          <div className={styles.total}><dt>결제 예정 금액</dt><dd>{formatPrice(paymentAmount)}</dd></div>
         </dl>
         <ButtonLink size="L" fullWidth to={`/checkout/cart?skuIds=${encodeURIComponent(selectedItems.map(item => item.skuId).join(','))}`} aria-disabled={blocked} onClick={e => { if (blocked) e.preventDefault() }}>{selectedItems.length ? `${selectedItems.length}개 주문하기` : '주문하기'}</ButtonLink>
       </section>
     </div>}
   </>
+}
+
+function Bundle({ bundle, busy, selected, select, change }: { bundle: CartBundle; busy: boolean; selected: string[]; select: (skuIds: string[], checked: boolean) => void; change: (skuId?: string, quantity?: number) => Promise<void> }) {
+  const selectable = bundle.items.filter(orderable).map(item => item.skuId)
+  const chosen = bundle.items.filter(item => selected.includes(item.skuId))
+  const label = bundle.brandName ?? '판매자'
+  return <section className={styles.bundle} aria-label={`${label} 묶음`}>
+    <div className={styles.bundleHead}>
+      <Checkbox label={label} aria-label={`${label} 묶음 선택`} checked={selectable.length > 0 && selectable.every(id => selected.includes(id))} disabled={busy || !selectable.length} onChange={e => select(selectable, e.target.checked)} />
+      <span className={styles.bundleFee}>소계 {formatPrice(chosen.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0))}{chosen.length > 0 && ` · 배송비 ${formatPrice(SHIPPING_FEE_PER_SELLER)}`}</span>
+    </div>
+    {bundle.items.map(item => <CartRow key={item.skuId} item={item} busy={busy} selected={selected.includes(item.skuId)} onSelect={checked => select([item.skuId], checked)} change={change} />)}
+  </section>
 }
 
 /** 주문할 수 없는 이유. 재고가 모자라면 수량을 줄일 수 있고, 판매가 끝난 상품은 삭제만 할 수 있다. */
@@ -88,15 +105,18 @@ function CartRow({ item, busy, selected, onSelect, change }: { item: CartItem; b
   const reason = unavailableReason(item)
   return <section className={styles.row} aria-label={name}>
     <Checkbox aria-label={`${name} 선택`} checked={selected} disabled={busy || !orderable(item)} onChange={e => onSelect(e.target.checked)} />
-    <Thumbnail src={item.product?.imageUrl ?? null} alt="" className={styles.thumb} />
+    {item.product ? <Link to={`/products/${encodeURIComponent(item.productId)}`} tabIndex={-1} aria-hidden="true"><Thumbnail src={item.product.imageUrl} alt="" className={styles.thumb} /></Link> : <Thumbnail src={null} alt="" className={styles.thumb} />}
     <div className={styles.text}>
-      <h2 className={styles.name}>{name}</h2>
+      <h2 className={styles.name}>{item.product ? <Link to={`/products/${encodeURIComponent(item.productId)}`}>{name}</Link> : name}</h2>
       {!!item.product?.options.length && <p className={styles.meta}>{item.product.options.map(option => option.value).join(' / ')}</p>}
       {item.quantity > 1 && <p className={styles.meta}>개당 {formatPrice(item.unitPrice)}</p>}
       {reason && <p className={styles.reason}>{reason}</p>}
     </div>
     <div className={styles.quantity}><QuantityStepper value={item.quantity} min={1} max={item.available} onChange={quantity => { void change(item.skuId, quantity) }} disabled={busy || item.status === 'NOT_ORDERABLE' || item.available === 0} /></div>
-    <p className={styles.amount} aria-label="상품 금액" aria-live="polite">{formatPrice(item.unitPrice * item.quantity)}</p>
+    <p className={styles.amount} aria-label="상품 금액" aria-live="polite">
+      {item.originalPrice != null && item.originalPrice > item.unitPrice && <del className={styles.original}>{formatPrice(item.originalPrice * item.quantity)}</del>}
+      {formatPrice(item.unitPrice * item.quantity)}
+    </p>
     <button type="button" className={styles.remove} aria-label="삭제" onClick={() => { void change(item.skuId) }} disabled={busy}><CloseIcon size={18} /></button>
   </section>
 }

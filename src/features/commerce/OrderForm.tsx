@@ -66,6 +66,7 @@ export function OrderForm({ order, busy, ready, canRetryApproval, onChange, onPa
       <dl className={styles.rows}>
         <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
         {order.discountAmount > 0 && <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}
+        {!!order.shippingFee && <div><dt>배송비</dt><dd>{formatPrice(order.shippingFee)}</dd></div>}
       </dl>
       <div className={styles.total}><span>결제 금액</span><strong>{formatPrice(amount)}</strong></div>
       {/* 매초 바뀌는 값이라 role="status" 밖에 둔다. 화면 낭독기가 매초 읽지 않게. */}
