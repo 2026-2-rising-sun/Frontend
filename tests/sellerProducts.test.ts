@@ -10,9 +10,9 @@ const dto = (productId = 42, status = 'ON_SALE') => ({ productId, version: 3, na
 const image = new File(['image'], 'image.png', { type: 'image/png' })
 
 type Call = { path: string; options: Parameters<HttpClient>[1] }
-function setup(answer: (call: Call) => unknown = () => undefined) {
+function setup(answer: (call: Call) => unknown = () => undefined, sellerName?: string) {
   const calls: Call[] = []
-  const products = createSellerProducts((async (path, options) => { const call = { path, options }; calls.push(call); return answer(call) }) as HttpClient)
+  const products = createSellerProducts((async (path, options) => { const call = { path, options }; calls.push(call); return answer(call) }) as HttpClient, () => sellerName)
   return { calls, products }
 }
 const jsonPart = async (call: Call) => JSON.parse(await ((call.options!.body as FormData).get('request') as Blob).text())
@@ -34,6 +34,14 @@ test('상품 등록은 JSON·사진을 한 번에 보내고, 판매 준비 중(R
   assert.equal(result.productId, '42')
   assert.equal(result.status, 'READY')
   assert.deepEqual(result.skus.map(sku => sku.skuId), ['81', '82'])
+})
+
+test('상품 등록·수정 요청에 로그인한 판매자 이름을 brandName 으로 채운다', async () => {
+  const { calls, products } = setup(() => dto(), '드넬')
+  await products.create({ name: '상품', description: '설명', category: 'FOOD', image, idempotencyKey: 'k', skus: [{ options: [], price: 1200, initialStock: 1 }] })
+  await products.updateBasicInfo('42', { name: '상품', description: '설명', version: 3 })
+  assert.equal((await jsonPart(calls[0])).brandName, '드넬')
+  assert.equal((await jsonPart(calls[1])).brandName, '드넬')
 })
 
 test('본인 상품 목록의 상태·SKU ID를 바꾸고 전체 수로 다음 페이지를 판단한다', async () => {

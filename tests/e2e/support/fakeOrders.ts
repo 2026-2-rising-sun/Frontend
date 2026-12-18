@@ -8,11 +8,11 @@ export interface FakeItem {
   product: { name: string; imageUrl: string | null; options: { type: string; value: string }[] } | null
 }
 export interface FakeOrder {
-  orderNumber: string; status: string; createdAt: string; expiresAt: string | null; paymentUnconfirmed: boolean; items: FakeItem[]
+  orderNumber: string; status: string; createdAt: string; expiresAt: string | null; paymentUnconfirmed: boolean; items: FakeItem[]; shippingFee?: number
 }
 export interface FakeRefund {
   requestId: number; status: string; amount: number; requestedAt: string; completedAt: string | null
-  items: { orderItemId: number; quantity: number; amount: number }[]
+  items: { orderItemId: number; quantity: number; amount: number }[]; shippingAmount?: number
 }
 interface ApiCall { method: string; path: string; key: string | undefined; body: unknown }
 
@@ -27,7 +27,9 @@ export const order = (orderNumber: string, overrides: Partial<FakeOrder> = {}): 
 const amounts = (value: FakeOrder) => {
   const totalAmount = value.items.reduce((sum, row) => sum + row.unitPrice * row.quantity, 0)
   const discountAmount = value.items.reduce((sum, row) => sum + row.discountAmount, 0)
-  return { ...value, totalAmount, discountAmount, paymentAmount: totalAmount - discountAmount }
+  // 배송비는 계약상 판매자별 3,000원이지만 기존 화면 테스트의 금액을 바꾸지 않도록 기본 0원이다. 필요한 테스트가 shippingFee 를 지정한다.
+  const shippingFee = value.shippingFee ?? 0
+  return { ...value, totalAmount, discountAmount, shippingFee, paymentAmount: totalAmount - discountAmount + shippingFee }
 }
 export const soon = () => new Date(Date.now() + 600000).toISOString()
 export const fail = (route: Route, status: number, code: string, message: string) =>

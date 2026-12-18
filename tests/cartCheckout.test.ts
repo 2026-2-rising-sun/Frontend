@@ -22,7 +22,7 @@ test('장바구니는 SKU ID로 담고 조회하고 수정하고 삭제한다', 
     calls.push({ method, path: new URL(String(url)).pathname, body: options?.body ? JSON.parse(String(options.body)) : undefined })
     if (method === 'DELETE') return new Response(null, { status: 204 })
     const data = method === 'GET' ? { items: [
-      { skuId: 101, productId: 8, quantity: 2, unitPrice: 10000, available: 5, status: 'ORDERABLE', product },
+      { skuId: 101, productId: 8, quantity: 2, unitPrice: 10000, available: 5, status: 'ORDERABLE', product, sellerId: 's-1', originalPrice: 12000, brandName: '드넬' },
       { skuId: 102, productId: 9, quantity: 1, unitPrice: 500, available: 0, status: 'NOT_ORDERABLE', product: null },
     ] } : { skuId: 101, quantity: 2 }
     return Response.json({ success: true, data, error: null })
@@ -30,7 +30,7 @@ test('장바구니는 SKU ID로 담고 조회하고 수정하고 삭제한다', 
   const { cart } = createHttpApi('/api')
   await cart.add('101', 2)
   assert.deepEqual(await cart.list(), [
-    { skuId: '101', productId: '8', quantity: 2, unitPrice: 10000, available: 5, status: 'ORDERABLE', product },
+    { skuId: '101', productId: '8', quantity: 2, unitPrice: 10000, available: 5, status: 'ORDERABLE', product, sellerId: 's-1', originalPrice: 12000, brandName: '드넬' },
     { skuId: '102', productId: '9', quantity: 1, unitPrice: 500, available: 0, status: 'NOT_ORDERABLE', product: null },
   ])
   await cart.update('101', 3)

@@ -111,6 +111,11 @@ export interface ProductListParams extends PageParams {
   /** 베리특가(price) 기준 원 단위 범위. 양 끝 포함. */
   minPrice?: number
   maxPrice?: number
+  /** 브랜드명(= 판매자명) 일치 */
+  brand?: string
+  /** true 면 정가가 판매가보다 높은 상품만 */
+  onSale?: boolean
+  deliveryType?: DeliveryType
 }
 
 /** 방송 상태. READY = 준비 중(예정), LIVE = 진행 중, ENDED = 종료 */

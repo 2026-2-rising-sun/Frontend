@@ -71,7 +71,7 @@ export interface Satisfaction { veryGood: number; good: number; bad: number; ver
 export interface MockProduct {
   productId: number; name: string; description: string; mainImageUrl: string; price: number; available: number
   salesStatus: 'ON_SALE' | 'SOLD_OUT'; purchasable: boolean; category: Category; subcategory: string; createdAt: string
-  brandName: string; originalPrice: number | null; satisfaction: Satisfaction; freeShipping: boolean; emoji: string; version: number; skus: MockSku[]
+  brandName: string; sellerId: string; originalPrice: number | null; satisfaction: Satisfaction; freeShipping: boolean; emoji: string; version: number; skus: MockSku[]
   /** 누적 판매량. 화면에는 쓰지 않고 판매량순, 랭킹순 정렬에만 쓴다. */
   salesCount: number
   /** 지금 주문 진행 중인 수, 상품을 보고 있는 사람 수. 화면 확인용 고정값이다. */
@@ -101,6 +101,8 @@ function delivery(category: Category, productId: number): MockProduct['deliveryT
   return roll < 0.45 ? 'TODAY' : null
 }
 
+/** 브랜드명 = 판매자명이라 브랜드마다 판매자 하나로 본다. */
+const sellerId = (brand: string) => `00000000-0000-4000-8000-${String(Object.values(CATALOG).flatMap(catalog => catalog.brands).indexOf(brand) + 1).padStart(12, '0')}`
 const round100 = (value: number) => Math.round(value / 100) * 100
 
 /** 리뷰 수와 만족도 4단계 인원. 대체로 만족 쪽이 많고, 일부 상품은 리뷰가 없다. */
@@ -132,7 +134,7 @@ export function mockProducts(random = seeded(20261113)): MockProduct[] {
         productId, name, description: `${brandName}의 ${item}. 로컬 모의 상품입니다.`, mainImageUrl: `/api/catalog/v1/mock-images/${productId}.svg`,
         price, available, salesStatus: available ? 'ON_SALE' : 'SOLD_OUT', purchasable: available > 0, category, subcategory,
         createdAt: new Date(now - Math.floor(random() * 30 * DAY_MS)).toISOString(),
-        brandName, originalPrice: discounted ? list : null, satisfaction: satisfaction(random), freeShipping: random() < 0.6, emoji,
+        brandName, sellerId: sellerId(brandName), originalPrice: discounted ? list : null, satisfaction: satisfaction(random), freeShipping: random() < 0.6, emoji,
         version: 1, skus: productSkus(option, price, productId), salesCount: seededSales(productId),
         orderingCount: Math.floor(seeded(productId * 31)() * 3000), viewingCount: Math.floor(seeded(productId * 37)() * 4000),
         deliveryType: delivery(category, productId), freeReturn: seeded(productId * 43)() < 0.4, ...readContent(name),
@@ -183,6 +185,7 @@ export function catalogMock(products = mockProducts(), decorate: (items: MockPro
     }
     if (url.pathname !== '/v1/products') return
     const q = url.searchParams.get('q')?.trim(), status = url.searchParams.get('status'), category = url.searchParams.get('category')
+    const brand = url.searchParams.get('brand'), onSale = url.searchParams.get('onSale') === 'true', deliveryType = url.searchParams.get('deliveryType')
     // 계약상 sort 를 생략하면 최신순이지만, 화면의 기본 정렬인 랭킹순을 확인할 수 있게 모의 서버는 랭킹순으로 답한다.
     const sort = SORTS[url.searchParams.get('sort') as keyof typeof SORTS] ?? SORTS.RANKING
     const min = Number(url.searchParams.get('minPrice') ?? '') || 0, max = Number(url.searchParams.get('maxPrice') ?? '') || Infinity
@@ -190,6 +193,9 @@ export function catalogMock(products = mockProducts(), decorate: (items: MockPro
       .filter(item => !q || item.name.includes(q) || item.brandName.includes(q))
       .filter(item => !status || item.salesStatus === status)
       .filter(item => !category || item.category === category)
+      .filter(item => !brand || item.brandName === brand)
+      .filter(item => !onSale || (item.originalPrice ?? 0) > item.price)
+      .filter(item => !deliveryType || item.deliveryType === deliveryType)
       .filter(item => item.price >= min && item.price <= max)
       .toSorted(sort)
     const from = Number(url.searchParams.get('cursor') ?? 0) || 0

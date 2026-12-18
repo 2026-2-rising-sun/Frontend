@@ -4,6 +4,8 @@ export interface Refund extends RefundReceipt {
   requestedAt: string
   /** 처리 중이면 null */
   completedAt: string | null
+  /** amount 에 포함된 배송비. 이전 응답에는 없다. */
+  shippingAmount?: number
   items: { orderItemId: number; quantity: number; amount: number }[]
 }
 export interface RefundItemInput { orderItemId: number; quantity: number }

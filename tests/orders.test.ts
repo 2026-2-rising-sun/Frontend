@@ -52,6 +52,13 @@ test('주문 요청은 계약의 경로·본문·멱등키로 보내고 SKU와 �
   ])
 })
 
+test('주문의 배송비는 그대로 읽고 없으면 비워 둔다', async () => {
+  serve({ ...dto, shippingFee: 3000, paymentAmount: 21000 })
+  assert.equal((await createHttpApi('/api').orders.get('PG-1')).shippingFee, 3000)
+  serve(dto)
+  assert.equal((await createHttpApi('/api').orders.get('PG-1')).shippingFee, undefined)
+})
+
 test('주문 오류 코드는 그대로 구분한다', async () => {
   const codes = ['AMOUNT_CHANGED', 'OUT_OF_STOCK', 'PRODUCT_NOT_ORDERABLE', 'COUPON_UNAVAILABLE', 'ORDER_NOT_EDITABLE', 'REFUND_NOT_ALLOWED']
   for (const code of codes) {

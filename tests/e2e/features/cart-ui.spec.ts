@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // API 응답 fixture 로 화면 동작만 본다. 실제 백엔드 연동 검증이 아니다.
 const shirt = { version: 3, name: '반팔 티셔츠', imageUrl: null, options: [{ type: 'COLOR', value: '흰색' }, { type: 'SIZE', value: 'M' }] }
-const item = (skuId: number, values: object = {}) => ({ skuId, productId: 8, quantity: 2, unitPrice: 10000, available: 5, status: 'ORDERABLE', product: shirt, ...values })
+const item = (skuId: number, values: object = {}) => ({ skuId, productId: 8, quantity: 2, unitPrice: 10000, available: 5, sellerId: '00000000-0000-4000-8000-000000000001', originalPrice: null, brandName: '드넬', status: 'ORDERABLE', product: shirt, ...values })
 type Item = ReturnType<typeof item>
 const detail = {
   productId: 8, version: 3, name: '반팔 티셔츠', description: '면 100%', mainImageUrl: null, price: 10000, salesStatus: 'ON_SALE', available: 8,

@@ -15,7 +15,7 @@ function form(request: unknown, file?: File | null) {
   return data
 }
 
-export function createSellerProducts(request: HttpClient): SellerProductsPort {
+export function createSellerProducts(request: HttpClient, sellerName: () => string | undefined = () => undefined): SellerProductsPort {
   const list: SellerProductsPort['list'] = async params => {
     const value = await request<{ items: SellerProductDto[]; page: number; size: number; totalElements: number }>(PRODUCTS, { query: { page: params?.page, size: params?.size } })
     return { items: value.items.map(sellerProduct), page: value.page, size: value.size, totalCount: value.totalElements, hasNext: (value.page + 1) * value.size < value.totalElements }
@@ -37,11 +37,11 @@ export function createSellerProducts(request: HttpClient): SellerProductsPort {
       if (error) throw new ApiError('VALIDATION', error)
       if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 64) throw new ApiError('VALIDATION', '상품을 등록하지 못했어요. 다시 시도해 주세요.')
       return parseProductCreateResult(await request<unknown>(`${PRODUCTS}/registrations`, {
-        method: 'POST', headers: { 'X-Idempotency-Key': input.idempotencyKey }, body: form(payload, input.image),
+        method: 'POST', headers: { 'X-Idempotency-Key': input.idempotencyKey }, body: form({ ...payload, brandName: sellerName() }, input.image),
       }))
     },
     async updateBasicInfo(id, { name, description, category, image, version }) {
-      await request(productPath(id), { method: 'PATCH', body: form({ version, name, description, category }, image) })
+      await request(productPath(id), { method: 'PATCH', body: form({ version, name, description, category, brandName: sellerName() }, image) })
     },
     remove: (id, version) => request(productPath(id), { method: 'DELETE', query: { version } }),
     changePrice: (id, skuId, price) => request(`${skuPath(id, skuId)}/price`, { method: 'PUT', body: { price } }),
