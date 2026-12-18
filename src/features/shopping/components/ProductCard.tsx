@@ -5,8 +5,7 @@ import { formatPrice } from '../../../lib/format'
 import { ProductCouponHint } from '../../coupons/ProductCouponHint'
 import { displayPrice } from '../liveDeal'
 import { DELIVERY_LABEL, dealRemaining, discountRate, unitPriceLabel } from '../productCardInfo'
-import { reviewCount, satisfiedPercent } from '../satisfaction'
-import { useFreeShippingCopy } from '../useFreeShippingCopy'
+import { reviewCount, satisfiedPercent, staticStats } from '../satisfaction'
 import styles from './ProductCard.module.css'
 
 interface ProductCardProps {
@@ -24,10 +23,8 @@ export function ProductCard({ product, couponDiscount }: ProductCardProps) {
   const rate = discountRate(shown.before, shown.price)
   const unit = product.category === 'FOOD' ? unitPriceLabel(product.netContent, shown.price) : null
   const left = shown.deal && dealRemaining(shown.deal)
-  // 무료배송 문구는 A/B 배정을 따른다.
-  const { label: freeShipping, observe, onClick } = useFreeShippingCopy(product.id, !!product.freeShipping)
   return (
-    <Link ref={observe} onClick={onClick} to={`/products/${product.id}`} className={[styles.card, soldOut && styles.soldOut].filter(Boolean).join(' ')}>
+    <Link to={`/products/${product.id}`} className={[styles.card, soldOut && styles.soldOut].filter(Boolean).join(' ')}>
       <Thumbnail src={product.imageUrl} alt={product.name} ratio="1 / 1" className={styles.thumb}>
         {product.packCount && <span className={styles.pack}>{product.packCount}개</span>}
         {soldOut && <span className={styles.dim}>품절</span>}
@@ -37,16 +34,17 @@ export function ProductCard({ product, couponDiscount }: ProductCardProps) {
         <p className={styles.name}>{product.name}</p>
         <div className={styles.prices}>
           {shown.before !== null && <del className={styles.original} aria-label={`할인 전 ${formatPrice(shown.before)}`}>{formatPrice(shown.before)}</del>}
-          <p className={styles.price}>{rate && <span className={styles.rate}>{rate}%</span>}{formatPrice(shown.price)}</p>
+          <p className={styles.price}>{rate != null && rate > 0 && <span className={styles.rate}>{rate}%</span>}{formatPrice(shown.price)}</p>
           {unit && <p className={styles.unit}>{unit}</p>}
         </div>
         <Rating product={product} />
         {/* 쿠폰이 있는지는 배지가 스스로 조회한다. 배지가 하나도 없으면 줄이 접힌다. */}
         <p className={styles.tags}>
+          {staticStats(product.id).best && <span className={styles.accent}>BEST</span>}
+          {rate != null && rate > 0 && <span className={styles.accent}>세일</span>}
           {shown.deal && <span className={styles.accent}>베리특가</span>}
           {left && <span className={styles.accent}>{left}</span>}
           {couponDiscount ? <span className={styles.accent}>쿠폰 {formatPrice(couponDiscount)} 할인</span> : <ProductCouponHint productId={product.id} className={styles.accent} />}
-          {product.freeShipping && <span>{freeShipping}</span>}
           {product.delivery && <span>{DELIVERY_LABEL[product.delivery]}</span>}
           {product.freeReturn && <span>무료반품</span>}
           {product.orderingCount != null && <span>주문중 {count(product.orderingCount)}</span>}

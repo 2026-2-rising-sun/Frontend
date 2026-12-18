@@ -17,7 +17,7 @@ import { findSku, optionGroups } from './productOptions'
 import { SatisfactionSummary } from './components/SatisfactionSummary'
 import { Stars } from './components/Stars'
 import { dealPeriod, displayPrice } from './liveDeal'
-import { reviewCount, satisfiedPercent } from './satisfaction'
+import { reviewCount, satisfiedPercent, staticStats } from './satisfaction'
 import styles from './ProductDetailPage.module.css'
 import { trackProductView, trackPurchaseClick } from '../../analytics'
 
@@ -109,11 +109,11 @@ function ProductDetail({ product }: { product: Product }) {
       <div className={styles.info}>
         {product.status !== 'SELLING' && <StatusBadge status={productBadge(product.status)} />}
         <div className={styles.titleBlock}>
-          {product.brand && <p className={styles.brand}>{product.brand}</p>}
+          {product.brand && <p className={styles.brand}>{product.category ? <Link to={`/categories/${product.category.toLowerCase()}?brand=${encodeURIComponent(product.brand)}`}>{product.brand}</Link> : product.brand}</p>}
           <h1 className={styles.name}>{product.name}</h1>
           <ReviewLine product={product} />
           <ActivityLine product={product} deal={shown.deal !== null} />
-          {product.freeShipping && <p className={styles.tags}><span className={styles.tag}>무료배송</span></p>}
+          <p className={styles.shipping}>배송비 3,000원 · 같은 브랜드 상품끼리 묶음배송</p>
         </div>
         <div className={styles.prices}>
           {shown.before !== null && <del className={styles.original} aria-label={`할인 전 ${formatPrice(shown.before)}`}>{formatPrice(shown.before)}</del>}
@@ -151,16 +151,17 @@ function ProductDetail({ product }: { product: Product }) {
   </div>
 }
 
-/** 제목 아래 별점 줄. 평균 단계만큼 별을 칠하고, 리뷰 수를 누르면 상품 만족도로 이동한다. 리뷰가 없으면 숨긴다. */
+/** 제목 아래 별점 줄. 평균 단계만큼 별을 칠한다. 실제 리뷰가 없으면 표시용 통계(staticStats)를 쓴다. 리뷰 수는 누를 수 없다. */
 function ReviewLine({ product }: { product: Product }) {
   const s = product.satisfaction
   const total = reviewCount(s)
-  if (!s || !total) return null
-  const average = (s.veryGood * 4 + s.good * 3 + s.bad * 2 + s.veryBad) / total
+  const fallback = staticStats(product.id)
+  const average = s && total ? (s.veryGood * 4 + s.good * 3 + s.bad * 2 + s.veryBad) / total : fallback.stars
+  const satisfied = s && total ? satisfiedPercent(s) : null
   return <p className={styles.reviewLine}>
     <Stars filled={Math.round(average)} tone="gold" />
-    <span>{satisfiedPercent(s)}% 만족</span>
-    <a href="#satisfaction" className={styles.reviewLink}>리뷰 {total.toLocaleString('ko-KR')}</a>
+    {satisfied !== null && <span>{satisfied}% 만족</span>}
+    <span>리뷰 {(total || fallback.reviews).toLocaleString('ko-KR')}</span>
   </p>
 }
 
@@ -174,10 +175,9 @@ function Breadcrumb({ category }: { category: ProductCategory | null }) {
   </nav>
 }
 
-/** "2,459개 주문중 | 2,603명 구경중". 구경중은 라이브 할인(베리특가) 기간에만 보인다. 값이 없으면 숨긴다. */
+/** "2,459개 주문중 | 2,603명 구경중". 실제 구경중 값은 라이브 할인(베리특가) 기간에만 보이고, 값이 없으면 표시용 통계(staticStats)를 쓴다. */
 function ActivityLine({ product, deal }: { product: Product; deal: boolean }) {
-  const ordering = product.orderingCount, viewing = deal ? product.viewingCount : null
-  if (ordering == null && viewing == null) return null
+  const ordering = product.orderingCount, viewing = product.viewingCount == null ? staticStats(product.id).viewing : deal ? product.viewingCount : null
   return <p className={styles.activity}>
     {ordering != null && <span>{ordering.toLocaleString('ko-KR')}개 주문중</span>}
     {viewing != null && <span>{viewing.toLocaleString('ko-KR')}명 구경중</span>}

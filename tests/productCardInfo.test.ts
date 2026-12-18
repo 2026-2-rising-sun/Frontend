@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { mockProducts, readContent } from '../scripts/mockCatalog'
+import { staticStats } from '../src/features/shopping/satisfaction'
 import { dealRemaining, discountRate, unitPriceLabel } from '../src/features/shopping/productCardInfo'
 
 const at = (iso: string) => Date.parse(iso)
@@ -41,4 +42,13 @@ test('모의 상품마다 카드 종류별 표시값이 있고, 빠른 배송은
   assert.ok(products.some(p => p.deliveryType === 'DAWN') && products.some(p => p.deliveryType === 'TODAY'))
   assert.ok(products.some(p => p.freeReturn) && products.some(p => !p.freeReturn))
   assert.ok(products.filter(p => p.category === 'FOOD' && p.netContent).length >= 5)
+})
+
+test('표시용 통계는 같은 상품 ID 에 늘 같은 값이고 범위 안에 있다', () => {
+  assert.deepEqual(staticStats('1'), staticStats('1'))
+  for (const id of ['1', '2', '35', 'abc', '1700000', '9999999999']) {
+    const s = staticStats(id)
+    assert.ok(s.reviews >= 20 && s.stars >= 3 && s.stars <= 5 && s.viewing >= 50)
+  }
+  assert.ok(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].some(id => staticStats(id).best))
 })

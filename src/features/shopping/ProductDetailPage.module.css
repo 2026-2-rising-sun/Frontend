@@ -9,11 +9,9 @@
 .price { font: 700 28px/38px var(--font-sans); }
 .titleBlock { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .brand { color: var(--text-secondary); font: 500 14px/20px var(--font-sans); }
+.brand a:hover { color: var(--text-brand); text-decoration: underline; }
 .reviewLine { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font: 400 14px/20px var(--font-sans); --star-size: 18px; }
-.reviewLink { color: var(--text-secondary); text-decoration: underline; }
-.reviewLink:hover { color: var(--text-brand); }
-.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.tag { padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text-secondary); font: 500 12px/18px var(--font-sans); }
+.shipping { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
 .prices { display: flex; flex-direction: column; }
 .original { color: var(--text-tertiary); font: 400 15px/22px var(--font-sans); }
 .deal { margin-right: var(--space-1); color: var(--text-brand); }
