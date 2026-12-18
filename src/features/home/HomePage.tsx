@@ -14,14 +14,12 @@ import { usePaged } from '../../hooks/usePaged'
 import { formatDateTime } from '../../lib/format'
 import { ViewerCount } from '../live/ViewerCount'
 import { ProductGrid, ProductGridSkeleton } from '../shopping/components/ProductGrid'
-import { BrandBanner } from './BrandBanner'
-import { ExclusiveAds } from './ExclusiveAds'
-import { ExclusiveLives } from './ExclusiveLives'
 import { HeroCarousel, type HeroSlide } from './HeroCarousel'
 import { HomePicks } from './HomePicks'
+import { HomeBrands } from './HomeBrands'
+import { HomeLatest } from './HomeLatest'
 import { HomeRanking } from './HomeRanking'
 import { PromoSlide } from './PromoSlide'
-import { TrendingViews } from './TrendingViews'
 import styles from './HomePage.module.css'
 
 const PRODUCT_PAGE_SIZE = 12
@@ -37,25 +35,21 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 ]
 
 /**
- * 메인. 배너, 요즘 주목 받는 상품, 브랜드 띠 배너, "라이브 예고", "Today's Brand"(기획전), 많이 본 상품, 브랜드 띠 배너, "조회 급상승, 인기템" 순서로 보여 준다.
+ * 메인. 배너, 요즘 주목 받는 상품, 이 상품 어때요?, 주목해야 할 브랜드 TOP 10, 인기템 순서로 보여 준다.
  * 헤더 검색어(?q=)가 있으면 그 자리에 검색 결과 목록을 보여 준다.
  */
 export function HomePage() {
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
   const banners = useHomeBanners()
-  const brandBanners = (slot: BannerSlot) => banners.inSlot(slot).map((banner, i) => <BrandBanner key={banner.bannerId} banner={banner} position={i + 1} />)
   return <div className={styles.surface}><PageContainer className={styles.page}>
     <SearchBox className={styles.mobileSearch} />
     {query ? <SearchResults query={query} /> : <>
       {liveEnabled ? <HomeHero promoSlides={banners.promoSlides} /> : banners.promoSlides ? <HeroCarousel slides={banners.promoSlides} /> : <Skeleton height={280} radius={20} />}
-      {liveEnabled && <HomePicks />}
-      {brandBanners('HOME_BRAND_TOP')}
-      {liveEnabled && <ExclusiveLives />}
-      {exhibitionsEnabled && <ExclusiveAds />}
+      <HomePicks />
+      <HomeLatest />
+      <HomeBrands />
       <HomeRanking />
-      {brandBanners('HOME_BRAND_BOTTOM')}
-      <TrendingViews />
     </>}
   </PageContainer></div>
 }

@@ -173,7 +173,7 @@ const SORTS = {
 /** 지금 보고 있는 사람 수는 요청마다 조금씩 바뀐다(실제처럼 오르내림). "조회 급상승"의 업데이트를 눌렀을 때 순위가 바뀌는 것을 확인할 수 있다. */
 const fluctuate = (items: MockProduct[]) => items.map(item => ({ ...item, viewingCount: Math.round(item.viewingCount * (0.6 + Math.random() * 0.8)) }))
 
-/** 상품 목록, 상세, 이미지 요청에 답한다. 그 밖의 요청(쿠폰, 구매 확인 등)은 undefined 를 돌려 Prism 에 맡긴다. */
+/** 상품 목록, 상세, 이미지, 상품별 쿠폰 요청에 답한다. 그 밖의 요청(구매 확인 등)은 undefined 를 돌려 Prism 에 맡긴다. */
 /** decorate 는 응답 직전에 상품에 덧붙일 값(라이브 할인 등)을 정한다. */
 export function catalogMock(products = mockProducts(), decorate: (items: MockProduct[]) => object[] = items => items) {
   return (url: URL, req: IncomingMessage): MockReply | undefined => {
@@ -182,6 +182,14 @@ export function catalogMock(products = mockProducts(), decorate: (items: MockPro
     if (image) {
       const product = products.find(item => item.productId === Number(image[1]))
       return product && { body: productImage(product), type: 'image/svg+xml' }
+    }
+    // 정가보다 싸게 파는 상품에는 판매가의 10% 쿠폰이 있다고 답해, 세일 화면에 모의 상품이 나오게 한다.
+    const coupons = url.pathname.match(/^\/v1\/products\/(\d+)\/coupons$/)
+    if (coupons) {
+      const product = products.find(item => item.productId === Number(coupons[1]))
+      const gap = product?.originalPrice ? Math.max(1000, Math.floor(product.price * 0.1 / 100) * 100) : 0 // 판매가의 10%(100원 단위 내림, 최소 1,000원)
+      const now = Date.now(), day = 24 * 60 * 60 * 1000, iso = (ms: number) => new Date(ms).toISOString()
+      return { body: gap > 0 ? [{ couponId: `mock-${coupons[1]}`, name: '모의 쿠폰', fixedDiscount: gap, startsAt: iso(now - day), endsAt: iso(now + 30 * day), expiresAt: iso(now + 60 * day), soldOut: false }] : [] }
     }
     const detail = url.pathname.match(/^\/v1\/products\/(\d+)$/)
     if (detail) {

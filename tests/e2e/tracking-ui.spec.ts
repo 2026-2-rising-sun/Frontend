@@ -72,7 +72,26 @@ async function homeFixture(page: Page, { lives = false, bannersAfter = 0 } = {})
   return events
 }
 
-test('홈 배너는 절반 넘게 1초 보이면 방문마다 한 번 노출을, 누르면 클릭을 기록한다', async ({ page }) => {
+test('홈 메인 배너는 절반 넘게 1초 보이면 방문마다 한 번 노출을, 누르면 클릭을 기록한다', async ({ page }) => {
+  const events = await homeFixture(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // 메인 배너 자동 넘김을 멈춰 둘째 슬라이드가 보이지 않게 한다
+
+  await page.goto('/')
+  const hero = page.locator('[data-banner-id="hero-first"]')
+  await expect(hero).toBeInViewport({ ratio: 0.5 })
+  await page.waitForTimeout(1500)
+  await hero.getByRole('link').click()
+  await expect(page).toHaveURL(/\/sale$/)
+  await hide(page)
+
+  await expect.poll(() => bannerEvents(events, 'BANNER_CLICK')).toEqual([{ screen: 'HOME', bannerId: 'hero-first', slot: 'HOME_HERO', position: 1 }])
+  const impressions = bannerEvents(events, 'BANNER_IMPRESSION')
+  expect(impressions.filter(e => e.bannerId === 'hero-first')).toEqual([{ screen: 'HOME', bannerId: 'hero-first', slot: 'HOME_HERO', position: 1 }])
+  expect(impressions.map(e => e.bannerId)).not.toContain('hero-second') // 보이지 않는 둘째 슬라이드는 노출이 아니다
+})
+
+// #136 연결 해제: 홈에서 기획전 카드와 브랜드 띠 배너를 뺐다. 다시 연결할 때 되살린다.
+test.skip('홈 배너는 절반 넘게 1초 보이면 방문마다 한 번 노출을, 누르면 클릭을 기록한다', async ({ page }) => {
   const events = await homeFixture(page)
   await page.setViewportSize({ width: 1280, height: 500 }) // 띠 배너가 화면 밖으로 나갈 수 있게 낮춘다
   await page.emulateMedia({ reducedMotion: 'reduce' }) // 메인 배너 자동 넘김을 멈춰 둘째 슬라이드가 보이지 않게 한다

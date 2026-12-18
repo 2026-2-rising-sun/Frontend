@@ -25,7 +25,7 @@ async function fixture(page: Page, options: { bannerFailure?: boolean } = {}) {
   })
 }
 
-test('메인 배너와 브랜드 띠 배너를 API 응답대로 자리, 순서에 맞춰 그리고 배너 ID와 자리를 싣는다', { tag: '@live' }, async ({ page }) => {
+test('메인 배너를 API 응답대로 자리, 순서에 맞춰 그리고 배너 ID와 자리를 싣는다', { tag: '@live' }, async ({ page }) => {
   await fixture(page)
   await page.goto('/')
   const hero = page.getByRole('region', { name: '메인 배너' })
@@ -42,7 +42,22 @@ test('메인 배너와 브랜드 띠 배너를 API 응답대로 자리, 순서�
   await expect(first).toContainText('첫째')
   await expect(first).toContainText('배너 설명')
   await expect(first.getByRole('link', { name: '세일 보기 →' })).toHaveAttribute('href', '/sale')
+})
 
+test('배너 조회가 실패하면 배너 자리만 비우고 방송 슬라이드와 나머지 홈은 그대로 보인다', { tag: '@live' }, async ({ page }) => {
+  await fixture(page, { bannerFailure: true })
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: '진행 중인 방송' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '메인 배너' }).locator('[aria-roledescription="slide"]')).toHaveCount(1)
+  await expect(page.locator('[data-banner-id]')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '요즘 주목 받는 상품' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '인기템' })).toBeVisible()
+})
+
+// #136 연결 해제: 홈에서 브랜드 띠 배너를 뺐다. 다시 연결할 때 되살린다.
+test.skip('브랜드 띠 배너를 자리 순서대로 그리고 배너 ID와 자리를 싣는다', { tag: '@live' }, async ({ page }) => {
+  await fixture(page)
+  await page.goto('/')
   const brands = page.getByRole('complementary', { name: '브랜드 광고' })
   await expect(brands).toHaveCount(2)
   await expect(brands.nth(0)).toHaveAttribute('data-banner-id', 'brand-up')
@@ -55,13 +70,8 @@ test('메인 배너와 브랜드 띠 배너를 API 응답대로 자리, 순서�
   await expect(page).toHaveURL(/\/\?q=%EC%95%84%EB%9E%AB$/)
 })
 
-test('배너 조회가 실패하면 배너 자리만 비우고 방송 슬라이드와 나머지 홈은 그대로 보인다', { tag: '@live' }, async ({ page }) => {
+test.skip('배너 조회가 실패하면 브랜드 띠 배너 자리도 비운다', { tag: '@live' }, async ({ page }) => {
   await fixture(page, { bannerFailure: true })
   await page.goto('/')
-  await expect(page.getByRole('region', { name: '진행 중인 방송' })).toBeVisible()
-  await expect(page.getByRole('region', { name: '메인 배너' }).locator('[aria-roledescription="slide"]')).toHaveCount(1)
-  await expect(page.locator('[data-banner-id]')).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: '브랜드 광고' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: '요즘 주목 받는 상품' })).toBeVisible()
-  await expect(page.getByRole('region', { name: '조회 급상승, 인기템' })).toBeVisible()
 })

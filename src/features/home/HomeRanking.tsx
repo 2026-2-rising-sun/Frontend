@@ -8,14 +8,14 @@ import styles from './HomeSections.module.css'
 
 const SIZE = 10
 
-/** 많이 본 상품 상위 10개. 상품이 없으면 구역을 숨긴다. */
+/** 인기템 상위 10개. 상품이 없으면 구역을 숨긴다. */
 export function HomeRanking() {
   const api = useApi()
   const ranking = useAsync(() => loadRanking(api, undefined, SIZE), [api])
   if (ranking.data && !ranking.data.length) return null
   return <section className={styles.section} aria-labelledby="ranking-heading">
     <div className={styles.head}>
-      <h2 id="ranking-heading" className={styles.title}>많이 본 상품</h2>
+      <h2 id="ranking-heading" className={styles.title}>인기템</h2>
       <Link to="/ranking" className={styles.more}>더보기</Link>
     </div>
     {ranking.data ? <ProductGrid products={ranking.data} ranked />

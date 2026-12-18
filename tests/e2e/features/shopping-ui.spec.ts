@@ -68,7 +68,7 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
 const FIXTURE_NOW = new Date('2026-10-17T12:00:00+09:00')
 const exclusive = (page: Page) => page.getByRole('region', { name: '라이브 예고', exact: true })
 const productLinks = (section: Locator) => section.locator('a[href^="/products/"]')
-const ranking = (page: Page) => page.getByRole('region', { name: '많이 본 상품', exact: true })
+const ranking = (page: Page) => page.getByRole('region', { name: '인기템', exact: true })
 async function login(page: Page) {
   await page.goto('/login')
   await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
@@ -98,7 +98,7 @@ test('홈은 실제 연결 상품 사진을 사용하고 검색 결과는 무한
   await expect(section.getByRole('link', { name: /포터블 스피커/ })).toBeVisible()
   await page.getByRole('link', { name: 'BERRY ON 홈', exact: true }).click()
   await expect(section).toHaveCount(0)
-  await expect(exclusive(page)).toBeVisible()
+  await expect(ranking(page)).toBeVisible()
 })
 
 test('방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다', { tag: '@live' }, async ({ page }) => {
@@ -107,7 +107,6 @@ test('방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다
   await expect(productLinks(ranking(page))).toHaveCount(2)
   await expect(page.getByRole('region', { name: '진행 중인 방송' })).not.toBeVisible()
   await expect(page.getByRole('region', { name: /^기획전:/ }).first()).toBeVisible()
-  await expect(exclusive(page).getByRole('button', { name: '방송 다시 조회', exact: true })).toBeVisible()
 })
 
 test('방송 상품 사진이 없어도 라이브 진입과 모바일 목록을 유지한다', { tag: '@live' }, async ({ page }) => {
@@ -178,7 +177,94 @@ test('다른 상품으로 이동하는 동안 이전 상품의 구매 버튼을 
 })
 
 
-test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 많이 본 상품은 순위를 보여준다', { tag: '@live' }, async ({ page }) => {
+test('홈 구역은 요즘 주목 → 이 상품 어때요 → 브랜드 TOP 10 → 인기템 순서이고 브랜드 칩은 카테고리 브랜드 필터로 간다', { tag: '@live' }, async ({ page }) => {
+  const api = await setup(page)
+  await page.goto('/')
+  const headings = page.locator('section h2').filter({ hasText: /^(요즘 주목 받는 상품|이 상품 어때요\?|주목해야 할 브랜드 TOP 10|인기템)$/ })
+  await expect(headings).toHaveText(['요즘 주목 받는 상품', '이 상품 어때요?', '주목해야 할 브랜드 TOP 10', '인기템'])
+  await expect(page.getByRole('region', { name: '라이브 예고', exact: true })).toHaveCount(0)
+  const top = ranking(page)
+  await expect(top.getByLabel('1위', { exact: true })).toBeVisible()
+  await expect(top.getByRole('link', { name: '더보기' })).toHaveAttribute('href', '/ranking')
+  expect(api.productRequests.some(url => url.searchParams.get('sort') === 'RANKING')).toBe(true)
+  expect(api.productRequests.some(url => url.searchParams.get('sort') === 'LATEST')).toBe(true)
+  await page.getByRole('region', { name: '주목해야 할 브랜드 TOP 10' }).getByRole('button', { name: /소담결/ }).click()
+  await expect(page).toHaveURL(/\/categories\/beauty\?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0$/)
+})
+
+test('검색창을 누르면 최근·급상승 검색어가 펼쳐지고 최근 검색어는 저장·삭제된다', { tag: '@live' }, async ({ page }) => {
+  await setup(page)
+  await page.goto('/')
+  const search = page.getByRole('searchbox', { name: '상품 검색' })
+  await search.click()
+  const pop = page.getByRole('region', { name: '검색어 추천' })
+  await expect(pop.getByText('최근 검색어가 없어요.')).toBeVisible()
+  await expect(pop.getByRole('list').last().getByRole('listitem')).toHaveCount(10)
+  await search.fill('스피커'); await search.press('Enter')
+  await search.fill('헤드폰'); await search.press('Enter')
+  await search.click()
+  await expect(pop.getByRole('list').first().getByRole('listitem')).toHaveText(['헤드폰✕', '스피커✕'])
+  await pop.getByRole('button', { name: '헤드폰 삭제' }).click()
+  await expect(pop.getByRole('list').first().getByRole('listitem')).toHaveText(['스피커✕'])
+  await pop.getByRole('button', { name: '전체 삭제' }).click()
+  await expect(pop.getByText('최근 검색어가 없어요.')).toBeVisible()
+  await page.locator('#product-heading').click() // 삭제 뒤에도 바깥을 누르면 닫힌다
+  await expect(pop).toHaveCount(0)
+})
+
+test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', { tag: '@live' }, async ({ page }) => {
+  await page.clock.setFixedTime(FIXTURE_NOW)
+  await setup(page, { upcomingOnly: true })
+  await page.goto('/')
+  const hero = page.getByRole('region', { name: '추천 예정 방송', exact: true })
+  await expect(hero).toContainText('방송 예정')
+  await expect(hero.getByRole('link', { name: '방송 미리보기 →' })).toHaveAttribute('href', '/lives/12')
+  await expect(page.getByRole('region', { name: '진행 중인 방송', exact: true })).toHaveCount(0)
+})
+
+test('방송이 없어도 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', { tag: '@live' }, async ({ page }) => {
+  await setup(page, { emptyLives: true })
+  await page.goto('/')
+  await expect(productLinks(ranking(page))).toHaveCount(2)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const header = page.getByRole('banner')
+  const search = header.getByRole('searchbox', { name: '상품 검색' })
+  const nav = header.getByRole('navigation', { name: '주요 메뉴' })
+  expect(await nav.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await search.evaluate(el => el.getBoundingClientRect().bottom))
+  await expect(header.getByRole('navigation', { name: '바로가기' }).getByRole('link', { name: '장바구니', exact: true })).toHaveAttribute('href', '/cart')
+  await expect(nav.getByRole('link')).toHaveText(['오특', '라이브', '기획전', '식품', '생활', '가전', '뷰티', '패션', '유아동', '기타'])
+  await search.fill('스피커'); await search.press('Enter')
+  await expect(page).toHaveURL(/q=/)
+  await expect(page.locator('#products').getByRole('link', { name: /포터블 스피커/ })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(nav.getByRole('link', { name: '라이브', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+
+test('머리글이 주소로 바로 연 상품 설명의 제목을 가리지 않는다', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/catalog/v1/products/1', route => route.fulfill({ json: { ...products[0], description: '긴 상품 설명\n'.repeat(120) } }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/products/1')
+  await expect(page.getByRole('heading', { name: '상품 설명', exact: true })).toBeVisible()
+  await page.evaluate(() => { window.location.hash = 'product-description' })
+  const headerBottom = await page.getByRole('banner').evaluate(el => el.getBoundingClientRect().bottom)
+  const descriptionTop = await page.getByRole('heading', { name: '상품 설명', exact: true }).evaluate(el => el.getBoundingClientRect().top)
+  expect(descriptionTop).toBeGreaterThanOrEqual(headerBottom)
+})
+
+// #136 연결 해제: 홈에서 라이브 예고(ExclusiveLives)를 뺐다. 다시 연결할 때 되살린다.
+test.skip('(#136 연결 해제) 방송 조회 장애는 기획전 배너와 상품 칸을 막지 않는다', { tag: '@live' }, async ({ page }) => {
+  await setup(page, { liveFailure: true })
+  await page.goto('/')
+  await expect(productLinks(ranking(page))).toHaveCount(2)
+  await expect(page.getByRole('region', { name: '진행 중인 방송' })).not.toBeVisible()
+  await expect(page.getByRole('region', { name: /^기획전:/ }).first()).toBeVisible()
+  await expect(exclusive(page).getByRole('button', { name: '방송 다시 조회', exact: true })).toBeVisible()
+})
+
+test.skip('(#136 연결 해제) 라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을, 많이 본 상품은 순위를 보여준다', { tag: '@live' }, async ({ page }) => {
   await page.clock.setFixedTime(FIXTURE_NOW)
   const api = await setup(page)
   await page.goto('/')
@@ -211,7 +297,7 @@ test('라이브 예고는 일주일 날짜 칸과 일주일치 예정 방송을,
   await expect(page.getByRole('region', { name: '추천 라이브', exact: true })).toHaveCount(0)
 })
 
-test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', { tag: '@live' }, async ({ page }) => {
+test.skip('(#136 연결 해제) 진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 상품을 보여준다', { tag: '@live' }, async ({ page }) => {
   await page.clock.setFixedTime(FIXTURE_NOW)
   await setup(page, { upcomingOnly: true })
   await page.goto('/')
@@ -222,7 +308,7 @@ test('진행 중인 방송이 없어도 예정 방송의 배너·추천·연결 
   await expect(exclusive(page).getByRole('link', { name: /다음 라이브/ })).toBeVisible()
 })
 
-test('예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예정 칸은 재조회한다', { tag: '@live' }, async ({ page }) => {
+test.skip('(#136 연결 해제) 예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예정 칸은 재조회한다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { readyFailure: true, linkedFailure: true })
   await page.goto('/')
   await expect(page.getByRole('region', { name: '진행 중인 방송' })).toBeVisible()
@@ -231,43 +317,10 @@ test('예정 방송 조회가 실패해도 진행 중 배너를 유지하고 예
   await expect(productLinks(ranking(page))).toHaveCount(2)
 })
 
-test('방송이 없으면 빈 상태를 표시하고 두 줄 헤더는 검색·메뉴·모바일 폭을 유지한다', { tag: '@live' }, async ({ page }) => {
-  await setup(page, { emptyLives: true })
-  await page.goto('/')
-  await expect(exclusive(page).getByText('이번 주에 예정된 방송이 아직 없어요.', { exact: true })).toBeVisible()
-  await expect(productLinks(ranking(page))).toHaveCount(2)
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  const header = page.getByRole('banner')
-  const search = header.getByRole('searchbox', { name: '상품 검색' })
-  const nav = header.getByRole('navigation', { name: '주요 메뉴' })
-  expect(await nav.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await search.evaluate(el => el.getBoundingClientRect().bottom))
-  await expect(header.getByRole('navigation', { name: '바로가기' }).getByRole('link', { name: '장바구니', exact: true })).toHaveAttribute('href', '/cart')
-  await expect(nav.getByRole('link')).toHaveText(['오특', '라이브', '기획전', '식품', '생활', '가전', '뷰티', '패션', '유아동', '기타'])
-  await search.fill('스피커'); await search.press('Enter')
-  await expect(page).toHaveURL(/q=/)
-  await expect(page.locator('#products').getByRole('link', { name: /포터블 스피커/ })).toBeVisible()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect(nav.getByRole('link', { name: '라이브', exact: true })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-})
-
-
-test('한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', { tag: '@live' }, async ({ page }) => {
+test.skip('(#136 연결 해제) 한 방송 목록이 실패하고 다른 목록이 비어도 방송이 없다고 단정하지 않는다', { tag: '@live' }, async ({ page }) => {
   await setup(page, { emptyLives: true, readyFailure: true })
   await page.goto('/')
   await expect(exclusive(page).getByRole('button', { name: '방송 다시 조회', exact: true })).toBeVisible()
   await expect(exclusive(page).getByText('이번 주에 예정된 방송이 아직 없어요.', { exact: true })).toHaveCount(0)
   await expect(productLinks(ranking(page))).toHaveCount(2)
-})
-
-test('머리글이 주소로 바로 연 상품 설명의 제목을 가리지 않는다', async ({ page }) => {
-  await setup(page)
-  await page.route('**/api/catalog/v1/products/1', route => route.fulfill({ json: { ...products[0], description: '긴 상품 설명\n'.repeat(120) } }))
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/products/1')
-  await expect(page.getByRole('heading', { name: '상품 설명', exact: true })).toBeVisible()
-  await page.evaluate(() => { window.location.hash = 'product-description' })
-  const headerBottom = await page.getByRole('banner').evaluate(el => el.getBoundingClientRect().bottom)
-  const descriptionTop = await page.getByRole('heading', { name: '상품 설명', exact: true }).evaluate(el => el.getBoundingClientRect().top)
-  expect(descriptionTop).toBeGreaterThanOrEqual(headerBottom)
 })

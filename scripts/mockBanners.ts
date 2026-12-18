@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http'
+import { BANNER_PHOTOS } from '../src/features/home/bannerPhotos.ts'
 import type { MockReply } from './mockServer.ts'
 
 // 홈 배너(GET /catalog/v1/banners). Backend catalog V10__home_banners.sql 의 기본 배너와 같은 값이다.
@@ -12,7 +13,7 @@ const content = {
   cozyhome: { eyebrow: '포근한 겨울 침실,', headline: ['모노하우스'], description: null, tags: ['극세사이불', '무드등', '수면양말'], art: ['🛏️', '🕯️', '🧸'], imageUrl: null, linkUrl: '/categories/living?brand=%EB%AA%A8%EB%85%B8%ED%95%98%EC%9A%B0%EC%8A%A4', ctaLabel: null, tone: 'fog' },
 }
 type BannerId = keyof typeof content
-const banner = (bannerId: BannerId, slot: string, displayOrder: number) => ({ bannerId, slot, displayOrder, ...content[bannerId] })
+const banner = (bannerId: BannerId, slot: string, displayOrder: number) => ({ bannerId, slot, displayOrder, ...content[bannerId], imageUrl: BANNER_PHOTOS[bannerId] ?? null })
 
 /** 브랜드 광고 자리 바꿈의 기준. 2026-12-07(월) 0시(한국 시간)부터 한 주씩 */
 const ROTATION_START = Date.parse('2026-12-07T00:00:00+09:00')

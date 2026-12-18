@@ -1,31 +1,31 @@
-.promo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 320px; overflow: hidden; }
+.promo { position: relative; isolation: isolate; display: flex; align-items: center; height: 100%; min-height: 300px; overflow: hidden; }
+/* 사진이 없을 때의 바탕색 */
 .berry { background: linear-gradient(120deg, var(--color-primary-50) 0%, var(--color-primary-100) 100%); }
 .raspberry { background: linear-gradient(120deg, var(--color-secondary-50) 0%, var(--color-secondary-100) 100%); }
 .plum { background: linear-gradient(120deg, var(--color-emphasis-50) 0%, var(--color-emphasis-200) 100%); }
 
-/* 아래쪽 여백은 배너 조작 버튼 자리 */
-.text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-8) var(--space-6) calc(var(--space-6) + 56px); }
+/* 사진은 배너 전체를 덮고, 왼쪽에서 오른쪽으로 옅어지는 어두운 막이 글자를 받친다. */
+.photo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scrim { position: absolute; z-index: -1; inset: 0; background: rgb(0 0 0 / 0.6); } /* 좁은 화면은 글이 사진 전체에 걸쳐 균일하게 어둡게(설명 글자 4.5:1) */
+
+/* 문구는 콘텐츠 폭(1200px) 안쪽 왼쪽에 맞춘다. 아래쪽 여백은 배너 조작 버튼 자리 */
+.text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); box-sizing: border-box; max-width: calc(var(--bleed-pad) + 640px); padding: var(--space-8) var(--space-4) calc(var(--space-6) + 56px) var(--bleed-pad); }
 .eyebrow { color: var(--text-primary); font: 700 16px/24px var(--font-sans); }
 .rule { width: 16px; height: 2px; background: var(--text-tertiary); }
 .title { display: flex; flex-direction: column; color: var(--text-primary); font: 700 26px/36px var(--font-sans); letter-spacing: -0.01em; }
 .description { color: var(--text-secondary); font: 500 15px/24px var(--font-sans); }
 .cta { margin-top: var(--space-2); }
-
-/* 장식용 원. 사진 대신 브랜드 색으로 분위기만 낸다. */
-.art { position: absolute; inset: 0; pointer-events: none; }
-.art > span { position: absolute; border-radius: var(--radius-full); opacity: 0.55; }
-.berry .art > span { background: var(--color-primary-300); }
-.raspberry .art > span { background: var(--color-secondary-500); opacity: 0.25; }
-.plum .art > span { background: var(--color-emphasis-400); }
-.art > span:nth-child(1) { width: 220px; height: 220px; right: -60px; top: -40px; }
-.art > span:nth-child(n + 2) { display: none; } /* 좁은 화면에서는 설명 글과 겹친다 */
+/* 링크의 ::after 가 배너(.promo) 전체를 덮는다. 위치 기준이 .promo 가 되도록 링크 자체는 static 으로 둔다. */
+.promo .cta, .promo .cover { position: static; }
+.cta::after, .cover::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+/* 빈 커버 링크는 크기가 0이라 포커스 링을 배너 전체에 그린다 */
+.cover:focus-visible::after { box-shadow: inset 0 0 0 3px var(--color-emphasis-300); }
+.withPhoto .eyebrow, .withPhoto .title, .withPhoto .description { color: #fff; text-shadow: 0 1px 12px rgb(0 0 0 / 0.35); }
+.withPhoto .rule { background: rgb(255 255 255 / 0.8); }
 
 @media (min-width: 768px) {
-  .promo { min-height: 320px; }
-  .text { justify-content: center; padding: var(--space-10) var(--space-10) calc(var(--space-8) + 64px); }
-  .title { font-size: 38px; line-height: 50px; }
-  .art > span:nth-child(1) { width: 380px; height: 380px; right: 4%; top: -60px; }
-  .art > span:nth-child(n + 2) { display: block; }
-  .art > span:nth-child(2) { opacity: 0.35; width: 200px; height: 200px; right: 30%; bottom: -60px; }
-  .art > span:nth-child(3) { opacity: 0.8; width: 90px; height: 90px; right: 22%; top: 30%; }
+  .scrim { background: linear-gradient(90deg, rgb(0 0 0 / 0.68) 0%, rgb(0 0 0 / 0.45) 45%, rgb(0 0 0 / 0.05) 100%); }
+  .promo { min-height: 460px; }
+  .text { padding: var(--space-10) var(--space-6) calc(var(--space-8) + 64px) var(--bleed-pad); }
+  .title { font-size: 44px; line-height: 58px; }
 }
