@@ -61,6 +61,6 @@ test('배너 대표 상품은 링크 주제의 기존 조회에서 고르고, �
   const result = await loadBannerProducts(api, links.map(linkUrl => ({ linkUrl })))
   // today=a(신상품), sale=쿠폰 상품은 a 뿐이라 겹쳐 null, ranking=a 건너뛰고 b, 브랜드=c
   assert.deepEqual(result.map(p => p?.id ?? null), ['a', null, 'b', 'c'])
-  assert.deepEqual(calls.filter(c => 'cursor' in c), [{ status: 'SELLING', sort: 'LATEST', size: 5, cursor: null }]) // /sale 은 첫 페이지 한 번, 5개만
+  assert.deepEqual(calls.filter(c => 'cursor' in c), [{ status: 'SELLING', sort: 'LATEST', size: 20, cursor: null }]) // /sale 은 20개씩, 이 모의 응답엔 다음 페이지가 없어 한 번
   assert.deepEqual(calls.find(c => c.brand), { status: 'SELLING', size: 5, sort: 'LATEST', category: 'BEAUTY', brand: '소담결' })
 })

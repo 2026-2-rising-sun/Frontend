@@ -34,6 +34,22 @@ test('세일 목록은 쿠폰 있는 판매 상품만 고르고 쿠폰 조회 �
   assert.deepEqual(requests.map(r => [r.status, r.sort, r.cursor]), [['SELLING', 'PRICE_ASC', null], ['SELLING', 'PRICE_ASC', 'next']])
 })
 
+test('세일 상품은 첫 페이지 앞쪽에 쿠폰 상품이 없어도 다음 상품·다음 페이지에서 찾고, 찾을 개수를 채우면 바로 멈춘다', async () => {
+  const pages: Record<string, { items: Product[]; next: string | null }> = {
+    '': { items: ['1', '2', '3'].map(product), next: 'p2' },
+    p2: { items: ['4', '5', '6'].map(product), next: 'p3' },
+    p3: { items: ['7'].map(product), next: null },
+  }
+  const requests: string[] = []
+  const api = {
+    products: { list: async ({ cursor }: { cursor: string | null }) => { const page = pages[cursor ?? '']; requests.push(cursor ?? ''); return { items: page.items, page: 0, size: 3, totalCount: 7, nextCursor: page.next, hasNext: page.next !== null } } },
+    coupons: { product: async (id: string) => (['2', '5', '6', '7'].includes(id) ? [coupon()] : []) },
+  } as unknown as Api
+  const found = await fetchSalePage(api, 'LATEST', 0, null, NOW, undefined, 3, 3)
+  assert.deepEqual(found.items.map(item => item.product.id), ['2', '5', '6'])
+  assert.deepEqual(requests, ['', 'p2']) // 3개를 채웠으니 다음 페이지는 읽지 않는다
+})
+
 test('라이브 시간표는 진행 중을 먼저, 예정은 시작이 임박한 순서로 모든 페이지를 합친다', async () => {
   const pages: Record<string, LiveSummary[][]> = {
     LIVE: [[live('on-air', 'LIVE', iso(-1))]],

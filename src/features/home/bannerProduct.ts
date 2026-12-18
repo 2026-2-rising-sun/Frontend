@@ -9,13 +9,13 @@ const CANDIDATES = 5
 
 /**
  * 배너 하나가 보여 줄 수 있는 상품 후보. 배너 링크가 가리키는 주제의 기존 상품 조회 앞쪽이다(상품 ID 는 쓰지 않는다).
- * /sale 은 /sale 화면과 같은 쿠폰 할인 상품(첫 페이지 한 번), /ranking 은 랭킹, /categories/{분류}?brand= 는 그 분류·브랜드 상품, 그 밖은 신상품이다.
+ * /sale 은 /sale 화면과 같은 쿠폰 할인 상품(후보를 다 찾으면 바로 멈추고, 못 찾으면 기본 최대 페이지까지), /ranking 은 랭킹, /categories/{분류}?brand= 는 그 분류·브랜드 상품, 그 밖은 신상품이다.
  */
 async function candidates(api: Api, banner: Pick<Banner, 'linkUrl'>): Promise<Product[]> {
   const url = new URL(banner.linkUrl, 'http://local')
   const path = url.pathname.replace(/\/+$/, '')
   if (path === '/ranking') return loadRanking(api, undefined, CANDIDATES)
-  if (path === '/sale') return (await fetchSalePage(api, 'LATEST', 0, null, Date.now(), 1, CANDIDATES)).items.map(item => item.product)
+  if (path === '/sale') return (await fetchSalePage(api, 'LATEST', 0, null, Date.now(), undefined, undefined, CANDIDATES)).items.map(item => item.product)
   const slug = path.match(/^\/categories\/([^/]+)$/)?.[1]?.toUpperCase()
   const category = isProductCategory(slug) ? slug : undefined
   const brand = category ? url.searchParams.get('brand') ?? undefined : undefined
