@@ -48,19 +48,3 @@ test('앱 밖으로 가는 링크(javascript:, 외부 주소)의 배너는 뺀�
   const items = banners(['javascript:alert(1)', 'https://evil.example', '//evil.example', '/\\evil.example', 'sale', '/sale'].map((linkUrl, i) => dto(`b${i}`, 'HOME_HERO', i, { linkUrl })))
   assert.deepEqual(items.map(item => item.linkUrl), ['/sale'])
 })
-
-test('배너 대표 상품은 링크 주제의 기존 조회에서 고르고, 앞 배너가 쓴 상품은 건너뛴다', async () => {
-  const { loadBannerProducts } = await import('../src/features/home/bannerProduct')
-  const calls: any[] = []
-  const item = (id: string) => ({ id, price: 1000 })
-  const api = {
-    products: { list: async (params: any) => { calls.push(params); return { items: params.sort === 'RANKING' ? [item('a'), item('b')] : [item('a'), item('c')], nextCursor: null, hasNext: false } } },
-    coupons: { product: async (id: string) => id === 'a' ? [{ soldOut: false, startsAt: '2000-01-01T00:00:00Z', endsAt: '2999-01-01T00:00:00Z', expiresAt: '2999-01-01T00:00:00Z', fixedDiscount: 500 }] : [] },
-  } as never
-  const links = ['/today', '/sale', '/ranking', '/categories/beauty?brand=%EC%86%8C%EB%8B%B4%EA%B2%B0']
-  const result = await loadBannerProducts(api, links.map(linkUrl => ({ linkUrl })))
-  // today=a(신상품), sale=쿠폰 상품은 a 뿐이라 겹쳐 null, ranking=a 건너뛰고 b, 브랜드=c
-  assert.deepEqual(result.map(p => p?.id ?? null), ['a', null, 'b', 'c'])
-  assert.deepEqual(calls.filter(c => 'cursor' in c), [{ status: 'SELLING', sort: 'LATEST', size: 20, cursor: null }]) // /sale 은 20개씩, 이 모의 응답엔 다음 페이지가 없어 한 번
-  assert.deepEqual(calls.find(c => c.brand), { status: 'SELLING', size: 5, sort: 'LATEST', category: 'BEAUTY', brand: '소담결' })
-})

@@ -1,47 +1,25 @@
-.promo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 320px; overflow: hidden; }
+.promo { position: relative; display: flex; align-items: center; height: 100%; min-height: 300px; overflow: hidden; }
+/* 사진이 없을 때의 바탕색 */
 .berry { background: linear-gradient(120deg, var(--color-primary-50) 0%, var(--color-primary-100) 100%); }
 .raspberry { background: linear-gradient(120deg, var(--color-secondary-50) 0%, var(--color-secondary-100) 100%); }
 .plum { background: linear-gradient(120deg, var(--color-emphasis-50) 0%, var(--color-emphasis-200) 100%); }
 
-/* 아래쪽 여백은 배너 조작 버튼 자리 */
-.text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-8) var(--space-6) calc(var(--space-6) + 56px); }
+/* 사진은 배너 전체를 덮고, 왼쪽에서 오른쪽으로 옅어지는 어두운 막이 글자를 받친다. */
+.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.68) 0%, rgb(0 0 0 / 0.45) 45%, rgb(0 0 0 / 0.05) 100%); }
+
+/* 문구는 콘텐츠 폭(1200px) 안쪽 왼쪽에 맞춘다. 아래쪽 여백은 배너 조작 버튼 자리 */
+.text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); box-sizing: border-box; max-width: calc(var(--bleed-pad) + 640px); padding: var(--space-8) var(--space-4) calc(var(--space-6) + 56px) var(--bleed-pad); }
 .eyebrow { color: var(--text-primary); font: 700 16px/24px var(--font-sans); }
 .rule { width: 16px; height: 2px; background: var(--text-tertiary); }
 .title { display: flex; flex-direction: column; color: var(--text-primary); font: 700 26px/36px var(--font-sans); letter-spacing: -0.01em; }
 .description { color: var(--text-secondary); font: 500 15px/24px var(--font-sans); }
 .cta { margin-top: var(--space-2); }
-
-/* 장식용 원. 사진 대신 브랜드 색으로 분위기만 낸다. */
-.art { position: absolute; inset: 0; pointer-events: none; }
-.art > span { position: absolute; border-radius: var(--radius-full); opacity: 0.55; }
-.berry .art > span { background: var(--color-primary-300); }
-.raspberry .art > span { background: var(--color-secondary-500); opacity: 0.25; }
-.plum .art > span { background: var(--color-emphasis-400); }
-.art > span:nth-child(1) { width: 220px; height: 220px; right: -60px; top: -40px; }
-.art > span:nth-child(n + 2) { display: none; } /* 좁은 화면에서는 설명 글과 겹친다 */
+.withPhoto .eyebrow, .withPhoto .title, .withPhoto .description { color: #fff; text-shadow: 0 1px 12px rgb(0 0 0 / 0.35); }
+.withPhoto .rule { background: rgb(255 255 255 / 0.8); }
 
 @media (min-width: 768px) {
-  .promo { min-height: 400px; }
-  .text { justify-content: center; padding: var(--space-10) var(--space-10) calc(var(--space-8) + 64px); }
+  .promo { min-height: 460px; }
+  .text { padding: var(--space-10) var(--space-6) calc(var(--space-8) + 64px) var(--bleed-pad); }
   .title { font-size: 44px; line-height: 58px; }
-  .art > span:nth-child(1) { width: 380px; height: 380px; right: 4%; top: -60px; }
-  .art > span:nth-child(n + 2) { display: block; }
-  .art > span:nth-child(2) { opacity: 0.35; width: 200px; height: 200px; right: 30%; bottom: -60px; }
-  .art > span:nth-child(3) { opacity: 0.8; width: 90px; height: 90px; right: 22%; top: 30%; }
-}
-
-/* 배너에 싣는 대표 상품. 좁은 화면에서는 글 아래로 내려가 작은 카드가 된다. */
-.product { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--space-3); margin: calc(-1 * (var(--space-6) + 40px)) var(--space-6) calc(var(--space-6) + 56px); padding: var(--space-3); background: var(--bg-surface); border-radius: var(--radius-xl); color: var(--text-primary); text-decoration: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
-.photo { width: 88px; flex: none; border-radius: var(--radius-lg); overflow: hidden; }
-.productInfo { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.productName { font: 600 14px/20px var(--font-sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.productPrice { font: 700 16px/24px var(--font-sans); }
-.rate { color: var(--color-secondary-500); margin-right: var(--space-1); }
-
-@media (min-width: 768px) {
-  .withProduct { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .product { flex-direction: column; align-items: stretch; align-self: center; justify-self: center; width: min(300px, 80%); margin: var(--space-6) var(--space-6) calc(var(--space-6) + 64px); padding: var(--space-4); }
-  .photo { width: 100%; }
-  .productName { font-size: 16px; line-height: 24px; }
-  .productPrice { font-size: 20px; line-height: 28px; }
 }

@@ -19,7 +19,6 @@ import { HomePicks } from './HomePicks'
 import { HomeBrands } from './HomeBrands'
 import { HomeLatest } from './HomeLatest'
 import { HomeRanking } from './HomeRanking'
-import { loadBannerProducts } from './bannerProduct'
 import { PromoSlide } from './PromoSlide'
 import styles from './HomePage.module.css'
 
@@ -70,11 +69,8 @@ function useHomeBanners() {
   const result = useAsync(() => api.banners.current(), [api])
   const items = (result.data ?? []).filter(banner => !isClosedPath(banner.linkUrl))
   const inSlot = (slot: BannerSlot): Banner[] => items.filter(banner => banner.slot === slot)
-  const hero = inSlot('HOME_HERO')
-  // 상품을 못 가져오는 동안과 실패했을 때는 상품 없이(도형 그래픽) 보여 준다.
-  const products = useAsync(() => loadBannerProducts(api, hero), [api, hero.map(banner => banner.linkUrl).join('|')]).data
   const promoSlides: HeroSlide[] | undefined = !result.data && !result.error ? undefined
-    : hero.map((banner, i) => ({ key: `banner-${banner.bannerId}`, node: <PromoSlide banner={banner} position={i + 1} product={products?.[i] ?? null} /> }))
+    : inSlot('HOME_HERO').map((banner, i) => ({ key: `banner-${banner.bannerId}`, node: <PromoSlide banner={banner} position={i + 1} /> }))
   return { inSlot, promoSlides }
 }
 

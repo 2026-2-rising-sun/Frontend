@@ -1,20 +1,24 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { trackBannerClick } from '../../analytics'
-import { ButtonLink, Thumbnail } from '../../components/ui'
+import { ButtonLink } from '../../components/ui'
 import type { Banner } from '../../domain/banners'
-import type { Product } from '../../domain/types'
-import { formatPrice } from '../../lib/format'
-import { displayPrice } from '../shopping/liveDeal'
-import { discountRate } from '../shopping/productCardInfo'
+import { BANNER_PHOTOS } from './bannerPhotos'
 import styles from './PromoSlide.module.css'
 
 const TONES = ['berry', 'raspberry', 'plum']
 
-/** 메인 배너 자리(HOME_HERO)의 기획전 배너 한 장. position 은 자리 안에서 1부터 센 순서다. */
-export function PromoSlide({ banner, position, product }: { banner: Banner; position: number; product: Product | null }) {
+/**
+ * 메인 배너 자리(HOME_HERO)의 기획전 배너 한 장. position 은 자리 안에서 1부터 센 순서다.
+ * 사진이 배너 전체를 덮고 문구는 그 위 왼쪽에 겹친다. 사진이 없거나 불러오지 못하면 바탕색 위에 문구만 보인다.
+ */
+export function PromoSlide({ banner, position }: { banner: Banner; position: number }) {
   const tone = TONES.includes(banner.tone) ? banner.tone : 'berry'
-  return <section className={[styles.promo, styles[tone], product && styles.withProduct].filter(Boolean).join(' ')} aria-label={`기획전: ${banner.headline.join(' ')}`}
+  const src = banner.imageUrl ?? BANNER_PHOTOS[banner.bannerId]
+  const [failed, setFailed] = useState<string>()
+  const photo = !!src && failed !== src
+  return <section className={[styles.promo, styles[tone], photo && styles.withPhoto].filter(Boolean).join(' ')} aria-label={`기획전: ${banner.headline.join(' ')}`}
     data-banner-id={banner.bannerId} data-banner-slot={banner.slot} data-banner-position={position}>
+    {photo && <><img className={styles.photo} src={src} alt="" onError={() => setFailed(src)} /><span className={styles.scrim} aria-hidden="true" /></>}
     <div className={styles.text}>
       {banner.eyebrow && <p className={styles.eyebrow}>{banner.eyebrow}</p>}
       <span className={styles.rule} aria-hidden="true" />
@@ -22,18 +26,5 @@ export function PromoSlide({ banner, position, product }: { banner: Banner; posi
       {banner.description && <p className={styles.description}>{banner.description}</p>}
       {banner.ctaLabel && <ButtonLink to={banner.linkUrl} variant="secondary" className={styles.cta} onClick={() => trackBannerClick(banner.bannerId, banner.slot, position)}>{banner.ctaLabel} →</ButtonLink>}
     </div>
-    {product ? <FeaturedProduct product={product} onClick={() => trackBannerClick(banner.bannerId, banner.slot, position)} /> : <div className={styles.art} aria-hidden="true"><span /><span /><span /></div>}
   </section>
-}
-
-function FeaturedProduct({ product, onClick }: { product: Product; onClick: () => void }) {
-  const shown = displayPrice(product)
-  const rate = discountRate(shown.before, shown.price)
-  return <Link to={`/products/${product.id}`} className={styles.product} onClick={onClick}>
-    <Thumbnail src={product.imageUrl} alt="" ratio="1 / 1" className={styles.photo} />
-    <span className={styles.productInfo}>
-      <span className={styles.productName}>{product.name}</span>
-      <span className={styles.productPrice}>{rate && <span className={styles.rate}>{rate}%</span>}{formatPrice(shown.price)}</span>
-    </span>
-  </Link>
 }
