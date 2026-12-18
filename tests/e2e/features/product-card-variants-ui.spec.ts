@@ -42,13 +42,21 @@ test('카테고리 카드는 만족도와 주문중을 보이고, 구경중은 �
   for (const name of ['울 하프코트', '니트 장갑', '램스울 머플러']) await expect(card(page, name).getByText('베리특가', { exact: true })).toBeVisible()
 })
 
+test('원가가 판매가보다 높은 카드에만 세일 태그가 붙는다', async ({ page }) => {
+  await fixture(page)
+  await page.goto('/categories/fashion')
+  await expect(card(page, '울 하프코트').getByText('세일', { exact: true })).toBeVisible()
+  await expect(card(page, '데님 팬츠').getByText('세일', { exact: true })).toHaveCount(0)
+})
+
 test('카드는 묶음 수와 혜택을 보이고, 100g당 같은 단위가격은 식품에만 붙인다', async ({ page }) => {
   await fixture(page)
   await page.goto('/categories/food')
   const food = card(page, '짜장 라면')
   await expect(food.getByText('5개', { exact: true })).toBeVisible()
   await expect(food.getByText('(100g당 757원)', { exact: true })).toBeVisible()
-  for (const label of ['새벽도착', '무료배송', '무료반품', '주문중 120', '90% 만족']) await expect(food.getByText(label, { exact: true })).toBeVisible()
+  for (const label of ['새벽도착', '무료반품', '주문중 120', '90% 만족']) await expect(food.getByText(label, { exact: true })).toBeVisible()
+  await expect(food.getByText('무료배송')).toHaveCount(0)
   await expect(food.getByText('구경중', { exact: false })).toHaveCount(0)
 
   await page.goto('/categories/living')

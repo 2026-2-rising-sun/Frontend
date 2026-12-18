@@ -4,6 +4,8 @@ interface RequestOptions {
   headers?: Record<string, string>
   timeoutMs?: number
   anonymous?: boolean
+  /** 401 이 와도 세션을 끝내지 않는다. 비밀번호 확인처럼 401 이 입력 오류를 뜻하는 요청에 쓴다. */
+  keepSession?: boolean
   responseType?: 'empty'
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT'
   query?: Record<string, string | number | undefined | null>
@@ -76,7 +78,7 @@ export function createHttpClient(baseUrl: string, auth?: { accessToken: () => st
     } finally { if (timer) clearTimeout(timer) }
 
     if (!response.ok) {
-      if (response.status === 401 && token) auth?.unauthorized(token)
+      if (response.status === 401 && token && !options.keepSession) auth?.unauthorized(token)
       const payload = await response.json().catch(() => ({}))
       const body = (payload.error ?? payload) as ErrorBody
       throw new ApiError(

@@ -59,6 +59,7 @@ test('다중 옵션·품절을 한 번 등록하고 조회 지연·새로고침�
     expect(body).toContain('name="request"')
     expect(body).toContain('Content-Type: application/json')
     expect(body).toContain('"category":"FASHION"')
+    expect(body).toContain('"brandName":"판매자"')
     expect(body).toContain('{"options":[{"type":"COLOR","value":"흰색"}],"price":1400,"initialStock":0}')
     await route.fulfill({ status: 201, json: { success: true, data: result } })
   })
@@ -216,7 +217,7 @@ test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재
   await expect(page.getByText('기본 정보를 저장했어요.', { exact: true })).toBeVisible()
   await expect(page.getByLabel('상품명', { exact: true })).toHaveValue('수정한 상품')
   expect(changes[0]).toMatchObject({ method: 'PATCH', path: '/42' })
-  expect(changes[0].body).toContain('{"version":1,"name":"수정한 상품","description":"상품 설명","category":"BEAUTY"}')
+  expect(changes[0].body).toContain('{"version":1,"name":"수정한 상품","description":"상품 설명","category":"BEAUTY","brandName":"판매자"}')
   expect(changes[0].body).toContain('filename="product.png"')
 
   await page.getByLabel('검정 판매 가격(원)', { exact: true }).fill('1500')
@@ -241,8 +242,8 @@ test('수정 화면에 바로 들어와도 기본정보와 옵션별 가격·재
   ])
 })
 
-test('카테고리를 고르지 않으면 보내지 않아 화면에 없는 분류가 바뀌지 않는다', async ({ page }) => {
-  const changes = await seller(page, { category: 'KIDS' })
+test('미분류 상품은 카테고리를 고르지 않으면 보내지 않아 분류가 바뀌지 않는다', async ({ page }) => {
+  const changes = await seller(page)
   await expect(page.getByLabel('카테고리', { exact: true })).toHaveValue('')
   await page.getByRole('button', { name: '기본 정보 저장', exact: true }).click()
   await expect(page.getByText('기본 정보를 저장했어요.', { exact: true })).toBeVisible()

@@ -21,8 +21,8 @@ export function approveAuthenticatedPayment(api: Pick<OrdersPort, 'get' | 'appro
     if (signal?.aborted || latest.status !== 'PENDING') return { status: latest.status, declineMessage: null }
     if (latest.paymentAmount !== payment.amount) throw new Error('인증한 금액과 주문 금액이 달라요. 주문 상태를 확인해 주세요.')
     const result = await api.approve(number, payment)
-    // PENDING 은 승인 거절이다. 거절된 인증 결과는 다시 쓰지 않는다.
-    if (result.status === 'PENDING') forgetApproval(member, number)
+    // PENDING 은 승인 거절, EXPIRED 는 기한 초과다. 어느 쪽도 인증 결과를 다시 쓰지 않는다.
+    if (result.status === 'PENDING' || result.status === 'EXPIRED') forgetApproval(member, number)
     return result
   })().finally(() => { running.delete(slot) })
   running.set(slot, task)

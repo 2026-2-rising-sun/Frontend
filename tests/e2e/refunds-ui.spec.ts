@@ -116,3 +116,17 @@ test('판매자 환불 화면은 메뉴와 주소에 없다', async ({ page }) =
   await expect(menu.getByRole('link', { name: '쿠폰 관리' })).toBeVisible()
   await expect(menu.getByRole('link', { name: /환불/ })).toHaveCount(0)
 })
+
+test('환불 상세는 배송비가 포함된 환불에만 배송비 환불 줄을 보여 준다', async ({ page }) => {
+  await fakeCore(page, { orders: [order('PG-PAID', { status: 'PAID', items: [paid()] })], refunds: [
+    refund({ requestId: 51, status: 'SUCCEEDED', amount: 12000, shippingAmount: 3000, completedAt: '2026-12-18T01:00:03Z' }),
+    refund({ requestId: 52, status: 'SUCCEEDED', completedAt: '2026-12-18T01:00:03Z' }),
+  ] })
+  await login(page)
+  await page.goto('/payment-groups/PG-PAID/refunds/51')
+  await expect(page.getByText('배송비 환불', { exact: true })).toBeVisible()
+  await expect(page.getByText('3,000원', { exact: true })).toBeVisible()
+  await page.goto('/payment-groups/PG-PAID/refunds/52')
+  await expect(page.getByText('환불 금액', { exact: true })).toBeVisible()
+  await expect(page.getByText('배송비 환불')).toHaveCount(0)
+})

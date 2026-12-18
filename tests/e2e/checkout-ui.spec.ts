@@ -157,6 +157,19 @@ test('승인이 거절되면 사유를 보여 주고 새 결제창으로 다시 
   expect(sent('POST', '/checkout')).toHaveLength(2); expect(sent('POST', '/approval')).toHaveLength(2)
 })
 
+test('승인 응답이 EXPIRED 면 완료 화면 대신 만료 화면과 사유를 보여 준다', async ({ page }) => {
+  await fakeAuthentication(page)
+  const { core } = await fakeCore(page, { orders: [order('PG-A')], async on(route, call) {
+    if (!call.path.endsWith('/approval')) return false
+    core.orders[0].status = 'EXPIRED'; await ok(route, { status: 'EXPIRED', declineMessage: '승인 기한이 지났어요.' }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
+  await expect(page.getByText('주문 기한이 지났어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('승인 기한이 지났어요.')).toBeVisible()
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toHaveCount(0)
+})
+
 for (const outcome of ['cancelled', 'failed', 'expired'] as const) {
   test(`결제창 ${outcome} 결과는 승인을 보내지 않는다`, async ({ page }) => {
     const { core, sent } = await fakeCore(page, { orders: [order('PG-A')] })
@@ -301,4 +314,20 @@ test('위젯 실패 URL에 orderId가 없어도 주문으로 복원하며 승인
   await page.goto('/login');await page.getByLabel('아이디 또는 이메일').fill('user@test.dev');await page.getByLabel('비밀번호',{exact:true}).fill('password');await page.getByRole('button',{name:'로그인',exact:true}).click();await expect(page.getByRole('heading',{name:'마이페이지',exact:true})).toBeVisible()
   const url=await page.evaluate(async()=>{const {beginWidgetReturn}=await import('/src/features/commerce/widgetReturn.ts');return beginWidgetReturn({memberId:'widget-fail-member',orderNumber:'OS-fail',pgOrderId:'pg-fail',amount:4000},window.location.origin).failUrl})
   await page.goto(url+'&code=PAY_PROCESS_CANCELED');await expect(page.getByText('결제를 취소했어요.')).toBeVisible();expect(page.url()).not.toContain('state=');expect(mutations).toBe(0)
+})
+
+test('주문서·주문 상세·영수증은 서버가 준 배송비 줄을 보여 주고, 영수증은 배송비만 있어도 상세를 펼친다', async ({ page }) => {
+  const sheet = order('PG-SHIP', { shippingFee: 3000, items: [item(1)] })
+  const paid = order('PG-PAID', { status: 'PAID', shippingFee: 3000, items: [item(2, { status: 'PAID' })] })
+  const free = order('PG-FREE', { status: 'PAID', items: [item(3, { status: 'PAID' })] })
+  await fakeCore(page, { orders: [sheet, paid, free] })
+  await login(page)
+  await page.goto('/order-sheets/PG-SHIP')
+  await expect(page.getByText('배송비', { exact: true })).toBeVisible()
+  await expect(page.getByText('13,000원', { exact: true })).toBeVisible()
+  await page.goto('/order-sheets/PG-PAID?completed=1')
+  await expect(page.getByText('배송비', { exact: true })).toBeVisible()
+  await expect(page.getByText('13,000원', { exact: true }).first()).toBeVisible()
+  await page.goto('/order-sheets/PG-FREE')
+  await expect(page.getByText('배송비', { exact: true })).toHaveCount(0)
 })

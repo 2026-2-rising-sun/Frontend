@@ -122,7 +122,7 @@ function SheetScope({ number }: { number: string }) {
 
   const approve = async (member: string, payment: Parameters<typeof saveApproval>[2] & object, signal?: AbortSignal) => {
     const result = await approveAuthenticatedPayment(api.orders, member, number, payment, signal)
-    if (result.status === 'PENDING') setDeclined({ message: result.declineMessage })
+    if (result.status === 'PENDING' || result.status === 'EXPIRED') setDeclined({ message: result.declineMessage })
   }
 
   const pay = () => run(async (current, member) => {
@@ -192,6 +192,7 @@ function SheetScope({ number }: { number: string }) {
     </>}
     {order && !editable && <>
       <StatusNotice order={order} />
+      {order.status === 'EXPIRED' && declined?.message && <Alert type="warning" title="결제가 승인되지 않았어요">{declined.message}</Alert>}
       <OrderReceipt order={order} />
       {order.status === 'EXPIRED' && <Button disabled={busy} onClick={() => { void reorder() }}>다시 주문하기</Button>}
     </>}

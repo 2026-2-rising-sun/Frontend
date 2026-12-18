@@ -62,6 +62,7 @@ function PaymentSummary({ order }: { order: Order }) {
       <div><dt>주문 일시</dt><dd>{formatFullDateTime(order.createdAt)}</dd></div>
       <div><dt>상품 금액</dt><dd>{formatPrice(order.totalAmount)}</dd></div>
       {order.discountAmount > 0 && <div><dt>쿠폰 할인</dt><dd>-{formatPrice(order.discountAmount)}</dd></div>}
+      {!!order.shippingFee && <div><dt>배송비</dt><dd>{formatPrice(order.shippingFee)}</dd></div>}
     </dl>
     <div className={layout.total}><span>결제 금액</span><strong>{formatPrice(order.paymentAmount)}</strong></div>
   </section>

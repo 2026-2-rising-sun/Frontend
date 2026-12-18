@@ -246,3 +246,16 @@ test('판매자 세션 폐기는 새 seller 경로에 인증 요청을 보내고
     globalThis.fetch = originalFetch
   }
 })
+
+test('탈퇴 비밀번호가 틀려 401 이 와도 세션을 유지한다', async () => {
+  globalThis.fetch = async (input, init) => {
+    const path = new URL(String(input)).pathname
+    if (path.endsWith('/auth/login')) return envelope({ accessToken: 'signed-token', refreshToken: 'refresh-token' })
+    if (path.endsWith('/members/me') && init?.method !== 'DELETE') return envelope(profile)
+    return error(401)
+  }
+  const { auth } = createHttpAuth('/api', true)
+  await auth.login('user', 'user')
+  await assert.rejects(auth.withdraw('wrong'), { code: 'UNAUTHORIZED' })
+  assert.equal(auth.getSession()?.memberId, 'id')
+})

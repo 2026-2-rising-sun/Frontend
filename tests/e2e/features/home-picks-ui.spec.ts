@@ -1,16 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// 홈 "요즘 주목 받는 상품": 방송 소개 상품을 한 번에 4개씩, 추천 칸 없이 한 줄로 보여 준다.
+// 홈 "요즘 주목 받는 상품": 랭킹 상품을 한 번에 4개씩, 추천 칸 없이 한 줄로 보여 준다.
 const product = (id: number) => ({ productId: id, name: `주목 상품 ${id}`, mainImageUrl: null, price: 10000, salesStatus: 'ON_SALE', available: 5 })
 
 async function fixture(page: Page) {
   await page.route(/\/api\/(member|catalog|commercecore|live|notification)\//, route => {
     const url = new URL(route.request().url()), path = url.pathname
-    if (path.endsWith('/broadcasts/11/products')) return route.fulfill({ json: Array.from({ length: 6 }, (_, i) => product(i + 1)) })
-    if (path.endsWith('/broadcasts')) {
-      const content = url.searchParams.get('status') === 'LIVE' ? [{ id: 11, title: '오늘의 라이브', status: 'LIVE', scheduledAt: '2026-11-15T19:00:00+09:00', playbackUrl: null }] : []
-      return route.fulfill({ json: { content, number: 0, size: 5, totalElements: content.length, totalPages: content.length ? 1 : 0 } })
-    }
+    if (path.endsWith('/catalog/v1/products') && url.searchParams.get('sort') === 'RANKING') return route.fulfill({ json: { items: Array.from({ length: 6 }, (_, i) => product(i + 1)), hasNext: false, nextCursor: null } })
     if (path.endsWith('/catalog/v1/products')) return route.fulfill({ json: { items: [], hasNext: false, nextCursor: null } })
     return route.fulfill({ status: 401 })
   })

@@ -48,7 +48,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     experiments: createExperiments(request),
     products: {
       async list(params) {
-        const dto = await publicRequest<{ items: ProductDto[]; nextCursor: string | null; hasNext: boolean }>('/catalog/v1/products', { query: { cursor: params?.cursor, size: params?.size, q: params?.query, category: params?.category, sort: params?.sort, minPrice: params?.minPrice, maxPrice: params?.maxPrice, status: params?.status === 'SELLING' ? 'ON_SALE' : params?.status === 'SOLD_OUT' ? 'SOLD_OUT' : undefined } })
+        const dto = await publicRequest<{ items: ProductDto[]; nextCursor: string | null; hasNext: boolean }>('/catalog/v1/products', { query: { cursor: params?.cursor, size: params?.size, q: params?.query, category: params?.category, sort: params?.sort, minPrice: params?.minPrice, maxPrice: params?.maxPrice, brand: params?.brand, onSale: params?.onSale ? 'true' : undefined, deliveryType: params?.deliveryType, status: params?.status === 'SELLING' ? 'ON_SALE' : params?.status === 'SOLD_OUT' ? 'SOLD_OUT' : undefined } })
         return { items: dto.items.map(product), nextCursor: dto.nextCursor === null ? null : String(dto.nextCursor), hasNext: dto.hasNext, page: params?.page ?? 0, size: params?.size ?? 12, totalCount: -1 }
       },
       get: async n => product(await publicRequest<ProductDto>(`/catalog/v1/products/${id(n)}`)),
@@ -79,7 +79,7 @@ export function createHttpApi(baseUrl: string, testAccounts = false, options: { 
     },
     seller: {
       coupons: createSellerCoupons(request),
-      products: createSellerProducts(request),
+      products: createSellerProducts(request, () => auth.getSession()?.displayName),
       metrics: createSellerMetrics(request),
       lives: {
         list: async params => livePage(await request('/live/v1/seller/broadcasts', { query: { page: params?.page, size: params?.size, status: params?.status === 'READY' ? 'PREPARING' : params?.status } })),

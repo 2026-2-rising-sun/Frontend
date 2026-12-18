@@ -17,6 +17,10 @@ export interface MyLike extends LikeTotal { liked: boolean; stateVersion: number
 export interface CartItem {
   skuId: string; productId: string; quantity: number
   unitPrice: number; available: number
+  /** 배송비를 판매자별로 묶는 기준. 이전 응답에는 없을 수 있다. */
+  sellerId?: string | null
+  /** 할인 전 가격과 브랜드명. 없으면 화면에서 숨긴다. */
+  originalPrice?: number | null; brandName?: string | null
   /** 표시용이다. 주문할 수 있는지는 주문서를 만들 때 다시 확인한다. */
   status: 'ORDERABLE' | 'OUT_OF_STOCK' | 'NOT_ORDERABLE'
   /** Catalog 에서 찾지 못한 SKU 면 null */

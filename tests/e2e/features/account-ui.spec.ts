@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { item, order } from '../support/fakeOrders'
 
-async function setup(page: Page, role = 'USER') {
+async function setup(page: Page, role = 'USER', failing: string[] = []) {
   let displayName = '쇼핑라이브'
   let failLogin = false
   let failName = false
+  let wrongPassword = false
   let withdrawals = 0
   await page.route(/\/api\/(member|notification|catalog|commercecore|live)\//, route => {
     const request = route.request()
@@ -15,14 +17,25 @@ async function setup(page: Page, role = 'USER') {
         if (failName) return route.fulfill({ status: 500, json: { message: '이름 저장에 실패했어요.' } })
         displayName = request.postDataJSON().displayName
       }
-      if (request.method() === 'DELETE') { withdrawals++; return route.fulfill({ status: 204 }) }
+      if (request.method() === 'DELETE') {
+        if (wrongPassword) return route.fulfill({ status: 401, json: { code: 'UNAUTHORIZED', message: '비밀번호가 올바르지 않아요.' } })
+        withdrawals++; return route.fulfill({ status: 204 }) }
       return route.fulfill({ json: { success: true, data: { memberId: '1', email: 'user@test.dev', displayName, roles: [role] } } })
     }
-    if (path.endsWith('/notifications/unread-count')) return route.fulfill({ json: { unreadCount: 0 } })
+    if (failing.some(part => path.endsWith(part))) return route.fulfill({ status: 500, json: { message: '실패' } })
+    if (path.endsWith('/notifications/unread-count')) return route.fulfill({ json: { unreadCount: 2 } })
+    if (path.endsWith('/me/coupons')) return route.fulfill({ json: { success: true, data: [
+      { id: 'a', couponId: 'c', name: '쿠폰', fixedDiscount: 1000, status: 'AVAILABLE', claimedAt: '2026-12-01T00:00:00Z', expiresAt: '2027-12-01T00:00:00Z', skuIds: [] },
+      { id: 'e', couponId: 'c', name: '쿠폰', fixedDiscount: 1000, status: 'AVAILABLE', claimedAt: '2026-01-01T00:00:00Z', expiresAt: '2026-02-01T00:00:00Z', skuIds: [] },
+      { id: 'b', couponId: 'c', name: '쿠폰', fixedDiscount: 1000, status: 'USED', claimedAt: '2026-12-01T00:00:00Z', expiresAt: '2027-12-01T00:00:00Z', skuIds: [] },
+    ] } })
+    if (path.endsWith('/v1/orders')) return route.fulfill({ json: { success: true, data: { items: [
+      { ...order('PG-1', { status: 'PAID', items: [item(1), item(2)] }), totalAmount: 20000, discountAmount: 0, paymentAmount: 20000 },
+    ], page: 0, size: 5, totalElements: 1, totalPages: 1 } } })
     if (path.includes('/seller/products')) return route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } })
     return route.fulfill({ status: 404 })
   })
-  return { loginFails: (v: boolean) => { failLogin = v }, nameFails: (v: boolean) => { failName = v }, withdrawals: () => withdrawals }
+  return { loginFails: (v: boolean) => { failLogin = v }, nameFails: (v: boolean) => { failName = v }, wrongPasswordOnWithdraw: (v: boolean) => { wrongPassword = v }, withdrawals: () => withdrawals }
 }
 async function login(page: Page) {
   await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
@@ -49,16 +62,39 @@ test('로그인 비밀번호 표시와 오류 복구 후 원래 요청한 화면
   await expect(page.getByRole('region', { name: '내 프로필' })).toContainText('쇼핑라이브님')
 })
 
+test('마이페이지 메뉴 링크와 요약·최근 주문을 보여 준다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/login'); await login(page)
+  const menu = page.getByRole('navigation', { name: '마이페이지 메뉴' })
+  for (const [name, href] of [['주문 내역', '/orders/lookup'], ['취소·환불 내역', '/orders/claims'], ['장바구니', '/cart'], ['알림 신청 목록', '/notifications/subscriptions'], ['알림함', '/notifications'], ['쿠폰함', '/coupons']]) {
+    await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
+  }
+  const summary = page.getByLabel('요약')
+  await expect(summary).toContainText('사용 가능한 쿠폰1장')
+  await expect(summary).toContainText('안 읽은 알림2건')
+  await expect(page.getByRole('listitem').filter({ hasText: '결제 대기' })).toBeVisible()
+  const recent = page.getByRole('region', { name: '최근 주문' })
+  await expect(recent).toContainText('상품 1 외 1건')
+  await expect(recent).toContainText('20,000원')
+  await expect(recent).toContainText('결제 완료')
+  await expect(recent.getByRole('link', { name: /상품 1/ })).toHaveAttribute('href', '/order-sheets/PG-1')
+  await expect(recent.getByRole('link', { name: '더보기' })).toHaveAttribute('href', '/orders/lookup')
+})
+
+test('마이페이지는 한 API가 실패해도 나머지를 보여 준다', async ({ page }) => {
+  await setup(page, 'USER', ['/notifications/unread-count', '/v1/orders'])
+  await page.goto('/login'); await login(page)
+  const summary = page.getByLabel('요약')
+  await expect(summary).toContainText('사용 가능한 쿠폰1')
+  await expect(summary).toContainText('안 읽은 알림-')
+  await expect(page.getByText('최근 주문을 불러오지 못했어요.')).toBeVisible()
+})
+
 test('마이페이지에서 이름 변경 성공·실패를 구분하고 탈퇴 취소는 요청을 보내지 않는다', async ({ page }) => {
   const api = await setup(page)
   await page.goto('/login'); await login(page)
-  const shopping = page.getByRole('region', { name: '나의 쇼핑' })
-  await expect(shopping.getByRole('link', { name: /주문 내역/ }))
-    .toHaveAttribute('href', '/orders/lookup')
-  await expect(shopping.getByRole('link', { name: /취소·환불 내역/ }))
-    .toHaveAttribute('href', '/orders/claims')
-  await expect(shopping.getByRole('link', { name: /내 알림 신청/ })).toHaveAttribute('href', '/notifications/subscriptions')
-  await expect(shopping.getByRole('link', { name: '판매자 센터' })).toHaveCount(0)
+  const menu = page.getByRole('navigation', { name: '마이페이지 메뉴' })
+  await expect(menu.getByRole('link', { name: '판매자 센터' })).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.getByRole('button', { name: '이름 변경', exact: true }).click()
@@ -76,6 +112,7 @@ test('마이페이지에서 이름 변경 성공·실패를 구분하고 탈퇴 
   await page.getByLabel('현재 비밀번호').fill('password')
   await page.getByRole('button', { name: '취소', exact: true }).click()
   await expect(page.getByLabel('현재 비밀번호')).not.toBeVisible()
+  await expect(page.getByRole('region', { name: '회원 탈퇴' })).toHaveCount(0)
   expect(api.withdrawals()).toBe(0)
 })
 
@@ -94,7 +131,7 @@ test('판매자 마이페이지에서 판매자 센터와 세션 관리를 제�
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', `/seller/${path}`)
   }
   await page.goto('/account')
-  await expect(page.getByRole('region', { name: '나의 쇼핑' }).getByRole('link', { name: '판매자 센터' })).toHaveAttribute('href', '/seller/products')
+  await expect(page.getByRole('navigation', { name: '마이페이지 메뉴' }).getByRole('link', { name: '판매자 센터' })).toHaveAttribute('href', '/seller/products')
   await expect(page.getByRole('button', { name: '모든 기기에서 로그아웃', exact: true })).toBeVisible()
 })
 
@@ -120,4 +157,16 @@ test('일반 회원은 seller 경로에서도 판매자 화면에 접근할 수 
   await page.goto('/seller/products')
   await expect(page.getByText('판매자만 접근할 수 있어요.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '상품 관리', exact: true })).not.toBeVisible()
+})
+
+test('탈퇴 비밀번호가 틀려 401 이 와도 로그인 상태를 유지하고 오류를 보여 준다', async ({ page }) => {
+  const api = await setup(page)
+  await page.goto('/login'); await login(page)
+  api.wrongPasswordOnWithdraw(true)
+  await page.getByRole('button', { name: '회원 탈퇴', exact: true }).click()
+  await page.getByLabel('현재 비밀번호').fill('wrong')
+  await page.getByRole('button', { name: '탈퇴 확정' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: '비밀번호가 올바르지 않아요.' })).toBeVisible()
+  await expect(page).not.toHaveURL(/\/login/)
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 })

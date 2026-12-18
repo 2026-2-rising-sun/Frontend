@@ -2,14 +2,42 @@ import { strict as assert } from 'node:assert'
 import type { IncomingMessage } from 'node:http'
 import { test } from 'node:test'
 import { catalogMock, mockProducts } from '../scripts/mockCatalog'
+import { exhibitionMock } from '../scripts/mockPromotions'
+import { BRANDS } from '../src/features/shopping/brands'
 import { levelPercent, reviewCount, satisfiedPercent } from '../src/features/shopping/satisfaction'
 
 const GET = { method: 'GET' } as IncomingMessage
 const ask = (path: string) => catalogMock()(new URL(path, 'http://127.0.0.1'), GET)
 
+test('모든 모의 기획전 구역에 상품이 1개 이상 있다', () => {
+  const ask = exhibitionMock(mockProducts())
+  const list = ask(new URL('/v1/exhibitions', 'http://127.0.0.1'), GET)!.body as { id: string }[]
+  assert.ok(list.length > 0)
+  for (const { id } of list) {
+    const { sections } = ask(new URL(`/v1/exhibitions/${id}`, 'http://127.0.0.1'), GET)!.body as { sections: { title: string; products: unknown[] }[] }
+    for (const section of sections) assert.ok(section.products.length > 0, `${id} / ${section.title}`)
+  }
+})
+
+test('모의 목록은 브랜드·세일·배송 필터를 적용하고 상품마다 sellerId 가 있다', () => {
+  const all = mockProducts()
+  assert.ok(all.every(product => product.sellerId))
+  // 상품의 브랜드는 BRANDS 에 있고 그 카테고리와 같다. 10곳 모두 상품이 있다.
+  for (const product of all) assert.equal(BRANDS.find(item => item.name === product.brandName)?.category, product.category, product.name)
+  assert.deepEqual([...new Set(all.map(product => product.brandName))].toSorted(), BRANDS.map(item => item.name).toSorted())
+  const brand = all[0].brandName
+  assert.equal(new Set(all.filter(product => product.brandName === brand).map(product => product.sellerId)).size, 1)
+  const items = (query: string) => (ask(`/v1/products?size=50&${query}`)!.body as { items: typeof all }).items
+  assert.ok(items(`brand=${encodeURIComponent(brand)}`).every(product => product.brandName === brand))
+  const sale = items('onSale=true')
+  assert.ok(sale.length > 0 && sale.every(product => (product.originalPrice ?? 0) > product.price))
+  const today = items('deliveryType=TODAY')
+  assert.ok(today.length > 0 && today.every(product => product.deliveryType === 'TODAY'))
+})
+
 test('모의 상품은 카테고리마다 15개 이상이고, 할인 상품은 원가가 베리특가보다 비싸다', () => {
   const products = mockProducts()
-  for (const category of ['FOOD', 'LIVING', 'DIGITAL', 'BEAUTY', 'FASHION']) {
+  for (const category of ['FOOD', 'LIVING', 'DIGITAL', 'BEAUTY', 'FASHION', 'KIDS', 'ETC']) {
     assert.ok(products.filter(product => product.category === category).length >= 15, category)
   }
   for (const product of products) {
@@ -41,7 +69,12 @@ test('모의 상품 목록은 카테고리, 검색, 정렬, 커서를 지킨다'
   const found = ask('/v1/products?q=' + encodeURIComponent('삼겹살'))?.body as { items: { name: string }[] }
   assert.ok(found.items.length > 0 && found.items.every(item => item.name.includes('삼겹살')))
   assert.equal(ask('/v1/mock-images/1.svg')?.type, 'image/svg+xml')
-  assert.equal(ask('/v1/products/1/coupons'), undefined) // 쿠폰은 Prism 이 답한다
+  // 쿠폰은 할인 상품에만, 판매가의 10%(100원 단위 내림, 최소 1,000원)로 있다(세일 화면·홈 배너용). 그 밖의 쿠폰 API 는 Prism 이 답한다.
+  const saleItem = mockProducts().find(product => (product.originalPrice ?? 0) > product.price)!
+  const coupon = (ask(`/v1/products/${saleItem.productId}/coupons`)!.body as { fixedDiscount: number }[])[0]
+  assert.equal(coupon.fixedDiscount, Math.max(1000, Math.floor(saleItem.price * 0.1 / 100) * 100))
+  const plain = mockProducts().find(product => !product.originalPrice)!
+  assert.deepEqual(ask(`/v1/products/${plain.productId}/coupons`)!.body, [])
 })
 
 test('만족 비율은 매우 만족해요와 만족해요를 합친 비율이다', () => {

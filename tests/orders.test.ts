@@ -52,6 +52,13 @@ test('주문 요청은 계약의 경로·본문·멱등키로 보내고 SKU와 �
   ])
 })
 
+test('주문의 배송비는 그대로 읽고 없으면 비워 둔다', async () => {
+  serve({ ...dto, shippingFee: 3000, paymentAmount: 21000 })
+  assert.equal((await createHttpApi('/api').orders.get('PG-1')).shippingFee, 3000)
+  serve(dto)
+  assert.equal((await createHttpApi('/api').orders.get('PG-1')).shippingFee, undefined)
+})
+
 test('주문 오류 코드는 그대로 구분한다', async () => {
   const codes = ['AMOUNT_CHANGED', 'OUT_OF_STOCK', 'PRODUCT_NOT_ORDERABLE', 'COUPON_UNAVAILABLE', 'ORDER_NOT_EDITABLE', 'REFUND_NOT_ALLOWED']
   for (const code of codes) {
@@ -150,4 +157,14 @@ test('시간이 초과되면 NETWORK 오류로 알리고 다시 보내지 않는
   }
   await assert.rejects(createHttpClient('/api')('/x', { method: 'POST', timeoutMs: 1, body: {} }), { code: 'NETWORK' })
   assert.equal(posts, 1)
+})
+
+test('기한이 지나 만료된 승인도 인증 결과를 지우고 사유를 돌려준다', async () => {
+  const payment = { paymentKey: 'pk', pgOrderId: 'pg-1', amount: 18000 }
+  const api = {
+    get: async () => ({ status: 'PENDING', paymentAmount: 18000 }) as Order,
+    approve: async () => ({ status: 'EXPIRED', declineMessage: '승인 기한이 지났어요' }) as const,
+  }
+  assert.deepEqual(await approveAuthenticatedPayment(api, 'expired-member', 'PG-1', payment), { status: 'EXPIRED', declineMessage: '승인 기한이 지났어요' })
+  assert.equal(savedApproval('expired-member', 'PG-1'), null)
 })

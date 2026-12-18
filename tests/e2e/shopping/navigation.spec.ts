@@ -19,7 +19,7 @@ test('홈과 판매자 메뉴, 보관한 알림에서 방송 연결이 시작되
   await page.clock.install()
   await page.goto('/')
   await expect(page.getByRole('contentinfo')).toBeVisible()
-  await expect(page.getByRole('heading', { name: '많이 본 상품' })).toHaveCount(0) // 상품이 없으면 구역을 숨긴다
+  await expect(page.getByRole('heading', { name: '인기템' })).toHaveCount(0) // 상품이 없으면 구역을 숨긴다
   await expect(page.locator('a[href^="/lives"]')).toHaveCount(0)
   await page.clock.runFor(16000)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))

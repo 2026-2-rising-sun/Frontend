@@ -21,9 +21,10 @@ function ReturnScope({ number }: { number: string }) {
     void approveAuthenticatedPayment(api.orders, session.memberId, number, result.payment)
       .then(({ status, declineMessage }) => {
         if (disposed) return
-        // PENDING 은 거절이다. 주문서에서 사유를 보여 주고 새 결제창으로 다시 결제한다.
-        if (status === 'PENDING') navigate(orderPath(number), { replace: true, state: { declined: true, declineMessage } })
-        else { window.dispatchEvent(new Event('cart-changed')); navigate(`${orderPath(number)}?completed=1`, { replace: true }) }
+        // PENDING 은 거절, EXPIRED 는 기한 초과다. 주문서에서 사유를 보여 준다. 완료 화면은 결제된 주문만 간다.
+        if (status === 'PENDING' || status === 'EXPIRED') navigate(orderPath(number), { replace: true, state: { declined: true, declineMessage } })
+        else if (status === 'PAID' || status === 'PROCESSING') { window.dispatchEvent(new Event('cart-changed')); navigate(`${orderPath(number)}?completed=1`, { replace: true }) }
+        else navigate(orderPath(number), { replace: true })
       })
       .catch(cause => { if (!disposed) setError(cause instanceof Error ? cause.message : '잠시 뒤 다시 확인해 주세요.') })
     return () => { disposed = true }

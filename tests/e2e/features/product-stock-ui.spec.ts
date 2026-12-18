@@ -8,7 +8,7 @@ const products = [
   { productId: 4, name: '판매 중 예약 소진 상품', mainImageUrl: null, price: 32000, salesStatus: 'ON_SALE', available: 0 },
 ]
 /** 메인 "많이 본 상품" 칸 */
-const RANKING = '많이 본 상품'
+const RANKING = '인기템'
 const lives = [
   { id: 11, title: '오늘의 라이브', status: 'LIVE', scheduledAt: '2026-10-26T09:00:00Z', playbackUrl: null },
   { id: 12, title: '다음 라이브', status: 'PREPARING', scheduledAt: '2026-10-27T09:00:00Z', playbackUrl: null },
@@ -38,7 +38,7 @@ async function fixture(page: Page, options: { currentContract?: boolean; catalog
 }
 
 for (const width of [1440, 390]) {
-  test(`${width}px 메인 많이 본 상품 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, { tag: '@live' }, async ({ page }, testInfo) => {
+  test(`${width}px 메인 인기템 카드는 재고 수량 없이 가격, 품절, 쿠폰을 표시한다`, { tag: '@live' }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 })
     const api = await fixture(page)
     await page.goto('/')

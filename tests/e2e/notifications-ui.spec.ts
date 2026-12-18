@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.route(/\/api\/(live|catalog)\/v1\/(broadcasts|products)\/\d+$/, route => route.fulfill({ status: 404 }))
   await page.route('**/api/commercecore/v1/cart/items', route => route.fulfill({ json: { items: [] } }))
+  // 마이페이지가 함께 읽는 쿠폰·최근 주문
+  await page.route(/\/api\/commercecore\/v1\/(me\/coupons|orders)/, route => route.fulfill({ json: { success: true, data: route.request().url().includes('coupons') ? [] : { items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 } } }))
 })
 
 for (const succeeds of [true, false]) {
@@ -60,6 +62,33 @@ for (const succeeds of [true, false]) {
   })
 }
 
+test('안 읽은 알림을 누르면 읽음 요청을 보내고 점이 사라지며 이동은 막지 않는다', async ({ page }) => {
+  let readAt: string | null = null
+  await page.route(/\/api\/(member|notification)\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'test-token', refreshToken: 'test-refresh' } } })
+    if (path.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: '00000000-0000-0000-0000-000000000001', displayName: '회원', email: 'user@test.dev', roles: ['USER'] } } })
+    if (path.endsWith('/unread-count')) return route.fulfill({ json: { success: true, data: { unreadCount: readAt ? 0 : 1 } } })
+    if (path.endsWith('/notifications/42/read')) { readAt = '2026-10-17T00:00:00Z'; return route.fulfill({ status: 204 }) }
+    if (path.endsWith('/notifications')) return route.fulfill({ json: { success: true, data: { items: [{ id: 42, eventType: 'Restocked', title: '재입고 소식', body: '상품이 다시 입고됐어요.', linkType: 'PRODUCT', linkValue: '7', occurredAt: '2026-10-16T00:00:00Z', readAt }], hasNext: false, nextCursor: null } } })
+    return route.fulfill({ status: 404 })
+  })
+  await page.goto('/login')
+  await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
+  await page.getByLabel('비밀번호', { exact: true }).fill('password')
+  await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
+  await page.goto('/notifications')
+  await expect(page.getByText('새 알림', { exact: true })).toBeVisible()
+  const read = page.waitForRequest(request => request.url().endsWith('/notifications/42/read'))
+  await page.getByRole('link', { name: /재입고 소식/ }).click()
+  await read
+  await expect(page).toHaveURL(/\/products\/7/)
+  await expect(page.getByRole('link', { name: '알림함, 안 읽은 알림 0개', exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('새 알림', { exact: true })).toHaveCount(0)
+})
+
 test('내 신청 목록을 다시 접속해도 유지하고 해제 실패는 목록에 남긴다', async ({ page }) => {
   let subscribed = true
   let fails = true
@@ -83,7 +112,7 @@ test('내 신청 목록을 다시 접속해도 유지하고 해제 실패는 목
   await page.getByLabel('비밀번호', { exact: true }).fill('password')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
   await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '내 알림 신청', exact: true }).click()
+  await page.getByRole('link', { name: '알림 신청 목록', exact: true }).click()
   const broadcasts = page.getByRole('region', { name: '방송 시작 신청 목록' })
   await expect(broadcasts.getByText('방송 #42', { exact: true })).toBeVisible()
   await page.reload()
