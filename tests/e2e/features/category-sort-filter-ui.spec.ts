@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// 카테고리 목록의 정렬(기본 랭킹순)과 가격 필터가 주소와 요청에 담기는지 본다.
+// 카테고리 목록의 정렬(기본 랭킹순)과 필터 표가 주소와 요청에 담기는지 본다.
 const products = [
   { productId: 1, name: '국내산 냉장 삼겹살 1kg', mainImageUrl: null, price: 17300, salesStatus: 'ON_SALE', available: 10, category: 'FOOD', freeShipping: true },
   { productId: 2, name: '제주 감귤 3kg', mainImageUrl: null, price: 9000, salesStatus: 'ON_SALE', available: 10, category: 'FOOD' },
@@ -37,33 +37,62 @@ test('카테고리 목록은 랭킹순이 기본이고, 정렬 창에서 고른 
   await expect(page.getByRole('button', { name: '정렬: 낮은 가격순' })).toBeVisible()
 })
 
-test('가격 필터는 요청과 주소에 담기고, 가격은 오른쪽 필터 창에서 고른다', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 })
+test('필터 표의 브랜드·혜택·가격·재검색이 요청과 주소에 담긴다', async ({ page }) => {
   const api = await fixture(page)
   await page.goto('/categories/food')
-  const chips = page.getByRole('group', { name: '상품 필터' })
-  await expect(chips.getByRole('button')).toHaveCount(1)
-  await chips.getByRole('button', { name: '가격' }).click()
-  const drawer = page.getByRole('dialog', { name: '필터' })
-  // 화면 오른쪽에 붙는다(밀려 들어오는 동작이 끝난 뒤 확인)
-  await expect.poll(async () => { const box = await drawer.boundingBox(); return box && Math.round(box.x + box.width) }).toBe(1280)
-  await drawer.getByRole('radio', { name: '1만원 ~ 2만원' }).check()
+  const table = page.getByRole('group', { name: '상품 필터' })
+  await expect(table.getByRole('button', { name: '그린팜키친' })).toBeVisible()
+  await expect(table.getByRole('button', { name: '무료배송' })).toHaveCount(0)
+  await table.getByRole('button', { name: '그린팜키친' }).click()
+  await expect.poll(() => api.last().get('brand')).toBe('그린팜키친')
+  await table.getByRole('button', { name: '세일' }).click()
+  await expect.poll(() => api.last().get('onSale')).toBe('true')
+  await table.getByRole('button', { name: '오늘출발' }).click()
+  await expect.poll(() => api.last().get('deliveryType')).toBe('TODAY')
+  await table.getByRole('button', { name: '1만원 ~ 2만원' }).click()
   await expect.poll(() => [api.last().get('minPrice'), api.last().get('maxPrice')]).toEqual(['10000', '20000'])
-  await drawer.getByRole('radio', { name: '직접입력' }).check()
-  await drawer.getByLabel('최소 가격(원)').fill('30000')
-  await drawer.getByLabel('최대 가격(원)').fill('20000')
-  await drawer.getByRole('button', { name: '적용' }).click()
-  await expect(drawer.getByRole('alert')).toHaveText('최소 가격이 최대 가격보다 클 수 없어요.')
-  await drawer.getByLabel('최대 가격(원)').fill('50000')
-  await drawer.getByRole('button', { name: '적용' }).click()
-  await expect.poll(() => [api.last().get('minPrice'), api.last().get('maxPrice')]).toEqual(['30000', '50000'])
-  await page.keyboard.press('Escape')
-  await expect(drawer).toHaveCount(0)
-  await expect(chips.getByRole('button', { name: '가격: 30,000원 ~ 50,000원' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page).toHaveURL(/min=30000.*max=50000/)
-  await chips.getByRole('button', { name: /^가격/ }).click()
-  await drawer.getByRole('button', { name: '가격 필터 초기화' }).click()
-  await expect.poll(() => api.last().get('minPrice')).toBeNull()
+  await table.getByLabel('결과 내 재검색').fill('삼겹살')
+  await table.getByRole('button', { name: '검색' }).click()
+  await expect.poll(() => api.last().get('q')).toBe('삼겹살')
+  await expect(page).toHaveURL(/brand=.*sale=1.*today=1.*min=10000.*max=20000.*keyword=/)
+  await table.getByRole('button', { name: '초기화' }).click()
+  await expect.poll(() => [api.last().get('brand'), api.last().get('onSale'), api.last().get('deliveryType'), api.last().get('minPrice'), api.last().get('q')]).toEqual([null, null, null, null, null])
+})
+
+test('직접 입력한 가격은 검증하고, 필터 조합을 바꾸면 더보기 커서 없이 첫 페이지부터 다시 부른다', async ({ page }) => {
+  const requests: URL[] = []
+  await page.route(/\/api\/(member|catalog|commercecore|live|notification)\//, route => {
+    const url = new URL(route.request().url())
+    if (!url.pathname.endsWith('/catalog/v1/products')) return route.fulfill({ status: 401 })
+    requests.push(url)
+    const more = url.searchParams.has('cursor')
+    return route.fulfill({ json: { items: [{ ...products[0], productId: more ? 2 : 1, name: more ? '다음 상품' : '첫 상품' }], hasNext: !more, nextCursor: more ? null : 'next' } })
+  })
+  await page.goto('/categories/food?brand=그린팜키친')
+  await expect(page.getByRole('link', { name: /다음 상품/ })).toBeVisible() // 끝이 보이면 이어서 불러온다
+  expect(requests.some(url => url.searchParams.has('cursor') && url.searchParams.get('brand') === '그린팜키친')).toBe(true)
+  const table = page.getByRole('group', { name: '상품 필터' })
+  await table.getByLabel('최소 가격(원)').fill('30000')
+  await table.getByLabel('최대 가격(원)').fill('20000')
+  await table.getByRole('button', { name: '적용' }).click()
+  await expect(table.getByRole('alert')).toHaveText('최소 가격이 최대 가격보다 클 수 없어요.')
+  await table.getByLabel('최대 가격(원)').fill('50000')
+  const from = requests.length
+  await table.getByRole('button', { name: '적용' }).click()
+  await expect.poll(() => requests[from]?.searchParams.get('maxPrice')).toBe('50000')
+  expect(requests[from].searchParams.has('cursor')).toBe(false)
+  expect(requests[from].searchParams.get('brand')).toBe('그린팜키친')
+  // 필터 변경 뒤 더보기 다음 페이지도 새 조건과 커서로 요청된다
+  await expect.poll(() => requests.slice(from).find(url => url.searchParams.has('cursor'))?.searchParams.get('maxPrice')).toBe('50000')
+  expect(requests.slice(from).find(url => url.searchParams.has('cursor'))?.searchParams.get('cursor')).toBe('next')
+})
+
+test('이 분류에 없는 브랜드가 주소에 있으면 서버로 보내지 않는다', async ({ page }) => {
+  const api = await fixture(page)
+  await page.goto('/categories/food?brand=볼트원')
+  await expect(page.getByRole('link', { name: /삼겹살/ })).toBeVisible()
+  expect(api.last().get('category')).toBe('FOOD')
+  expect(api.last().has('brand')).toBe(false)
 })
 
 test('계약에 없는 세부 분류와 무료배송 조건은 옛 주소로 들어와도 보이거나 보내지 않는다', async ({ page }) => {
@@ -76,4 +105,38 @@ test('계약에 없는 세부 분류와 무료배송 조건은 옛 주소로 들
   expect(api.last().has('freeShipping')).toBe(false)
   await expect(page.getByRole('navigation', { name: /세부 카테고리/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '무료배송' })).toHaveCount(0)
+})
+
+test('칩을 키보드로 눌러도 표가 다시 만들어지지 않아 포커스가 남고, 헤더에서 같은 분류를 다시 누르면 입력칸이 비워진다', async ({ page }) => {
+  const api = await fixture(page)
+  await page.goto('/categories/food')
+  const table = page.getByRole('group', { name: '상품 필터' })
+  const sale = table.getByRole('button', { name: '세일' })
+  await sale.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => api.last().get('onSale')).toBe('true')
+  await expect(sale).toBeFocused()
+  await table.getByLabel('결과 내 재검색').fill('삼겹살')
+  await table.getByRole('button', { name: '검색' }).click()
+  await expect(page).toHaveURL(/keyword=/)
+  await expect(table.getByLabel('결과 내 재검색')).toHaveValue('삼겹살')
+  await page.getByRole('banner').getByRole('link', { name: '식품' }).first().click()
+  await expect(page).not.toHaveURL(/keyword=|sale=/)
+  await expect(table.getByLabel('결과 내 재검색')).toHaveValue('')
+})
+
+test('초기화를 키보드로 눌러도 버튼에 포커스가 남고, 적용 전 입력도 비워진다', async ({ page }) => {
+  const api = await fixture(page)
+  await page.goto('/categories/food?sale=1')
+  const table = page.getByRole('group', { name: '상품 필터' })
+  await table.getByLabel('최소 가격(원)').fill('1000')
+  await table.getByLabel('결과 내 재검색').fill('감귤')
+  const reset = table.getByRole('button', { name: '초기화' })
+  await reset.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).not.toHaveURL(/sale=/)
+  await expect.poll(() => api.last().get('onSale')).toBeNull()
+  await expect(reset).toBeFocused()
+  await expect(table.getByLabel('최소 가격(원)')).toHaveValue('')
+  await expect(table.getByLabel('결과 내 재검색')).toHaveValue('')
 })

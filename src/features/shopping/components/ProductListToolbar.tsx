@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { ProductSort } from '../../../domain/types'
-import { PRICE_RANGES, SORT_OPTIONS, priceLabel, type ProductFilter } from '../productFilter'
+import { Chip } from '../../../components/ui/Chip'
+import { Input } from '../../../components/ui/Input'
+import { PRICE_RANGES, SORT_OPTIONS, type ProductFilter } from '../productFilter'
 import styles from './ProductListToolbar.module.css'
 
-const Chevron = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
 const CloseIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
 
 /** 상품 목록 위 정렬 버튼. 누르면 정렬 창이 열린다. 제목 줄 오른쪽에 둔다. */
@@ -17,18 +18,6 @@ export function SortButton({ sort, onChange }: { sort: ProductSort; onChange: (s
     </button>
     {open && <SortDialog sort={sort} onClose={() => setOpen(false)} onChange={value => { onChange(value); setOpen(false) }} />}
   </>
-}
-
-/** 가격 필터 칩. 누르면 오른쪽에서 필터 창이 나온다. */
-export function FilterChips({ filter, onChange }: { filter: ProductFilter; onChange: (filter: ProductFilter) => void }) {
-  const [open, setOpen] = useState(false)
-  const price = priceLabel(filter)
-  return <div className={styles.chips} role="group" aria-label="상품 필터">
-    <button type="button" className={styles.chip} aria-pressed={price !== null} aria-haspopup="dialog" aria-label={price ? `가격: ${price}` : '가격'} onClick={() => setOpen(true)}>
-      {price ?? '가격'} <Chevron />
-    </button>
-    {open && <PriceDrawer filter={filter} onChange={onChange} onClose={() => setOpen(false)} />}
-  </div>
 }
 
 /** 화면에 붙자마자 모달로 여는 dialog. 정리 단계에서 close() 를 부르지 않는다(다시 연 창까지 닫히는 것을 막기 위해). */
@@ -58,25 +47,55 @@ function SortDialog({ sort, onChange, onClose }: { sort: ProductSort; onChange: 
   </dialog>
 }
 
-const CUSTOM = -1
+type Change = (filter: ProductFilter) => void
 
-function PriceDrawer({ filter, onChange, onClose }: { filter: ProductFilter; onChange: (filter: ProductFilter) => void; onClose: () => void }) {
-  const dialog = useModal()
-  const [expanded, setExpanded] = useState(true)
-  const preset = PRICE_RANGES.findIndex(range => range.min === filter.minPrice && range.max === filter.maxPrice)
+/** 브랜드·혜택·가격·결과 내 재검색을 한 표로 보여 준다. 칩을 누르면 바로 적용된다. */
+export function FilterTable({ filter, brands, onChange }: { filter: ProductFilter; brands: string[]; onChange: Change }) {
   const hasPrice = filter.minPrice !== undefined || filter.maxPrice !== undefined
-  const [choice, setChoice] = useState(!hasPrice ? null : preset >= 0 ? preset : CUSTOM)
-  const [min, setMin] = useState(choice === CUSTOM && filter.minPrice !== undefined ? String(filter.minPrice) : '')
-  const [max, setMax] = useState(choice === CUSTOM && filter.maxPrice !== undefined ? String(filter.maxPrice) : '')
-  const [error, setError] = useState<string | null>(null)
+  // 초기화를 누르면 아직 적용하지 않은 입력칸도 비우려고 폼 key 에 붙인다.
+  const [resetCount, setResetCount] = useState(0)
+  return <div className={styles.table} role="group" aria-label="상품 필터">
+    <div className={styles.row}>
+      <div className={styles.rowHead}>브랜드</div>
+      <div className={styles.rowBody}>
+        <Chip selected={!filter.brand} onClick={() => onChange({ ...filter, brand: undefined })}>전체</Chip>
+        {brands.map(brand => <Chip key={brand} selected={filter.brand === brand} onClick={() => onChange({ ...filter, brand })}>{brand}</Chip>)}
+      </div>
+    </div>
+    <div className={styles.row}>
+      <div className={styles.rowHead}>혜택</div>
+      <div className={styles.rowBody}>
+        <Chip selected={filter.onSale} onClick={() => onChange({ ...filter, onSale: !filter.onSale })}>세일</Chip>
+        <Chip selected={filter.today} onClick={() => onChange({ ...filter, today: !filter.today })}>오늘출발</Chip>
+      </div>
+    </div>
+    <div className={styles.row}>
+      <div className={styles.rowHead}>가격</div>
+      <div className={styles.rowBody}>
+        <Chip selected={!hasPrice} onClick={() => onChange({ ...filter, minPrice: undefined, maxPrice: undefined })}>전체</Chip>
+        {PRICE_RANGES.map(range => <Chip key={range.label} selected={range.min === filter.minPrice && range.max === filter.maxPrice} onClick={() => onChange({ ...filter, minPrice: range.min, maxPrice: range.max })}>{range.label}</Chip>)}
+        {/* 입력 중인 값은 이 폼만 갖고, 주소의 가격이 바뀌면 폼만 새로 만든다. 표 전체를 다시 만들면 포커스를 잃는다. */}
+        <CustomPrice key={`${resetCount}:${filter.minPrice ?? ''}-${filter.maxPrice ?? ''}`} filter={filter} onChange={onChange} />
+      </div>
+    </div>
+    <div className={styles.row}>
+      <div className={styles.rowHead}>결과 내 재검색</div>
+      <div className={styles.rowBody}>
+        <KeywordForm key={`${resetCount}:${filter.keyword ?? ''}`} filter={filter} onChange={onChange} />
+      </div>
+    </div>
+    <div className={styles.footer}>
+      <button type="button" className={styles.resetAll} onClick={() => { setResetCount(count => count + 1); onChange({ sort: filter.sort }) }}>초기화</button>
+    </div>
+  </div>
+}
 
-  const pick = (index: number | null) => {
-    setChoice(index); setError(null)
-    if (index === CUSTOM) return
-    const range: { min?: number; max?: number } = index === null ? {} : PRICE_RANGES[index]
-    onChange({ ...filter, minPrice: range.min, maxPrice: range.max })
-  }
-  const applyCustom = (event: FormEvent) => {
+function CustomPrice({ filter, onChange }: { filter: ProductFilter; onChange: Change }) {
+  const custom = !PRICE_RANGES.some(range => range.min === filter.minPrice && range.max === filter.maxPrice)
+  const [min, setMin] = useState(custom && filter.minPrice !== undefined ? String(filter.minPrice) : '')
+  const [max, setMax] = useState(custom && filter.maxPrice !== undefined ? String(filter.maxPrice) : '')
+  const [error, setError] = useState<string | null>(null)
+  const apply = (event: FormEvent) => {
     event.preventDefault()
     const low = min.trim() === '' ? undefined : Number(min.replaceAll(',', '')), high = max.trim() === '' ? undefined : Number(max.replaceAll(',', ''))
     if ([low, high].some(n => n !== undefined && (!Number.isInteger(n) || n < 0))) { setError('가격은 0 이상 숫자로 입력해 주세요.'); return }
@@ -84,39 +103,21 @@ function PriceDrawer({ filter, onChange, onClose }: { filter: ProductFilter; onC
     setError(null)
     onChange({ ...filter, minPrice: low, maxPrice: high })
   }
-  const reset = () => { setMin(''); setMax(''); pick(null) }
+  return <>
+    <form className={styles.custom} onSubmit={apply}>
+      <Input compact label="최소 가격(원)" inputMode="numeric" placeholder="최소" value={min} onChange={event => setMin(event.target.value)} />
+      <span aria-hidden="true">~</span>
+      <Input compact label="최대 가격(원)" inputMode="numeric" placeholder="최대" value={max} onChange={event => setMax(event.target.value)} />
+      <button type="submit" className={styles.apply}>적용</button>
+    </form>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+  </>
+}
 
-  return <dialog ref={dialog} className={styles.drawer} aria-labelledby="filter-title" onClose={onClose} onClick={event => { if (event.target === dialog.current) onClose() }}>
-    <div className={styles.drawerHead}>
-      <h2 id="filter-title" className={styles.dialogTitle}>필터</h2>
-      <div className={styles.headActions}>
-        <button type="button" className={[styles.iconButton, styles.reset].join(' ')} aria-label="가격 필터 초기화" onClick={reset}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
-        </button>
-        <button type="button" className={styles.iconButton} aria-label="닫기" onClick={onClose}><CloseIcon /></button>
-      </div>
-    </div>
-    <section className={styles.drawerSection}>
-      <button type="button" className={styles.sectionToggle} aria-expanded={expanded} aria-controls="price-options" onClick={() => setExpanded(value => !value)}>
-        가격 <span className={styles.toggleIcon}><Chevron /></span>
-      </button>
-      {expanded && <div id="price-options">
-        <fieldset className={styles.radios}>
-          <legend className="sr-only">가격 범위</legend>
-          <label className={styles.radio}><input type="radio" name="price" checked={choice === null} onChange={() => pick(null)} /><span>전체</span></label>
-          {PRICE_RANGES.map((range, index) => <label key={range.label} className={styles.radio}>
-            <input type="radio" name="price" checked={choice === index} onChange={() => pick(index)} /><span>{range.label}</span>
-          </label>)}
-          <label className={styles.radio}><input type="radio" name="price" checked={choice === CUSTOM} onChange={() => pick(CUSTOM)} /><span>직접입력</span></label>
-        </fieldset>
-        <form className={styles.custom} onSubmit={applyCustom}>
-          <input className={styles.priceInput} inputMode="numeric" aria-label="최소 가격(원)" placeholder="최소" value={min} disabled={choice !== CUSTOM} onChange={event => setMin(event.target.value)} />
-          <span aria-hidden="true">~</span>
-          <input className={styles.priceInput} inputMode="numeric" aria-label="최대 가격(원)" placeholder="최대" value={max} disabled={choice !== CUSTOM} onChange={event => setMax(event.target.value)} />
-          <button type="submit" className={styles.apply} disabled={choice !== CUSTOM}>적용</button>
-        </form>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-      </div>}
-    </section>
-  </dialog>
+function KeywordForm({ filter, onChange }: { filter: ProductFilter; onChange: Change }) {
+  const [keyword, setKeyword] = useState(filter.keyword ?? '')
+  return <form className={styles.custom} onSubmit={event => { event.preventDefault(); onChange({ ...filter, keyword: keyword.trim() || undefined }) }}>
+    <Input compact label="결과 내 재검색" placeholder="상품명을 입력하세요" value={keyword} onChange={event => setKeyword(event.target.value)} />
+    <button type="submit" className={styles.apply}>검색</button>
+  </form>
 }
