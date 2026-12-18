@@ -69,7 +69,12 @@ test('모의 상품 목록은 카테고리, 검색, 정렬, 커서를 지킨다'
   const found = ask('/v1/products?q=' + encodeURIComponent('삼겹살'))?.body as { items: { name: string }[] }
   assert.ok(found.items.length > 0 && found.items.every(item => item.name.includes('삼겹살')))
   assert.equal(ask('/v1/mock-images/1.svg')?.type, 'image/svg+xml')
-  assert.equal(ask('/v1/products/1/coupons'), undefined) // 쿠폰은 Prism 이 답한다
+  // 쿠폰은 할인 상품에만, 차액만큼 있다(세일 화면·홈 배너용). 그 밖의 쿠폰 API 는 Prism 이 답한다.
+  const saleItem = mockProducts().find(product => (product.originalPrice ?? 0) > product.price)!
+  const coupon = (ask(`/v1/products/${saleItem.productId}/coupons`)!.body as { fixedDiscount: number }[])[0]
+  assert.equal(coupon.fixedDiscount, saleItem.originalPrice! - saleItem.price)
+  const plain = mockProducts().find(product => !product.originalPrice)!
+  assert.deepEqual(ask(`/v1/products/${plain.productId}/coupons`)!.body, [])
 })
 
 test('만족 비율은 매우 만족해요와 만족해요를 합친 비율이다', () => {
