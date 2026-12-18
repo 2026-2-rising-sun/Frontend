@@ -4,6 +4,7 @@ async function setup(page: Page, role = 'USER') {
   let displayName = '쇼핑라이브'
   let failLogin = false
   let failName = false
+  let wrongPassword = false
   let withdrawals = 0
   await page.route(/\/api\/(member|notification|catalog|commercecore|live)\//, route => {
     const request = route.request()
@@ -15,14 +16,16 @@ async function setup(page: Page, role = 'USER') {
         if (failName) return route.fulfill({ status: 500, json: { message: '이름 저장에 실패했어요.' } })
         displayName = request.postDataJSON().displayName
       }
-      if (request.method() === 'DELETE') { withdrawals++; return route.fulfill({ status: 204 }) }
+      if (request.method() === 'DELETE') {
+        if (wrongPassword) return route.fulfill({ status: 401, json: { code: 'UNAUTHORIZED', message: '비밀번호가 올바르지 않아요.' } })
+        withdrawals++; return route.fulfill({ status: 204 }) }
       return route.fulfill({ json: { success: true, data: { memberId: '1', email: 'user@test.dev', displayName, roles: [role] } } })
     }
     if (path.endsWith('/notifications/unread-count')) return route.fulfill({ json: { unreadCount: 0 } })
     if (path.includes('/seller/products')) return route.fulfill({ json: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } })
     return route.fulfill({ status: 404 })
   })
-  return { loginFails: (v: boolean) => { failLogin = v }, nameFails: (v: boolean) => { failName = v }, withdrawals: () => withdrawals }
+  return { loginFails: (v: boolean) => { failLogin = v }, nameFails: (v: boolean) => { failName = v }, wrongPasswordOnWithdraw: (v: boolean) => { wrongPassword = v }, withdrawals: () => withdrawals }
 }
 async function login(page: Page) {
   await page.getByLabel('아이디 또는 이메일').fill('user@test.dev')
@@ -120,4 +123,16 @@ test('일반 회원은 seller 경로에서도 판매자 화면에 접근할 수 
   await page.goto('/seller/products')
   await expect(page.getByText('판매자만 접근할 수 있어요.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '상품 관리', exact: true })).not.toBeVisible()
+})
+
+test('탈퇴 비밀번호가 틀려 401 이 와도 로그인 상태를 유지하고 오류를 보여 준다', async ({ page }) => {
+  const api = await setup(page)
+  await page.goto('/login'); await login(page)
+  api.wrongPasswordOnWithdraw(true)
+  await page.getByRole('button', { name: '회원 탈퇴', exact: true }).click()
+  await page.getByLabel('현재 비밀번호').fill('wrong')
+  await page.getByRole('button', { name: '탈퇴 확정' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: '비밀번호가 올바르지 않아요.' })).toBeVisible()
+  await expect(page).not.toHaveURL(/\/login/)
+  await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 })

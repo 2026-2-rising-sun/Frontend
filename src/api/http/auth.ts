@@ -97,7 +97,7 @@ export function createHttpAuth(baseUrl: string, testAccounts = false, storage: R
       store.set({ ...store.getSession()!, displayName: profile.displayName })
     },
     async withdraw(password) {
-      await request('/member/v1/members/me', { method: 'DELETE', body: { password } }); clear()
+      await request('/member/v1/members/me', { method: 'DELETE', body: { password }, keepSession: true }); clear()
     },
     async revokeSessions() {
       const member = store.getSession()

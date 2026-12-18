@@ -4,8 +4,10 @@
 .list { margin: 0; padding: 0; border-top: 1px solid var(--text-primary); list-style: none; }
 .list > li { border-bottom: 1px solid var(--border-default); }
 .item { display: grid; gap: 2px; min-width: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; }
+button.item { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 a.item:hover .title, .title a:hover { text-decoration: underline; }
-.title { font: 700 14px/22px var(--font-sans); }
+.title { display: block; font: 700 14px/22px var(--font-sans); }
+.body { display: block; }
 /* 안 읽은 알림 점 */
 .dot { display: inline-block; width: 6px; height: 6px; margin-right: var(--space-2); border-radius: 50%; background: var(--brand-default); vertical-align: middle; }
 .meta { color: var(--text-secondary); font: 400 13px/20px var(--font-sans); }
