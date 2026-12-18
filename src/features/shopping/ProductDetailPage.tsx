@@ -10,6 +10,7 @@ import { isApiError } from '../../domain/errors'
 import { useAsync } from '../../hooks/useAsync'
 import { formatPrice } from '../../lib/format'
 import { ProductCoupons } from '../coupons/ProductCoupons'
+import { AlertSubscription } from '../notifications/AlertSubscription'
 import { useSession } from '../auth/useSession'
 import { ProductOptions } from './components/ProductOptions'
 import { findSku, optionGroups } from './productOptions'
@@ -55,6 +56,10 @@ function ProductDetail({ product }: { product: Product }) {
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const picked = groups.map(group => chosen[group.type]).filter(Boolean)
   const sku = findSku(skus, chosen)
+  // 품절인 옵션은 살 수 없고 재입고 알림을 신청할 수 있다.
+  const soldOut = product.status === 'SOLD_OUT'
+  const skuSoldOut = !!sku && (soldOut || sku.available === 0)
+  const orderable = buyable && !skuSoldOut
   const unitPrice = sku?.price ?? product.price
   const memberId = session?.memberId
   // 장바구니를 읽지 못해도 담기는 허용한다. 이미 담은 SKU 인지는 서버가 다시 확인한다.
@@ -94,7 +99,7 @@ function ProductDetail({ product }: { product: Product }) {
 
   function addCart() {
     if (!session) { navigate('/login', { state: { from: `/products/${product.id}` } }); return }
-    if (!buyable || !sku) return
+    if (!orderable || !sku) return
     void changeCart(async () => { await api.cart.add(sku.skuId, quantity); trackPurchaseClick(product.id, 'ADD_TO_CART', quantity) }, '장바구니에 담았어요.')
   }
 
@@ -117,10 +122,11 @@ function ProductDetail({ product }: { product: Product }) {
         {shown.deal && <p className={styles.dealInfo}><strong>베리특가 안내</strong><span>{dealPeriod(shown.deal)}</span></p>}
         {liveEnabled && product.featuredLive && <Link to={`/lives/${product.featuredLive.id}`} className={styles.live}><StatusBadge status="live" /><span>{product.featuredLive.title}에서 소개된 상품이에요</span></Link>}
         <ProductCoupons productId={product.id} price={product.price} skuIds={skus.map(item => item.skuId)} />
-        {groups.length > 0 && <ProductOptions groups={groups} chosen={chosen} onChange={next => { setChosen(next); setNotice(null) }} disabled={!buyable || busy} />}
+        {groups.length > 0 && <ProductOptions groups={groups} chosen={chosen} onChange={next => { setChosen(next); setNotice(null) }} disabled={!(buyable || soldOut) || busy} />}
+        {sku && skuSoldOut && <AlertSubscription kind="restock" targetId={sku.skuId} productId={product.id} />}
         <div className={styles.actions}>
           <div className={styles.purchaseSummary}>
-            <div className={styles.qtyRow}><span>수량</span><QuantityStepper value={quantity} onChange={setQuantity} max={product.stock ?? 1} disabled={!buyable || busy} /></div>
+            <div className={styles.qtyRow}><span>수량</span><QuantityStepper value={quantity} onChange={setQuantity} max={product.stock ?? 1} disabled={!orderable || busy} /></div>
             <div className={styles.totalRow}><span>총 상품 금액</span><strong className="t-price-lg">{formatPrice(unitPrice * quantity)}</strong></div>
           </div>
           {inCart && <div className={styles.cartRow} role="group" aria-label="장바구니에 담은 수량">
@@ -133,8 +139,8 @@ function ProductDetail({ product }: { product: Product }) {
             {groups.length > 0 && buyable && !sku && <p className={styles.picked} role="status">{picked.length === groups.length ? '판매하지 않는 옵션 조합이에요. 다른 옵션을 골라 주세요' : '옵션을 선택해 주세요'}</p>}
             {notice && <Alert type={notice.type} title={notice.text} />}
             <div className={styles.buttons}>
-              {buyable && !inCart && <Button size="L" variant="secondary" disabled={cartBusy || !sku} onClick={addCart}>{busy ? '담는 중…' : '장바구니 담기'}</Button>}
-              {buyable && !sku ? <Button size="L" disabled>바로 구매</Button> : buyable ? <ButtonLink size="L" to={`/checkout?skuId=${sku!.skuId}&productVersion=${product.version}&quantity=${quantity}`} onClick={() => trackPurchaseClick(product.id, 'BUY_NOW', quantity)}>바로 구매</ButtonLink> : <Button size="L" fullWidth disabled>{product.status === 'SOLD_OUT' || product.stock === 0 ? '품절' : '구매할 수 없어요'}</Button>}
+              {orderable && !inCart && <Button size="L" variant="secondary" disabled={cartBusy || !sku} onClick={addCart}>{busy ? '담는 중…' : '장바구니 담기'}</Button>}
+              {orderable && !sku ? <Button size="L" disabled>바로 구매</Button> : orderable ? <ButtonLink size="L" to={`/checkout?skuId=${sku!.skuId}&productVersion=${product.version}&quantity=${quantity}`} onClick={() => trackPurchaseClick(product.id, 'BUY_NOW', quantity)}>바로 구매</ButtonLink> : <Button size="L" fullWidth disabled>{soldOut || skuSoldOut || product.stock === 0 ? '품절' : '구매할 수 없어요'}</Button>}
             </div>
           </div>
         </div>

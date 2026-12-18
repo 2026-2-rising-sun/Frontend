@@ -7,8 +7,8 @@ export function createNotifications(request: HttpClient): NotificationsPort {
       return (await request<{ subscribed: boolean }>(`/notification/v1/${kind === 'broadcast' ? 'broadcast' : 'restock'}-alerts/${encodeURIComponent(id)}`)).subscribed
     },
     async subscriptions(kind, cursor) {
-      const page = await request<Omit<AlertSubscriptionPage, 'items'> & { items: { targetId: string | number; createdAt: string }[] }>(`/notification/v1/${kind === 'broadcast' ? 'broadcast' : 'restock'}-alerts`, { query: { cursor, size: 20 } })
-      return { ...page, items: page.items.map(item => ({ ...item, targetId: String(item.targetId) })) }
+      const page = await request<Omit<AlertSubscriptionPage, 'items'> & { items: { targetId: string | number; productId?: string | number | null; createdAt: string }[] }>(`/notification/v1/${kind === 'broadcast' ? 'broadcast' : 'restock'}-alerts`, { query: { cursor, size: 20 } })
+      return { ...page, items: page.items.map(item => ({ ...item, targetId: String(item.targetId), productId: item.productId == null ? null : String(item.productId) })) }
     },
     async list(cursor) {
       const page = await request<Omit<NotificationPage, 'items'> & { items: NotificationDto[] }>('/notification/v1/notifications', { query: { cursor, size: 20 } })
@@ -19,7 +19,7 @@ export function createNotifications(request: HttpClient): NotificationsPort {
     read: id => request(`/notification/v1/notifications/${encodeURIComponent(id)}/read`, { method: 'POST', responseType: 'empty' }),
     registerBroadcast: id => request('/notification/v1/broadcast-alerts', { method: 'POST', body: { broadcastId: Number(id) }, responseType: 'empty' }),
     unregisterBroadcast: id => request(`/notification/v1/broadcast-alerts/${encodeURIComponent(id)}`, { method: 'DELETE', responseType: 'empty' }),
-    registerRestock: id => request('/notification/v1/restock-alerts', { method: 'POST', body: { productId: Number(id) }, responseType: 'empty' }),
+    registerRestock: (skuId, productId) => request('/notification/v1/restock-alerts', { method: 'POST', body: { skuId: Number(skuId), productId: Number(productId) }, responseType: 'empty' }),
     unregisterRestock: id => request(`/notification/v1/restock-alerts/${encodeURIComponent(id)}`, { method: 'DELETE', responseType: 'empty' }),
   }
 }

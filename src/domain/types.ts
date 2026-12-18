@@ -58,8 +58,8 @@ export interface LiveDeal { broadcastId: string; broadcastTitle: string; discoun
 
 /** SKU 옵션 하나. type 은 COLOR, SIZE, OTHER 이며 한 SKU 에 종류마다 값이 하나다. */
 export interface SkuOption { type: string; value: string }
-/** 옵션 조합 하나에 해당하는 판매 단위. 가격은 표시용이고 주문 금액은 Core 가 계산한다. */
-export interface ProductSku { skuId: string; options: SkuOption[]; price: number }
+/** 옵션 조합 하나에 해당하는 판매 단위. 가격은 표시용이고 주문 금액은 Core 가 계산한다. available 은 표시용 재고이고 0이면 품절이다. */
+export interface ProductSku { skuId: string; options: SkuOption[]; price: number; available?: number }
 const OPTION_TYPE_LABELS: Record<string, string> = { COLOR: '색상', SIZE: '사이즈', OTHER: '옵션' }
 export const optionTypeLabel = (type: string) => OPTION_TYPE_LABELS[type] ?? type
 

@@ -4,13 +4,16 @@ import { useApi } from '../../app/apiContext'
 import { Alert, Button, ButtonLink } from '../../components/ui'
 import { useSession } from '../auth/useSession'
 import styles from './notifications.module.css'
-export function AlertSubscription({ kind, targetId }: { kind: 'broadcast' | 'restock'; targetId: string }) {
+/** targetId 는 방송 ID 또는 SKU ID 다. 재입고 신청은 SKU 의 상품 ID 도 함께 보낸다. */
+type Props = { kind: 'broadcast'; targetId: string; productId?: undefined } | { kind: 'restock'; targetId: string; productId: string }
+export function AlertSubscription(props: Props) {
+  const { kind, targetId } = props
   const session = useSession(); const location = useLocation()
   const label = kind === 'broadcast' ? '방송 시작' : '재입고'
   if (!session) return <ButtonLink variant="secondary" fullWidth to="/login" state={{ from: location.pathname }}>로그인하고 {label} 알림 신청</ButtonLink>
-  return <SubscriptionForm key={`${session.memberId}:${kind}:${targetId}`} kind={kind} targetId={targetId} />
+  return <SubscriptionForm key={`${session.memberId}:${kind}:${targetId}`} {...props} />
 }
-function SubscriptionForm({ kind, targetId }: { kind: 'broadcast' | 'restock'; targetId: string }) {
+function SubscriptionForm({ kind, targetId, productId }: Props) {
   const api = useApi()
   const label = kind === 'broadcast' ? '방송 시작' : '재입고'
   const [subscribed, setSubscribed] = useState<boolean | null>(null)
@@ -36,7 +39,7 @@ function SubscriptionForm({ kind, targetId }: { kind: 'broadcast' | 'restock'; t
     const run = generation.current; lock.current = true; setPending(true); setError('')
     try {
       if (kind === 'broadcast') await (subscribe ? api.notifications.registerBroadcast(targetId) : api.notifications.unregisterBroadcast(targetId))
-      else await (subscribe ? api.notifications.registerRestock(targetId) : api.notifications.unregisterRestock(targetId))
+      else await (subscribe ? api.notifications.registerRestock(targetId, productId) : api.notifications.unregisterRestock(targetId))
       if (run === generation.current) setSubscribed(subscribe)
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '알림 설정에 실패했어요.') }
     finally { if (run === generation.current) { lock.current = false; setPending(false) } }
