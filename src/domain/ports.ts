@@ -2,6 +2,7 @@ import type { OrdersPort } from './orders'
 import type { ProductCreateInput, ProductCreateResult } from './productRegistration'
 import type { RefundsPort } from './refunds'
 import type { CouponsPort, SellerCouponsPort } from './coupons'
+import type { SellerMetricsPort } from './sellerMetrics'
 import type { AuthPort } from './auth'
 import type { NotificationsPort } from './notifications'
 import type { PromotionsPort } from './promotions'
@@ -81,5 +82,5 @@ export interface Api {
   lives: LivesPort
   orders: OrdersPort
   cart: CartPort
-  seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort }
+  seller: { products: SellerProductsPort; lives: SellerLivesPort; coupons: SellerCouponsPort; metrics: SellerMetricsPort }
 }

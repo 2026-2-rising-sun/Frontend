@@ -19,6 +19,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { Api } from '../domain/ports'
+import { SellerAnalyticsPage } from '../features/seller/SellerAnalyticsPage'
 import { SellerLayout } from '../features/seller/SellerLayout'
 import { SellerLiveEditPage } from '../features/seller/SellerLiveEditPage'
 import { SellerLiveListPage } from '../features/seller/SellerLiveListPage'
@@ -97,6 +98,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="coupons" element={<SellerCouponsPage />} />
             <Route path="coupons/new" element={<SellerCouponCreatePage />} />
             <Route path="coupons/:id" element={<SellerCouponDetailPage />} />
+            <Route path="analytics" element={<SellerAnalyticsPage />} />
             {liveEnabled && <Route path="lives" element={<SellerLiveListPage />} />}
             {liveEnabled && <Route path="lives/new" element={<SellerLiveEditPage key="new" />} />}
             {liveEnabled && <Route path="lives/:liveId" element={<SellerLiveEditPage key="edit" />} />}
