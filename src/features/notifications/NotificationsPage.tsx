@@ -55,6 +55,14 @@ export function NotificationsPage() {
     } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : '전체 읽음 처리에 실패했어요.') }
     finally { if (run === generation.current) { readBusy.current = false; setReading(false) } }
   }
+  const markRead = (id: string) => {
+    const run = generation.current
+    api.notifications.read(id).then(() => {
+      if (run !== generation.current) return
+      setItems(previous => previous.map(item => item.id === id ? { ...item, readAt: new Date().toISOString() } : item))
+      window.dispatchEvent(new Event('notifications-changed'))
+    }).catch(() => { /* 읽음 처리 실패는 이동을 막지 않는다. 다음 조회에서 다시 안 읽음으로 보인다. */ })
+  }
   if (!session) return <PageContainer><h1 className="t-h1">알림함</h1><Link to="/login" state={{ from: '/notifications' }}>로그인하고 알림 확인하기</Link></PageContainer>
   return <PageContainer>
     <div className={styles.head}>
@@ -76,7 +84,7 @@ export function NotificationsPage() {
         <p>{item.body}</p>
         <time className={styles.meta} dateTime={item.occurredAt}>{formatFullDateTime(item.occurredAt)}</time>
       </>
-      return <li key={item.id}>{target ? <Link to={target} className={styles.item}>{content}</Link> : <div className={styles.item}>{content}</div>}</li>
+      return <li key={item.id}>{target ? <Link to={target} className={styles.item} onClick={() => { if (!item.readAt) markRead(item.id) }}>{content}</Link> : <div className={styles.item} onClick={() => { if (!item.readAt) markRead(item.id) }}>{content}</div>}</li>
     })}</ul>}
     {hasNext && <div className={styles.more}><Button variant="secondary" disabled={loading || reading} onClick={() => void load(cursor)}>알림 더 보기</Button></div>}
   </PageContainer>

@@ -151,3 +151,13 @@ test('시간이 초과되면 NETWORK 오류로 알리고 다시 보내지 않는
   await assert.rejects(createHttpClient('/api')('/x', { method: 'POST', timeoutMs: 1, body: {} }), { code: 'NETWORK' })
   assert.equal(posts, 1)
 })
+
+test('기한이 지나 만료된 승인도 인증 결과를 지우고 사유를 돌려준다', async () => {
+  const payment = { paymentKey: 'pk', pgOrderId: 'pg-1', amount: 18000 }
+  const api = {
+    get: async () => ({ status: 'PENDING', paymentAmount: 18000 }) as Order,
+    approve: async () => ({ status: 'EXPIRED', declineMessage: '승인 기한이 지났어요' }) as const,
+  }
+  assert.deepEqual(await approveAuthenticatedPayment(api, 'expired-member', 'PG-1', payment), { status: 'EXPIRED', declineMessage: '승인 기한이 지났어요' })
+  assert.equal(savedApproval('expired-member', 'PG-1'), null)
+})

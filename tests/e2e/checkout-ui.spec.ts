@@ -157,6 +157,19 @@ test('승인이 거절되면 사유를 보여 주고 새 결제창으로 다시 
   expect(sent('POST', '/checkout')).toHaveLength(2); expect(sent('POST', '/approval')).toHaveLength(2)
 })
 
+test('승인 응답이 EXPIRED 면 완료 화면 대신 만료 화면과 사유를 보여 준다', async ({ page }) => {
+  await fakeAuthentication(page)
+  const { core } = await fakeCore(page, { orders: [order('PG-A')], async on(route, call) {
+    if (!call.path.endsWith('/approval')) return false
+    core.orders[0].status = 'EXPIRED'; await ok(route, { status: 'EXPIRED', declineMessage: '승인 기한이 지났어요.' }); return true
+  } })
+  await login(page); await page.goto('/order-sheets/PG-A'); await page.getByLabel(agree).check()
+  await page.getByRole('button', { name: /원 결제하기$/ }).click()
+  await expect(page.getByText('주문 기한이 지났어요', { exact: true })).toBeVisible()
+  await expect(page.getByText('승인 기한이 지났어요.')).toBeVisible()
+  await expect(page.getByText('주문이 완료되었어요', { exact: true })).toHaveCount(0)
+})
+
 for (const outcome of ['cancelled', 'failed', 'expired'] as const) {
   test(`결제창 ${outcome} 결과는 승인을 보내지 않는다`, async ({ page }) => {
     const { core, sent } = await fakeCore(page, { orders: [order('PG-A')] })
