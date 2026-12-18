@@ -82,6 +82,7 @@ test('안 읽은 알림을 누르면 읽음 요청을 보내고 점이 사라지
   await page.getByRole('link', { name: /재입고 소식/ }).click()
   await read
   await expect(page).toHaveURL(/\/products\/7/)
+  await expect(page.getByRole('link', { name: '알림함, 안 읽은 알림 0개', exact: true })).toBeVisible()
   await page.goBack()
   await expect(page.getByText('새 알림', { exact: true })).toHaveCount(0)
 })

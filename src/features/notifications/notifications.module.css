@@ -4,6 +4,7 @@
 .list { margin: 0; padding: 0; border-top: 1px solid var(--text-primary); list-style: none; }
 .list > li { border-bottom: 1px solid var(--border-default); }
 .item { display: grid; gap: 2px; min-width: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; }
+button.item { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 a.item:hover .title, .title a:hover { text-decoration: underline; }
 .title { font: 700 14px/22px var(--font-sans); }
 /* 안 읽은 알림 점 */
