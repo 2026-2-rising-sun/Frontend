@@ -91,7 +91,7 @@ test('판매자 센터: 등록한 상품의 결제·환불이 매출 분석에 �
   await expect(row).toContainText(formatPrice(PRICE))
   // 화면의 7일 요약은 같은 기간의 서버 값과 같다
   const week = (await (await request.get(`${metrics}/sales-summary?from=${shiftDate(kstToday(), -6)}&to=${kstToday()}`, { headers: seller })).json()).data as Summary
-  const tile = (label: string) => page.locator('dt').filter({ hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd')
+  const tile = (label: string) => page.locator('dt').filter({ hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]')
   await expect(tile('순매출')).toHaveText(formatPrice(week.netSalesAmount))
   await expect(tile('매출')).toHaveText(formatPrice(week.salesAmount))
   await expect(tile('환불')).toHaveText(formatPrice(week.refundAmount))

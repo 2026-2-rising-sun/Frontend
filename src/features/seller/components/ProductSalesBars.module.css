@@ -1,0 +1,5 @@
+.bars { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); font: 400 13px/20px var(--font-sans); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { grid-column: 1 / -1; min-width: 2px; height: 10px; background: var(--brand-default); border-radius: 0 4px 4px 0; }
