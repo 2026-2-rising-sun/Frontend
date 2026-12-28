@@ -50,6 +50,25 @@ test('상품 목록은 옵션을 합친 가격·재고를 보여 주고, 더 불
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
+test('상품 검색칸은 한글을 조합해 입력해도 글자가 그대로 남는다', async ({ page }) => {
+  await page.route('**/api/catalog/v1/seller/products?**', route => route.fulfill({ json: { items: [product(1, '한글 상품', 'ON_SALE', [1000, 1]), product(2, '다른 상품', 'ON_SALE', [1000, 1])], page: 0, size: 20, totalElements: 2 } }))
+  await sellerSession(page)
+  const box = page.getByLabel('상품 검색')
+  await box.click()
+  const ime = await page.context().newCDPSession(page)
+  for (const steps of [['ㅎ', '하', '한'], ['ㄱ', '그', '글']]) {
+    for (const text of steps) await ime.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 })
+    await ime.send('Input.insertText', { text: steps.at(-1)! })
+  }
+  await expect(box).toHaveValue('한글')
+  await expect(page.getByText('검색 결과 1개', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\?q=%ED%95%9C%EA%B8%80$/)
+  // 메뉴로 목록을 다시 열면 검색을 지운다.
+  await page.getByRole('navigation', { name: '관리 메뉴' }).getByRole('link', { name: '상품 관리' }).click()
+  await expect(box).toHaveValue('')
+  await expect(page.getByText('전체 2개', { exact: true })).toBeVisible()
+})
+
 test('등록한 상품이 없는 경우와 조회 실패를 구분한다', async ({ page }) => {
   let fail = false
   await page.route('**/api/catalog/v1/seller/products?**', route => fail ? route.fulfill({ status: 503, json: { message: '상품 서버 점검 중' } })

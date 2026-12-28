@@ -25,7 +25,8 @@ test('화면 진입, 상품 상세, 바로 구매가 기록 요청으로 나간�
   await expect(page.getByRole('heading', { name: '수분 크림' })).toBeVisible()
   await page.getByRole('link', { name: '바로 구매' }).click()
   await expect(page).toHaveURL(/\/login/)
-  await hide(page)
+  // 로그인 화면 진입 기록은 주소가 바뀐 바로 뒤에 남는다. 그 기록까지 나가도록 숨김을 되풀이한다.
+  await expect.poll(async () => { await hide(page); return events.filter(e => e.eventType === 'PAGE_VIEW').length }).toBe(3)
 
   await expect.poll(() => events.map(e => e.eventType)).toEqual(expect.arrayContaining(['PAGE_VIEW', 'PRODUCT_DETAIL_VIEW', 'PURCHASE_CLICK']))
   const detail = events.find(e => e.eventType === 'PRODUCT_DETAIL_VIEW')

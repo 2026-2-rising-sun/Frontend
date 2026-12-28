@@ -56,7 +56,8 @@ function ScrollToTop() {
 function App({ api, paymentAuthentication }: AppProps) {
   return (
     <ApiContext.Provider value={api}><PaymentAuthenticationContext.Provider value={paymentAuthentication ?? null}>
-      <BrowserRouter>
+      {/* 주소를 늦게(transition) 바꾸면 ?q= 를 값으로 쓰는 검색칸에서 한글 조합이 깨진다. */}
+      <BrowserRouter useTransitions={false}>
         <ScrollToTop />
         <Routes>
           <Route element={<AppLayout />}>
