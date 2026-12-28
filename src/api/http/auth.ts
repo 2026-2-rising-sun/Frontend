@@ -54,6 +54,7 @@ export function createHttpAuth(baseUrl: string, testAccounts = false, storage: R
     testAccounts,
     getSession: store.getSession,
     subscribe: store.subscribe,
+    needsRestore: () => !store.getSession() && !!savedRefresh(),
     restore() {
       if (restoring) return restoring
       if (store.getSession() || !savedRefresh()) return Promise.resolve()
