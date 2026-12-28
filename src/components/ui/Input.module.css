@@ -26,7 +26,7 @@
   height: 100%;
   border: 0;
   outline: 0;
-  background: transparent;
+  background: inherit; /* transparent 이면 Safari가 빈 날짜 칸을 채운 값처럼 검게 그린다. */
   font: 400 14px/22px var(--font-sans);
   color: var(--text-primary);
 }

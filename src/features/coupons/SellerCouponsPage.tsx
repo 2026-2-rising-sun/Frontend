@@ -84,6 +84,8 @@ function CouponTargets({ skuIds }: { skuIds: string[] }) {
     {missing > 0 && <p className={styles.muted}>상품 목록에 없는 옵션 {missing}개</p>}
   </>}</AsyncView>
 }
+/** 날짜 칸은 연도를 여섯 자리까지 받는데, 그런 값은 ISO 시각으로 바꾸지 못한다. 연도를 네 자리로 막는다. */
+const DATE_MAX = '9999-12-31T23:59'
 export function SellerCouponCreatePage() {
   const api = useApi(); const navigate = useNavigate()
   const [name, setName] = useState(''); const [discount, setDiscount] = useState(''); const [limit, setLimit] = useState('')
@@ -118,11 +120,11 @@ export function SellerCouponCreatePage() {
     <SellerSection title="쿠폰 정보">
       <div className={styles.fields}>
         <Input label="쿠폰명" value={name} onChange={e => setName(e.target.value)} required maxLength={100} disabled={busy} />
-        <Input label="할인 금액(원)" type="number" min={1} step={1} value={discount} onChange={e => setDiscount(e.target.value)} required disabled={busy} />
-        <Input label="발급 수량(장)" type="number" min={1} max={10000} step={1} value={limit} onChange={e => setLimit(e.target.value)} required disabled={busy} />
-        <Input label="발급 시작" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} required disabled={busy} />
-        <Input label="발급 종료" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} required disabled={busy} />
-        <Input label="사용 기한" type="datetime-local" value={expiry} onChange={e => setExpiry(e.target.value)} required disabled={busy} />
+        <Input label="할인 금액(원)" inputMode="numeric" value={discount} onChange={e => setDiscount(e.target.value)} required disabled={busy} />
+        <Input label="발급 수량(장)" inputMode="numeric" value={limit} onChange={e => setLimit(e.target.value)} required disabled={busy} />
+        <Input label="발급 시작" type="datetime-local" max={DATE_MAX} value={start} onChange={e => setStart(e.target.value)} required disabled={busy} />
+        <Input label="발급 종료" type="datetime-local" max={DATE_MAX} value={end} onChange={e => setEnd(e.target.value)} required disabled={busy} />
+        <Input label="사용 기한" type="datetime-local" max={DATE_MAX} value={expiry} onChange={e => setExpiry(e.target.value)} required disabled={busy} />
       </div>
     </SellerSection>
     <SellerSection title={`적용 옵션 ${skuIds.length}개`}>

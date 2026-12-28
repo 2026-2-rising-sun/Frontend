@@ -126,3 +126,15 @@ test('상품 정보를 확인할 수 없으면 빈 장바구니 대신 다시 �
   await page.getByRole('button', { name: '다시 시도' }).click()
   await expect(page.getByRole('heading', { name: '반팔 티셔츠' })).toBeVisible()
 })
+
+test('휴대폰 폭에서도 수량 + 버튼이 금액에 가리지 않고 눌린다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const api = await setup(page, [item(101), item(102, { originalPrice: 15000, product: { ...shirt, name: '할인 상품' } })])
+  await page.goto('/cart')
+  for (const name of ['반팔 티셔츠', '할인 상품']) {
+    const row = page.getByRole('region', { name, exact: true })
+    await row.getByRole('button', { name: '수량 늘리기' }).click({ timeout: 5000 })
+    await expect(row.locator('output')).toHaveText('3')
+  }
+  expect(api.writes).toEqual([['PATCH', 101, { quantity: 3 }], ['PATCH', 102, { quantity: 3 }]])
+})
