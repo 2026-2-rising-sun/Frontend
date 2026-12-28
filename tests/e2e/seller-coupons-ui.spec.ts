@@ -3,6 +3,28 @@ import { test, expect } from '@playwright/test'
 const sku = (skuId: number, value: string) => ({ skuId, options: [{ type: 'SIZE', value }], price: 1000, available: 1 })
 const product = (productId: number, name: string, status: string, skus: unknown[]) => ({ productId, version: 1, name, description: '설명', category: null, mainImageUrl: '', status, skus })
 
+test('상품 목록을 내린 뒤 네모를 누르면 누른 상품이 선택된다', async ({ page }) => {
+  const names = Array.from({ length: 14 }, (_, i) => `상품 ${i + 1}번`)
+  await page.route(/\/api\/(member|commercecore|catalog|notification)\//, route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'test-token', refreshToken: 'test-refresh' } } })
+    if (path.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: '00000000-0000-0000-0000-000000000001', displayName: '판매자', email: 'seller@test.dev', roles: ['SELLER'] } } })
+    if (path.endsWith('/unread-count')) return route.fulfill({ json: { success: true, data: { unreadCount: 0 } } })
+    return route.fulfill({ json: { success: true, data: { items: names.map((name, i) => product(i + 1, name, 'ON_SALE', [{ skuId: i + 1, options: [], price: 1000, available: 1 }])), page: 0, size: 20, totalElements: names.length } } })
+  })
+  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('seller@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '상품 관리', exact: true })).toBeVisible()
+  await page.goto('/seller/coupons/new')
+  const boxes = page.locator('label', { hasText: /^상품 \d+번$/ }).locator('span[aria-hidden]')
+  await boxes.last().scrollIntoViewIfNeeded()
+  for (const name of names.slice(-4)) {
+    const box = (await boxes.nth(names.indexOf(name)).boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.getByLabel(name, { exact: true })).toBeChecked()
+  }
+  await expect(page.getByRole('heading', { name: '적용 옵션 4개' })).toBeVisible()
+})
+
 test('상품을 고르면 모든 옵션이 선택되고, 뺀 옵션을 제외한 SKU로 쿠폰을 만든 뒤에는 조회만 한다', async ({ page }) => {
   let created: Record<string, unknown> | undefined
   await page.route(/\/api\/(member|commercecore|catalog|notification)\//, async route => {
