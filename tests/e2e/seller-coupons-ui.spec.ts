@@ -69,3 +69,35 @@ test('상품을 고르면 모든 옵션이 선택되고, 뺀 옵션을 제외한
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('할인 금액·발급 수량 칸 위에서 휠을 굴려도 친 값 그대로 등록하고, 잘못된 금액·수량은 등록하지 않는다', async ({ page }) => {
+  const posts: Record<string, unknown>[] = []
+  await page.route(/\/api\/(member|commercecore|catalog|notification)\//, route => {
+    const request = route.request(); const path = new URL(request.url()).pathname
+    if (path.includes('/auth/')) return route.fulfill({ json: { success: true, data: { accessToken: 'test-token', refreshToken: 'test-refresh' } } })
+    if (path.endsWith('/members/me')) return route.fulfill({ json: { success: true, data: { memberId: '00000000-0000-0000-0000-000000000001', displayName: '판매자', email: 'seller@test.dev', roles: ['SELLER'] } } })
+    if (path.endsWith('/unread-count')) return route.fulfill({ json: { success: true, data: { unreadCount: 0 } } })
+    if (path.endsWith('/catalog/v1/seller/products')) return route.fulfill({ json: { success: true, data: { items: [product(2, '모자', 'ON_SALE', [{ skuId: 21, options: [], price: 1000, available: 1 }])], page: 0, size: 20, totalElements: 1 } } })
+    if (request.method() === 'POST') posts.push(request.postDataJSON())
+    return route.fulfill({ status: request.method() === 'POST' ? 201 : 200, json: { ...posts[0], id: '42', issuedCount: 0 } })
+  })
+  await page.goto('/login'); await page.getByLabel('아이디 또는 이메일').fill('seller@test.dev'); await page.getByLabel('비밀번호', { exact: true }).fill('password'); await page.getByRole('button', { name: '로그인', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '상품 관리', exact: true })).toBeVisible()
+  await page.goto('/seller/coupons/new')
+  await page.getByLabel('쿠폰명', { exact: true }).fill('휠 쿠폰')
+  await page.getByLabel('발급 시작').fill('2030-01-01T10:00'); await page.getByLabel('발급 종료').fill('2030-01-02T10:00'); await page.getByLabel('사용 기한').fill('2030-01-03T10:00')
+  await page.getByLabel('모자', { exact: true }).check({ force: true })
+  const discount = page.getByLabel('할인 금액(원)'); const limit = page.getByLabel('발급 수량(장)')
+  const submit = page.getByRole('button', { name: '쿠폰 만들기', exact: true })
+  for (const [amount, count] of [['abc', '20'], ['1.5', '20'], [' ', '20'], ['5000', '1.5'], ['5000', '10001']]) {
+    await discount.fill(amount); await limit.fill(count); await submit.click()
+    await expect(page.getByRole('alert')).toContainText('할인 금액, 발급 수량(1~10,000장)')
+  }
+  for (const [box, value] of [[discount, '5000'], [limit, '20']] as const) {
+    await box.fill(value); await box.hover(); await page.mouse.wheel(0, 400)
+    await expect(box).toHaveValue(value)
+  }
+  await submit.click()
+  await expect(page).toHaveURL(/\/seller\/coupons\/42$/)
+  expect(posts).toEqual([expect.objectContaining({ fixedDiscount: 5000, issuanceLimit: 20 })])
+})
