@@ -170,3 +170,45 @@ test('탈퇴 비밀번호가 틀려 401 이 와도 로그인 상태를 유지하
   await expect(page).not.toHaveURL(/\/login/)
   await expect(page.getByRole('heading', { name: '마이페이지', exact: true })).toBeVisible()
 })
+
+for (const outage of ['503', '무응답']) {
+  test(`회원 서버가 ${outage}이면 공개 화면은 열고 로그인이 필요한 화면에서만 다시 확인한다`, async ({ page }) => {
+    await setup(page)
+    await page.goto('/account'); await login(page)
+    await expect(page.getByRole('region', { name: '내 프로필' })).toBeVisible()
+    let release = () => {}
+    const held = new Promise<void>(resolve => { release = resolve })
+    let down = true
+    await page.route('**/api/member/v1/auth/refresh', async route => {
+      if (down && outage === '503') return route.fulfill({ status: 503, json: { code: 'SERVICE_UNAVAILABLE', message: '실패' } })
+      if (down) await held
+      return route.fallback()
+    })
+    await page.goto('/ranking')
+    // 무응답이면 3초를 기다린 뒤에 화면이 열린다.
+    await expect(page.getByRole('heading', { name: '랭킹', exact: true })).toBeVisible({ timeout: 10000 })
+    await page.getByRole('link', { name: '마이페이지' }).first().click()
+    await expect(page.getByText('로그인 상태를 확인하지 못했어요', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/account$/)
+    down = false; release()
+    if (outage === '503') await page.getByRole('button', { name: '다시 시도' }).click()
+    await expect(page.getByRole('region', { name: '내 프로필' })).toBeVisible()
+  })
+}
+
+test('회원 서버가 뒤늦게 로그인 만료로 답하면 다시 시도를 누르지 않아도 로그인 화면으로 보낸다', async ({ page }) => {
+  await setup(page)
+  await page.goto('/account'); await login(page)
+  await expect(page.getByRole('region', { name: '내 프로필' })).toBeVisible()
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/member/v1/auth/refresh', async route => {
+    await held
+    return route.fulfill({ status: 401, json: { code: 'UNAUTHORIZED', message: '만료' } })
+  })
+  await page.goto('/account')
+  await expect(page.getByText('로그인 상태를 확인하지 못했어요', { exact: true })).toBeVisible({ timeout: 10000 })
+  release()
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible()
+})

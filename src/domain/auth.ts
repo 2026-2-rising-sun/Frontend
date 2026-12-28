@@ -11,6 +11,8 @@ export interface AuthPort {
   /** 개발 환경에서만 간편 계정 입력을 제공한다. */
   readonly testAccounts: boolean
   restore(): Promise<void>
+  /** 저장한 로그인이 있지만 아직 서버에서 확인하지 못했다. */
+  needsRestore(): boolean
   login(username: string, password: string): Promise<MemberSession>
   logout(): Promise<void>
   signup(email: string, password: string, displayName: string): Promise<void>

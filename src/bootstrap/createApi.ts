@@ -7,7 +7,9 @@ import { resolveTrackingEnabled } from '../analytics'
 export async function bootstrap(options: { paymentWidgetConfiguration?: WidgetConfigurationResolver } = {}) {
   captureWidgetReturn()
   const api = createHttpApi(import.meta.env.VITE_API_BASE_URL ?? '/api', import.meta.env.DEV, { tracking: resolveTrackingEnabled(import.meta.env.VITE_TRACKING_ENABLED) })
-  await api.auth.restore()
+  // 회원 서버가 멈추거나 느려도 공개 화면은 연다. 늦게 확인되면 화면이 로그인 상태로 바뀐다.
+  // 요청을 끊지는 않는다. 서버가 이미 바꾼 토큰을 못 받으면 다음 새로고침에서 로그인이 풀린다.
+  await Promise.race([api.auth.restore().catch(() => {}), new Promise(resolve => setTimeout(resolve, 3000))])
   const doubleUrl = import.meta.env.DEV ? import.meta.env.VITE_PG_AUTH_DOUBLE_URL : undefined
   const memberId = () => api.auth.getSession()?.memberId
   const toss = options.paymentWidgetConfiguration

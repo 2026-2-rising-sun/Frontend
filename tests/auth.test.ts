@@ -171,8 +171,11 @@ test('reload rotates the stored refresh token once and restores only the server-
 test('revoked refresh token is removed rather than restoring a cached login', async () => {
   const { storage, values } = refreshStorage('revoked')
   globalThis.fetch = async () => error(401)
-  const { auth } = createHttpAuth('/api', true, storage); await auth.restore()
+  const { auth } = createHttpAuth('/api', true, storage); let notified = 0; auth.subscribe(() => { notified++ })
+  assert.equal(auth.needsRestore(), true); await auth.restore()
   assert.equal(auth.getSession(), null); assert.equal(values.size, 0)
+  // 세션 값은 그대로 null이어도 구독자에게 알려야 확인 대기 화면이 로그인 화면으로 넘어간다.
+  assert.equal(auth.needsRestore(), false); assert.ok(notified > 0)
 })
 
 test('temporary restore failure retains the refresh token for a verified retry', async () => {
@@ -183,7 +186,8 @@ test('temporary restore failure retains the refresh token for a verified retry',
   }
   const { auth } = createHttpAuth('/api', true, storage)
   await assert.rejects(auth.restore(), { code: 'NETWORK' }); assert.equal(auth.getSession(), null); assert.equal(values.get(refreshKey), 'valid')
-  offline = false; await auth.restore(); assert.equal(auth.getSession()?.memberId, profile.memberId)
+  assert.equal(auth.needsRestore(), true)
+  offline = false; await auth.restore(); assert.equal(auth.getSession()?.memberId, profile.memberId); assert.equal(auth.needsRestore(), false)
 })
 
 test('logout during restoration cannot write a delayed token back into browser storage', async () => {
@@ -221,7 +225,8 @@ test('unsupported server role during restore clears tokens and leaves no authent
 test('public startup without a saved token makes no authentication requests', async () => {
   const { storage } = refreshStorage()
   globalThis.fetch = async () => { throw new Error('unexpected auth request') }
-  const { auth } = createHttpAuth('/api', true, storage); await auth.restore(); assert.equal(auth.getSession(), null)
+  const { auth } = createHttpAuth('/api', true, storage); assert.equal(auth.needsRestore(), false)
+  await auth.restore(); assert.equal(auth.getSession(), null)
 })
 
 test('판매자 세션 폐기는 새 seller 경로에 인증 요청을 보내고 로컬 세션을 지운다', async () => {

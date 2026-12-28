@@ -63,7 +63,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route index element={<HomePage />} />
             <Route path="signup" element={<SignupPage />} />
             <Route path="login" element={<LoginPage />} />
-            <Route path="account" element={<AccountPage />} />
+            <Route path="account" element={<RequireSession><AccountPage /></RequireSession>} />
             <Route path="notifications/subscriptions" element={<RequireSession><AlertSubscriptionsPage /></RequireSession>} />
             <Route path="notifications" element={<RequireSession><NotificationsPage /></RequireSession>} />
             <Route path="products/:productId" element={<ProductDetailPage />} />
@@ -90,7 +90,7 @@ function App({ api, paymentAuthentication }: AppProps) {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
           {/* 판매자 역할을 검증한 뒤 관리 콘솔을 렌더링한다. */}
-          <Route path="seller" element={<SellerLayout />}>
+          <Route path="seller" element={<RequireSession><SellerLayout /></RequireSession>}>
             <Route index element={<Navigate to="products" replace />} />
             <Route path="products" element={<SellerProductListPage />} />
             <Route path="products/new" element={<SellerProductCreatePage />} />
