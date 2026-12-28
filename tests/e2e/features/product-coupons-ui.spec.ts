@@ -3,10 +3,13 @@ import { expect, test, type Page } from '@playwright/test'
 const product = { productId: 1, name: '쿠폰 상품', description: '상품 설명', price: 10000, available: 5, salesStatus: 'ON_SALE', mainImageUrl: null }
 const coupon = { couponId: 'coupon-a', name: '상품 할인 쿠폰', fixedDiscount: 3000, startsAt: '2020-01-01T00:00:00Z', endsAt: '2030-12-01T00:00:00Z', expiresAt: '2030-12-31T00:00:00Z', soldOut: false }
 const memberCoupon = (status = 'AVAILABLE', couponId = 'coupon-a') => ({ id: `mine-${couponId}`, couponId, name: '상품 할인 쿠폰', fixedDiscount: 3000, status, claimedAt: '2026-01-01T00:00:00Z', skuIds: [101], expiresAt: coupon.expiresAt })
-async function fixture(page: Page, options: { status?: string; soldOut?: boolean; noCoupons?: boolean; mineFailure?: boolean; productFailure?: boolean; secondPage?: boolean; claimFailure?: boolean; holdClaim?: Promise<void> } = {}) {
+const accepted = '신청했어요. 발급되면 알림으로 알려드려요.'
+const unavailable = '쿠폰 신청을 접수하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+async function fixture(page: Page, options: { status?: string; soldOut?: boolean; noCoupons?: boolean; mineFailure?: boolean; productFailure?: boolean; secondPage?: boolean; claimFailure?: boolean; holdClaim?: Promise<void>; notIssuedYet?: boolean; unavailableOnce?: boolean; alreadyIssued?: boolean } = {}) {
   let claims = 0
   let failed = !!options.mineFailure
   let received = false
+  let requested = false
   let gone = false
   const pages: string[] = []
   await page.route(/\/api\/(member|catalog|commercecore|live|notification)\//, async route => {
@@ -29,8 +32,12 @@ async function fixture(page: Page, options: { status?: string; soldOut?: boolean
       claims++
       await options.holdClaim
       if (options.claimFailure) { gone = true; return route.fulfill({ status: 409, json: { success: false, data: null, error: { code: 'COUPON_NOT_CLAIMABLE', message: '발급 수량이 소진됐어요.' } } }) }
-      received = true
-      return route.fulfill({ status: 201, json: memberCoupon() })
+      if (options.unavailableOnce && claims === 1) return route.fulfill({ status: 503, json: { success: false, data: null, error: { code: 'COUPON_CLAIM_UNAVAILABLE', message: unavailable } } })
+      // 수량 확인을 못 쓰는 서버는 접수 대신 이미 받은 쿠폰을 준다. 응답만으로 바뀌는지 보려고 내 쿠폰 조회에는 넣지 않는다.
+      if (options.alreadyIssued) return route.fulfill({ json: { success: true, data: memberCoupon(), error: null } })
+      const again = requested
+      requested = true; received = !options.notIssuedYet
+      return route.fulfill({ status: again ? 200 : 202, json: { success: true, data: { couponId: 'coupon-a', status: again ? 'ALREADY_REQUESTED' : 'ACCEPTED' }, error: null } })
     }
     if (path.endsWith('/broadcasts')) return route.fulfill({ json: { content: [], number: 0, size: 3, totalElements: 0, totalPages: 0 } })
     return route.fulfill({ status: 404 })
@@ -56,7 +63,7 @@ test('목록의 쿠폰 표시에서 상세의 로그인·받기 안내로 이어
   await expect(region.getByRole('link', { name: '로그인하고 쿠폰 받기' })).toHaveAttribute('href', '/login')
 })
 
-test('받기 완료 후 사용 가능 상태로 바꾸고 중복 발급 버튼을 잠근다', async ({ page }) => {
+test('접수한(202) 쿠폰이 발급됐으면 내 쿠폰을 다시 조회해 받기 완료로 바꾸고 다시 받지 않는다', async ({ page }) => {
   let release!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
   const api = await fixture(page, { holdClaim: held })
@@ -64,10 +71,53 @@ test('받기 완료 후 사용 가능 상태로 바꾸고 중복 발급 버튼�
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   await expect(page.getByRole('button', { name: '받는 중…' })).toBeDisabled()
   release()
-  await expect(page.getByText('쿠폰을 받았어요.', { exact: true })).toBeVisible()
+  await expect(page.getByText(accepted, { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
   expect(api.claims()).toBe(1)
   await page.reload()
+  await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
+  expect(api.claims()).toBe(1)
+})
+
+test('접수한 쿠폰이 아직 발급되지 않았으면 신청함으로 잠그고, 새로 열어 다시 누르면(200) 이미 신청했다고 알린다', async ({ page }) => {
+  const api = await fixture(page, { notIssuedYet: true })
+  await login(page); await page.goto('/products/1')
+  const claim = page.getByRole('button', { name: '쿠폰 받기', exact: true })
+  await expect(claim).toBeEnabled()
+  const lookups = api.pages.length
+  await claim.click()
+  await expect(page.getByText(accepted, { exact: true })).toBeVisible()
+  await expect.poll(() => api.pages.length).toBeGreaterThan(lookups) // 보유 여부는 내 쿠폰을 다시 조회해 확인한다
+  await expect(page.getByRole('button', { name: '신청함', exact: true })).toBeDisabled()
+  await expect(claim).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '받기 완료' })).toHaveCount(0)
+  expect(api.claims()).toBe(1)
+  await page.reload()
+  await claim.click()
+  await expect(page.getByText('이미 신청한 쿠폰이에요.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '신청함', exact: true })).toBeDisabled()
+  expect(api.claims()).toBe(2)
+})
+
+test('신청을 접수하지 못하면(503) 서버 문구를 보여 주고 같은 쿠폰을 다시 신청할 수 있다', async ({ page }) => {
+  const api = await fixture(page, { unavailableOnce: true, notIssuedYet: true })
+  await login(page); await page.goto('/products/1')
+  const claim = page.getByRole('button', { name: '쿠폰 받기', exact: true })
+  await claim.click()
+  await expect(page.getByText(unavailable, { exact: true })).toBeVisible()
+  await expect(claim).toBeEnabled()
+  await claim.click()
+  await expect(page.getByText(accepted, { exact: true })).toBeVisible()
+  await expect(page.getByText(unavailable, { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '신청함', exact: true })).toBeDisabled()
+  expect(api.claims()).toBe(2)
+})
+
+test('접수 대신 이미 받은 쿠폰이 오면(200) 그 응답으로 받기 완료로 바꾼다', async ({ page }) => {
+  const api = await fixture(page, { alreadyIssued: true })
+  await login(page); await page.goto('/products/1')
+  await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
+  await expect(page.getByText('쿠폰을 받았어요.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '받기 완료' })).toBeDisabled()
   expect(api.claims()).toBe(1)
 })

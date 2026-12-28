@@ -57,7 +57,7 @@ async function setup(page: Page, options: { liveFailure?: boolean; linkedFailure
       return failCart ? route.fulfill({ status: 409, json: { code: 'OUT_OF_STOCK', message: '재고가 부족해요.' } }) : json(request.postDataJSON())
     }
     if (path.endsWith('/cart/items')) return json({ items: [] })
-    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), skuIds: [101], expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 201, json: coupon }) }
+    if (path.endsWith('/claims')) { claims.push(path); const coupon = { id: 'member-coupon-1', couponId: 'coupon-1', name: '라이브 쿠폰', fixedDiscount: 5000, status: 'AVAILABLE', claimedAt: new Date().toISOString(), skuIds: [101], expiresAt: '2030-11-07T23:59:59+09:00' }; ownedCoupons.push(coupon); return route.fulfill({ status: 202, json: { success: true, data: { couponId: 'coupon-1', status: 'ACCEPTED' }, error: null } }) }
     if (path.endsWith('/restock-alerts')) { restocks.push(request.postDataJSON()); return route.fulfill({ status: 204 }) }
     return route.fulfill({ status: 404 })
   })
@@ -124,7 +124,7 @@ test('상세는 쿠폰 수령·수량별 금액·장바구니 요청·구매 진
   await page.goto('/products/1')
   await page.getByRole('button', { name: '쿠폰 받기', exact: true }).click()
   expect(api.claims).toEqual(['/api/commercecore/v1/coupons/coupon-1/claims'])
-  await expect(page.getByText('쿠폰을 받았어요.')).toBeVisible()
+  await expect(page.getByText('신청했어요. 발급되면 알림으로 알려드려요.')).toBeVisible()
   await page.getByRole('button', { name: '수량 늘리기' }).click()
   await expect(page.getByText('258,000원', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '바로 구매', exact: true })).toHaveAttribute('href', '/checkout?skuId=11&productVersion=4&quantity=2')

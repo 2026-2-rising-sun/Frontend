@@ -4,7 +4,7 @@ import { useSession } from '../auth/useSession'
 import { useAsync } from '../../hooks/useAsync'
 import { Alert, Button, ButtonLink } from '../../components/ui'
 import type { MemberCoupon, ProductCoupon } from '../../domain/coupons'
-import { couponStatusLabel } from '../../domain/coupons'
+import { claimMessage, couponStatusLabel } from '../../domain/coupons'
 import { isApiError } from '../../domain/errors'
 import { formatFullDateTime, formatPrice } from '../../lib/format'
 import { useCouponClock } from './useCouponClock'
@@ -43,6 +43,8 @@ function CouponBenefits({ coupons, productId, price, skuIds, memberId, refreshin
     }
   }, [api, memberId])
   const [received, setReceived] = useState<MemberCoupon[]>([])
+  // 접수한 쿠폰은 발급되기 전까지 내 쿠폰에 없다. 그동안 다시 누르지 않게 한다.
+  const [requested, setRequested] = useState<string[]>([])
   const [busy, setBusy] = useState('')
   const lock = useRef(false)
   const [message, setMessage] = useState('')
@@ -52,12 +54,13 @@ function CouponBenefits({ coupons, productId, price, skuIds, memberId, refreshin
   function reloadOwned() { setReceived([]); mine.reload() }
 
   async function claim(id: string) {
-    if (lock.current || mine.loading || mine.error || refreshing || owned.has(id)) return
+    if (lock.current || mine.loading || mine.error || refreshing || owned.has(id) || requested.includes(id)) return
     lock.current = true; setBusy(id); setMessage(''); onError('')
     try {
-      const coupon = await api.coupons.claim(id)
-      setReceived(previous => [...previous, coupon])
-      setMessage('쿠폰을 받았어요.')
+      const result = await api.coupons.claim(id)
+      if ('skuIds' in result) setReceived(previous => [...previous, result])
+      else { setRequested(previous => [...previous, id]); mine.reload() }
+      setMessage(claimMessage(result))
     } catch (e) {
       onError(e instanceof Error ? e.message : '쿠폰을 받지 못했어요.')
       if (isApiError(e) && e.code === 'COUPON_NOT_CLAIMABLE') onStale()
@@ -91,6 +94,7 @@ function CouponBenefits({ coupons, productId, price, skuIds, memberId, refreshin
           {details.length > 0 && <p className={styles.muted}>{details.join(' · ')}</p>}
         </div>
         {memberCoupon ? <Button variant="secondary" size="S" disabled>{status === 'AVAILABLE' ? '받기 완료' : couponStatusLabel[status!]}</Button>
+          : requested.includes(coupon.couponId) ? <Button variant="secondary" size="S" disabled>신청함</Button>
           : issuance ? <Button variant="secondary" size="S" disabled>{issuance}</Button>
           : memberId ? <Button variant="secondary" size="S" aria-label={busy === coupon.couponId ? undefined : '쿠폰 받기'} disabled={!!busy || checking || !!mine.error} onClick={() => claim(coupon.couponId)}>{busy === coupon.couponId ? '받는 중…' : '받기'}</Button>
           : <ButtonLink to="/login" size="S" variant="secondary" aria-label="로그인하고 쿠폰 받기" state={{ from: `/products/${productId}` }}>받기</ButtonLink>}
