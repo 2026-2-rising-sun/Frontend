@@ -48,7 +48,7 @@ export async function bearer(request: APIRequestContext, email: string, password
   return { Authorization: `Bearer ${(await response.json()).data.accessToken}` }
 }
 
-/** 판매자가 옵션(SKU) 하나에 고정 할인 쿠폰을 만들고 구매자가 받는다. */
+/** 판매자가 옵션(SKU) 하나에 고정 할인 쿠폰을 만들고 구매자가 받는다. 신청은 접수만 되고 발급은 뒤에서 하므로 내 쿠폰에 보일 때까지 기다린다. */
 export async function claimCoupon(request: APIRequestContext, seller: Record<string, string>, buyer: Record<string, string>, skuId: number, discount: number) {
   const now = Date.now()
   const created = await request.post('/api/commercecore/v1/seller/coupons', {
@@ -63,6 +63,10 @@ export async function claimCoupon(request: APIRequestContext, seller: Record<str
   const id = (await created.json()).data.id as string
   const claim = await request.post(`/api/commercecore/v1/coupons/${id}/claims`, { headers: buyer })
   expect(claim.ok(), await claim.text()).toBe(true)
+  await expect.poll(async () => {
+    const mine = await request.get('/api/commercecore/v1/me/coupons?page=0&size=20', { headers: buyer })
+    return mine.ok() && ((await mine.json()).data as { couponId: string }[]).some(c => c.couponId === id)
+  }, { message: `쿠폰 ${id} 신청(응답 ${claim.status()}) 뒤 30초 안에 내 쿠폰에 발급되지 않았어요`, timeout: 30000, intervals: [500, 1000, 2000] }).toBe(true)
   return id
 }
 

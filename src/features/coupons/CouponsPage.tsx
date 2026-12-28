@@ -6,7 +6,7 @@ import { AsyncView } from '../../components/AsyncView'
 import { Alert, Button, Chip, ResultState, Skeleton } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
 import { formatPrice, formatFullDateTime } from '../../lib/format'
-import { couponStatusLabel } from '../../domain/coupons'
+import { claimMessage, couponStatusLabel } from '../../domain/coupons'
 import { isApiError } from '../../domain/errors'
 import styles from './coupons.module.css'
 export function CouponsPage() {
@@ -22,14 +22,13 @@ function CouponResults({ tab, page, onPageChange, onClaim, onFirstPage }: { tab:
   const api = useApi()
   const [busy, setBusy] = useState(''); const lock = useRef(false)
   const data = useAsync(async () => tab === 'mine' ? (await api.coupons.mine(page)).map(c => ({ ...c, label: couponStatusLabel[c.status] })) : (await api.coupons.available(page)).map(c => ({ ...c, label: `${c.remaining.toLocaleString()}장 남음` })), [api, tab, page])
-  // 받은 쿠폰은 목록에서 빠져 순서가 당겨지므로 첫 페이지부터 다시 조회한다.
+  // 발급된 쿠폰은 목록에서 빠져 순서가 당겨지므로 첫 페이지부터 다시 조회한다. 접수만 된 쿠폰은 발급될 때까지 목록에 남는다.
   function reloadFromStart() { if (page) onFirstPage(); else data.reload() }
   async function claim(id: string) {
     if (lock.current) return
     lock.current = true; setBusy(id); onClaim('', '')
     try {
-      await api.coupons.claim(id)
-      onClaim('쿠폰을 받았어요.', '')
+      onClaim(claimMessage(await api.coupons.claim(id)), '')
       reloadFromStart()
     } catch (e) {
       onClaim('', e instanceof Error ? e.message : '쿠폰을 받지 못했어요.')
